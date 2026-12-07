@@ -1,0 +1,37 @@
+name: Build branch preview
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.ref_type == 'branch' && github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: react/package-lock.json
+      - name: Build preview
+        working-directory: react
+        run: |
+          npm ci
+          npm run build:preview
+      - name: Upload preview files
+        uses: actions/upload-artifact@v4
+        with:
+          name: branch-preview-${{ github.sha }}
+          path: react/dist/
+          if-no-files-found: error
+          retention-days: 7
