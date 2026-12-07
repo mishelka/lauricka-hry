@@ -1,0 +1,261 @@
+import { useEffect, useRef, useState } from 'react';
+import { GARDEN_GROWTH_START, GARDEN_WATER_START, learningSounds } from '../../utils/learningSounds';
+import { getAdaptiveProgress } from '../../utils/player';
+import { PYRAMID_PLANTS } from './pyramidPlants';
+import {
+  activePyramidRow, getPyramidFact, loadGarden, plantPyramid, ROUND_SIZE, saveGarden, waterPlant
+} from './pyramidGarden';
+import styles from './PyramidGardenGame.module.scss';
+
+const STAGES = ['Semiačko', 'Prvé lístky', 'Púčik', 'Rozkvitnutý kvietok', 'Rastlinka v plnom kvete'];
+
+function practiceProgress() {
+  return getAdaptiveProgress('adaptivneOpakovanie');
+}
+
+function Watering() {
+  return (
+    <span className={styles.watering}>
+      <span className={styles.wateringCan}>
+        <span className={styles.canHandle} />
+        <span className={styles.canSpout} />
+        <span className={styles.canBody} />
+      </span>
+      {[-5, 5, 13, -2, 8, 2].map((drift, index) => (
+        <span className={styles.waterDrop} key={drift}
+              style={{ '--delay': `${GARDEN_WATER_START + index * 85}ms`, '--drift': `${drift}cqw` }} />
+      ))}
+    </span>
+  );
+}
+
+function Plant({ flower, stage, solved, watering, justGrew }) {
+  const position = ['0 0', '0 0', '100% 0', '0 100%', '100% 100%'][stage];
+  return (
+    <div className={styles.plant} aria-hidden="true" data-stage={stage}
+         style={{ '--growth': `${85 + solved * 1.5}%` }}>
+      {stage === 4 && <span className={styles.bloomAura} />}
+      <span className={styles.soil} />
+      {stage === 0 && <span className={styles.seed} />}
+      <span className={styles.sprout}
+            style={{ backgroundImage: `url("${flower.sprite}")`, backgroundPosition: position }} />
+      {stage === 4 && (
+        <span className={styles.bloomStars}>
+          <span /><span /><span />
+        </span>
+      )}
+      {justGrew && (
+        <span className={styles.growthStars} key={solved}>
+          <span /><span /><span />
+        </span>
+      )}
+      {watering > 0 && <Watering key={watering} />}
+    </div>
+  );
+}
+
+function PlantDetails({ plant, onClose }) {
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+
+  return (
+    <dialog className={styles.plantDetails} ref={dialog} onClose={onClose} aria-labelledby="plant-details-name">
+      <header className={styles.detailHeading}>
+        <div>
+          <h2 id="plant-details-name">{plant.name}</h2>
+          <i lang="la">{plant.scientificName}</i>
+        </div>
+        <button className={styles.primary} type="button" onClick={() => dialog.current.close()}>Zavrieť</button>
+      </header>
+      <h3>Zaujímavosti</h3>
+      <ul className={styles.facts}>
+        {plant.facts.map(fact => <li key={fact}>{fact}</li>)}
+      </ul>
+      <div className={styles.photoGallery}>
+        {plant.photos.map(photo => (
+          <figure key={photo.src}>
+            <a href={photo.source} target="_blank" rel="noreferrer">
+              <img src={photo.src} alt={photo.alt} />
+            </a>
+            <figcaption>
+              <strong>{photo.alt}</strong>
+              <span><a href={photo.source} target="_blank" rel="noreferrer">{photo.author}</a>
+                {' · '}<a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a></span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <a className={styles.plantSource} href={plant.source} target="_blank" rel="noreferrer">Viac v atlase rastlín</a>
+    </dialog>
+  );
+}
+
+function getStage(solved) {
+  if (solved === ROUND_SIZE) return 4;
+  if (solved >= 7) return 3;
+  if (solved >= 4) return 2;
+  return Number(solved > 0);
+}
+
+export default function PyramidGardenGame() {
+  const [garden, setGarden] = useState(() => loadGarden(practiceProgress()));
+  const [selected, setSelected] = useState(null);
+  const [answer, setAnswer] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [watering, setWatering] = useState(0);
+  const [plantGrowth, setPlantGrowth] = useState(() => ({ solved: garden.solved.length, animate: false }));
+  const [plantDetails, setPlantDetails] = useState(null);
+  const answerField = useRef(null);
+  const nextSeed = useRef(null);
+  const growthTimers = useRef(new Set());
+  useEffect(() => {
+    const timers = growthTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  const row = activePyramidRow(garden);
+  const complete = row === -1;
+  const id = selected ?? garden.rows[row]?.find(factId => !garden.solved.includes(factId));
+  const current = getPyramidFact(id);
+  const solved = garden.solved.length;
+  const flower = PYRAMID_PLANTS[(garden.flowers - Number(complete)) % PYRAMID_PLANTS.length];
+  const stage = getStage(plantGrowth.solved);
+  const collectionCount = Math.min(garden.flowers, PYRAMID_PLANTS.length);
+
+  function chooseFact(factId) {
+    setSelected(factId);
+    setAnswer('');
+    setFeedback(null);
+    answerField.current?.focus({ preventScroll: true });
+  }
+
+  function submitAnswer(event) {
+    event.preventDefault();
+    if (!current || answer === '') return;
+    setWatering(previous => previous + 1);
+
+    const updated = waterPlant(garden, id, Number(answer));
+    const updatedSolved = updated.solved.length;
+    const grows = updatedSolved > solved;
+    const completes = updatedSolved === ROUND_SIZE;
+    learningSounds.gardenWatering({ grows, completes });
+    setGarden(updated);
+    saveGarden(updated);
+    setAnswer('');
+
+    if (!grows) {
+      setFeedback({ wrong: true, text: current.op === 'multiply'
+        ? `Skús ešte raz. Pripočítaj ${current.a} postupne ${current.b}-krát.`
+        : `Skús ešte raz. Ktoré číslo krát ${current.b} dá ${current.a}?` });
+      answerField.current?.focus({ preventScroll: true });
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      growthTimers.current.delete(timer);
+      setPlantGrowth({ solved: updatedSolved, animate: true });
+    }, GARDEN_GROWTH_START);
+    growthTimers.current.add(timer);
+    setSelected(null);
+    if (completes) {
+      setFeedback({ text: 'Zvládla si vrchol! Rastlinka pribudla do zbierky.' });
+      requestAnimationFrame(() => nextSeed.current?.focus({ preventScroll: true }));
+      return;
+    }
+
+    setFeedback({ text: activePyramidRow(updated) === row ? 'Správne! Kvietok podrástol.' : 'Správne! Postúpila si o poschodie.' });
+    answerField.current?.focus({ preventScroll: true });
+  }
+
+  function plantNextSeed() {
+    const updated = plantPyramid(garden, practiceProgress());
+    saveGarden(updated);
+    setGarden(updated);
+    setFeedback(null);
+    setWatering(0);
+    growthTimers.current.forEach(clearTimeout);
+    growthTimers.current.clear();
+    setPlantGrowth({ solved: 0, animate: false });
+    requestAnimationFrame(() => answerField.current?.focus({ preventScroll: true }));
+  }
+
+  return (
+    <div className={styles.garden}>
+      <div className={styles.playArea}>
+        <section className={styles.board} aria-labelledby="pyramid-heading">
+          <h2 id="pyramid-heading">Násobenie a delenie do 5</h2>
+          <p>Začni naspodku a vyrieš príklady až po vrchol.</p>
+          <div className={styles.pyramid}>
+            {garden.rows.map((ids, index) => (
+              <div className={styles.row} style={{ '--tiles': ids.length }} role="group"
+                   aria-label={`${index + 1}. poschodie`} key={index}>
+                {ids.map(factId => {
+                  const fact = getPyramidFact(factId);
+                  const done = garden.solved.includes(factId);
+                  return (
+                    <button className={styles.tile} key={factId} type="button" disabled={index !== row || done}
+                            data-done={done} aria-pressed={id === factId} onClick={() => chooseFact(factId)}>
+                      {fact.text}{done && <span> = {fact.result}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          {current ? (
+            <form className={styles.answerForm} onSubmit={submitAnswer}>
+              <label htmlFor="pyramid-answer">{current.text} =</label>
+              <input id="pyramid-answer" ref={answerField} type="text" inputMode="numeric" autoComplete="off"
+                     maxLength={2} value={answer} aria-label={`Výsledok príkladu ${current.text}`}
+                     onChange={event => setAnswer(event.target.value.replace(/\D/g, ''))} />
+              <button className={styles.primary} type="submit" disabled={answer === ''}>Poliať</button>
+            </form>
+          ) : (
+            <button type="button" className={styles.primary} ref={nextSeed} onClick={plantNextSeed}>
+              Zasadiť ďalšie semiačko
+            </button>
+          )}
+          <p className={styles.feedback} role="status" data-wrong={Boolean(feedback?.wrong)}>{feedback?.text}</p>
+        </section>
+
+        <section className={styles.plantPanel} aria-labelledby="plant-heading">
+          <div className={styles.plantScene}>
+            <Plant flower={flower} stage={stage} solved={plantGrowth.solved}
+                   watering={watering} justGrew={plantGrowth.animate} />
+          </div>
+          <div className={styles.plantCaption}>
+            <h2 id="plant-heading">{flower.name}</h2>
+            <p>{STAGES[stage]} · {solved} z {ROUND_SIZE} príkladov</p>
+            <progress aria-label="Vyriešené príklady" value={solved} max={ROUND_SIZE} />
+          </div>
+        </section>
+      </div>
+
+      <section className={styles.collection} aria-labelledby="collection-heading">
+        <div className={styles.collectionHeading}>
+          <h2 id="collection-heading">Moja zbierka</h2>
+          <span>{collectionCount} zo {PYRAMID_PLANTS.length} druhov</span>
+        </div>
+        {garden.flowers === 0 ? <p>Prvý kvietok pribudne, keď vyriešiš príklad na vrchole.</p> : (
+          <ul>
+            {PYRAMID_PLANTS.slice(0, collectionCount).map((item, index) => (
+              <li key={item.id}>
+                <button className={styles.plantCard} type="button" aria-haspopup="dialog"
+                        onClick={() => setPlantDetails(item)}>
+                  <Plant flower={item} stage={4} solved={ROUND_SIZE} />
+                  <strong>{item.name}</strong>
+                  <i lang="la">{item.scientificName}</i>
+                  <span className={styles.flowerCount}>×{Math.ceil((garden.flowers - index) / PYRAMID_PLANTS.length)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {plantDetails && <PlantDetails plant={plantDetails} onClose={() => setPlantDetails(null)} />}
+    </div>
+  );
+}

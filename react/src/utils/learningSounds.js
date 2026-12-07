@@ -1,4 +1,5 @@
 import { SoundEffects, sounds as blockOutSounds } from '../games/odmeny/soundEffects.js';
+import { writeGameStorage } from './gameStorage.js';
 
 const STORAGE_KEY = 'laurickaSoundPreferencesV1';
 const CHANGE_EVENT = 'lauricka-sound-change';
@@ -44,7 +45,7 @@ applyMute();
 export function getSoundPreferences() { return preferences; }
 export function setSoundPreferences(patch) {
   preferences = normalize({ ...preferences, ...patch });
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences)); } catch { /* Keep the setting for this session. */ }
+  try { writeGameStorage(STORAGE_KEY, JSON.stringify(preferences)); } catch { /* Keep the setting for this session. */ }
   applyMute();
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -76,8 +77,12 @@ export function scheduleFeedback(context, category, id, delay = 0) {
   };
   const options = category === 'incorrect' ? INCORRECT_SOUNDS : COMPLETION_SOUNDS;
   if (!options.some(option => option.id === id)) return;
-  for (const [frequency, offset, duration, type, volume, endFrequency] of plans[id]) {
-    const start = context.currentTime + delay + offset;
+  scheduleNotes(context, plans[id], context.currentTime + delay);
+}
+
+function scheduleNotes(context, notes, time) {
+  for (const [frequency, offset, duration, type, volume, endFrequency] of notes) {
+    const start = time + offset;
     const oscillator = context.createOscillator();
     const gain = context.createGain();
     oscillator.type = type;
@@ -91,6 +96,62 @@ export function scheduleFeedback(context, category, id, delay = 0) {
     oscillator.start(start);
     oscillator.stop(start + duration + .01);
   }
+}
+
+// Keep the water and growth cues on the same timeline as the garden animation.
+export const GARDEN_WATER_START = 180;
+export const GARDEN_GROWTH_START = 760;
+const GARDEN_CHIMES = [
+  [659.25, 0, .34, 'sine', .105], [880, .075, .38, 'sine', .09],
+  [1108.73, .15, .41, 'sine', .08], [1318.51, .23, .48, 'sine', .075],
+  [1760, .28, .5, 'sine', .035], [2637.02, .23, .29, 'sine', .025]
+];
+
+function playGardenWatering({ grows, completes }) {
+  if (preferences.muted) return;
+  try {
+    engine.init();
+    const context = engine.ctx;
+    if (!context) return;
+    const now = context.currentTime;
+    const pourStart = now + GARDEN_WATER_START / 1000;
+    const growthDelay = GARDEN_GROWTH_START / 1000;
+    const duration = .56;
+    const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let index = 0; index < samples.length; index += 1) {
+      const time = index / context.sampleRate;
+      const ripple = .65 + .2 * Math.sin(time * 170) + .15 * Math.sin(time * 91);
+      samples[index] = (2 * Math.random() - 1) * ripple;
+    }
+
+    const stream = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const volume = context.createGain();
+    stream.buffer = buffer;
+    filter.type = 'bandpass';
+    filter.Q.value = .7;
+    filter.frequency.setValueAtTime(1700, pourStart);
+    filter.frequency.linearRampToValueAtTime(2750, pourStart + .18);
+    filter.frequency.linearRampToValueAtTime(1300, pourStart + duration);
+    volume.gain.setValueAtTime(0, pourStart);
+    volume.gain.linearRampToValueAtTime(.42, pourStart + .08);
+    volume.gain.linearRampToValueAtTime(.32, pourStart + .38);
+    volume.gain.linearRampToValueAtTime(0, pourStart + duration);
+    stream.connect(filter);
+    filter.connect(volume);
+    volume.connect(context.destination);
+    stream.start(pourStart);
+
+    scheduleNotes(context, [
+      [1250, .12, .07, 'sine', .035, 510], [980, .24, .08, 'sine', .04, 470],
+      [1480, .38, .06, 'sine', .03, 720], [880, .49, .07, 'sine', .024, 430]
+    ], pourStart);
+
+    if (grows) scheduleNotes(context, GARDEN_CHIMES, now + growthDelay);
+    if (completes && preferences.complete) scheduleFeedback(context, 'complete', preferences.complete, growthDelay + .8);
+    if (!grows && preferences.incorrect) scheduleFeedback(context, 'incorrect', preferences.incorrect, growthDelay);
+  } catch { /* Audio is optional; unsupported browsers must remain playable. */ }
 }
 
 export function previewFeedback(category, id, delay = 0) {
@@ -107,6 +168,7 @@ export function previewCorrect() {
 }
 
 export const learningSounds = {
+  gardenWatering: playGardenWatering,
   correct() { if (!preferences.muted) previewCorrect(); },
   incorrect() { if (!preferences.muted && preferences.incorrect) previewFeedback('incorrect', preferences.incorrect); },
   complete(delay = 0) { if (!preferences.muted && preferences.complete) previewFeedback('complete', preferences.complete, delay); }

@@ -2,7 +2,8 @@ import {useId, useState} from 'react';
 import { SmileyIcon } from "./Icons.jsx";
 import { useNavigate } from "react-router-dom";
 import { renderStars } from "../utils/renderUtils.jsx";
-import useAnimatedHeight from './hooks/useAnimatedHeight';
+import useAnimatedHeight from '../utils/useAnimatedHeight.js';
+import { writeGameStorage } from '../utils/gameStorage.js';
 import styles from './Menu.module.scss';
 
 export default function Menu({children}) {
@@ -30,7 +31,7 @@ export function MenuSection({ categoryId, title, children }) {
     const nextExpanded = !expanded;
     setExpanded(nextExpanded);
     try {
-      localStorage.setItem(storageKey, String(!nextExpanded));
+      writeGameStorage(storageKey, String(!nextExpanded));
     } catch {
       // Collapsing still works when browser storage is unavailable.
     }

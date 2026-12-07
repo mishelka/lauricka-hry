@@ -1,0 +1,86 @@
+{
+    "dandelion":  [
+                      {
+                          "author":  "-col-",
+                          "license":  "CC BY-SA 2.0",
+                          "licenseUrl":  "https://creativecommons.org/licenses/by-sa/2.0",
+                          "source":  "https://commons.wikimedia.org/wiki/File:Taraxacum_officinale_-_flower.jpg"
+                      },
+                      {
+                          "author":  "Avenue",
+                          "license":  "CC BY-SA 4.0",
+                          "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+                          "source":  "https://commons.wikimedia.org/wiki/File:Dandelion_seed_head_(Taraxacum_officinale).jpg"
+                      }
+                  ],
+    "daisy":  [
+                  {
+                      "author":  "Grand-Duc",
+                      "license":  "CC BY-SA 3.0 de",
+                      "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+                      "source":  "https://commons.wikimedia.org/wiki/File:Bellis_perennis_single_Macro.jpg"
+                  },
+                  {
+                      "author":  "Grand-Duc",
+                      "license":  "CC BY-SA 3.0 de",
+                      "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+                      "source":  "https://commons.wikimedia.org/wiki/File:Bellis_perennis_full_plant.jpg"
+                  }
+              ],
+    "poppy":  [
+                  {
+                      "author":  "Manfred Schulenburg",
+                      "license":  "CC BY-SA 4.0",
+                      "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+                      "source":  "https://commons.wikimedia.org/wiki/File:Common_poppy_(Papaver_rhoeas).jpg"
+                  },
+                  {
+                      "author":  "Griensteidl",
+                      "license":  "CC BY-SA 3.0",
+                      "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
+                      "source":  "https://commons.wikimedia.org/wiki/File:Papaver_rhoas_Knospe.jpg"
+                  }
+              ],
+    "cornflower":  [
+                       {
+                           "author":  "Albert H.",
+                           "license":  "CC BY-SA 3.0",
+                           "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
+                           "source":  "https://commons.wikimedia.org/wiki/File:Centaurea_cyanus_20060624120109wp.jpg"
+                       },
+                       {
+                           "author":  "Magnus Manske",
+                           "license":  "CC BY-SA 3.0",
+                           "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
+                           "source":  "https://commons.wikimedia.org/wiki/File:Centaurea_cyanus_%27cornflower%27_2007-06-02_(plant).jpg"
+                       }
+                   ],
+    "chicory":  [
+                    {
+                        "author":  "",
+                        "license":  "CC BY-SA 3.0",
+                        "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
+                        "source":  "https://commons.wikimedia.org/wiki/File:CichoriumIntybus-bloem-kl.jpg"
+                    },
+                    {
+                        "author":  "No machine-readable author provided. Hippocampus~commonswiki assumed (based on copyright claims).",
+                        "license":  "CC BY 2.5",
+                        "licenseUrl":  "https://creativecommons.org/licenses/by/2.5",
+                        "source":  "https://commons.wikimedia.org/wiki/File:Cichorium_intybus_Slovakia.jpg"
+                    }
+                ],
+    "violet":  [
+                   {
+                       "author":  "TeunSpaans",
+                       "license":  "CC BY-SA 3.0",
+                       "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
+                       "source":  "https://commons.wikimedia.org/wiki/File:Viola-odorata-closeup.jpg"
+                   },
+                   {
+                       "author":  "",
+                       "license":  "CC BY-SA 3.0",
+                       "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
+                       "source":  "https://commons.wikimedia.org/wiki/File:Viola-odorata-plants.jpg"
+                   }
+               ]
+}

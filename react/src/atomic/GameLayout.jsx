@@ -10,12 +10,13 @@ import './GameLayout.css';
 export const GameLayoutContext = createContext({ setRightAction: () => {} });
 
 const TITLES = {
+  '/ucet': 'Účet a záloha',
   '/': 'Vyber si hru', '/yi': 'Mäkké a tvrdé', '/obojake': 'Obojaké',
   '/slova': 'Slová', '/cudzie': 'Cudzie slová', '/doplnovacky': 'Doplňovačky',
   '/doplnovacky/dtnl': 'Doplňovačky dtnl', '/doplnovacky/b': 'Doplňovačky B',
   '/ratanie': 'Rátanie', '/nasobenie-5': 'Násobenie do 5', '/delenie-5': 'Delenie do 5',
   '/adaptivne-opakovanie': 'Adaptívne rátanie', '/vybrane-opakovanie': 'Opakovanie vybraných slov',
-  '/block-out': 'Block Out!'
+  '/block-out': 'Block Out!', '/kvietkova-pyramida': 'Kvietková pyramída'
 };
 
 export default function GameLayout({ children }) {
