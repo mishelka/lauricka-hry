@@ -46,10 +46,6 @@ function MenuPage() {
     blockOutLevels: getLevelStars('blockOut', BLOCK_OUT_LEVELS.length)
   }));
 
-  function unlockPLevels() {
-    unlockAllLevelsOnce('vybraneP', VYBRANE_P_GROUPS.length, 'vybraneP');
-  }
-
   function refreshMenuStars() {
     setMenuStars({
       yi: getBestStars('yi'),
@@ -72,12 +68,10 @@ function MenuPage() {
   }
 
   useEffect(() => {
-    unlockPLevels();
     refreshMenuStars();
   }, [location.pathname]);
 
   useEffect(() => {
-    unlockPLevels();
     function onFocus() {
       refreshMenuStars();
     }
@@ -252,7 +246,7 @@ function MenuPage() {
                         url={isUnlocked(c) ? `/vybrane-${c}` : null}
                         type="text"
                         data={isUnlocked(c) ? `${VYBRANE[c].finished} z ${VYBRANE[c].groups.length}` : `Najprv dokonči ${VYBRANE[c].prev.toUpperCase()}`}
-                        locked={!isUnlocked(c)}
+                        locked={VYBRANE[c].prev !== null && !isUnlocked(VYBRANE[c].prev)}
                         className={`btn-menu-vybrane-${c}`}
             />
             </div>)}
@@ -264,9 +258,9 @@ function MenuPage() {
 
 function isVybraneLetterUnlocked(letter) {
   if (letter === 'b') return true;
-  const bDone = true;//getLevelStars('vybraneB', VYBRANE_B_GROUPS.length).filter(s => s === 5).length === VYBRANE_B_GROUPS.length;
+  const bDone = getLevelStars('vybraneB', VYBRANE_B_GROUPS.length).filter(s => s === 5).length === VYBRANE_B_GROUPS.length;
   if (letter === 'm') return bDone;
-  const mDone = true;//bDone && getLevelStars('vybraneM', VYBRANE_M_GROUPS.length).filter(s => s === 5).length === VYBRANE_M_GROUPS.length;
+  const mDone = bDone && getLevelStars('vybraneM', VYBRANE_M_GROUPS.length).filter(s => s === 5).length === VYBRANE_M_GROUPS.length;
   if (letter === 'p') return mDone;
   const pDone = mDone && getLevelStars('vybraneP', VYBRANE_P_GROUPS.length).filter(s => s === 5).length === VYBRANE_P_GROUPS.length;
   if (letter === 'r') return pDone;
