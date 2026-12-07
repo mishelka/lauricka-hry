@@ -9,7 +9,7 @@ import { VYBRANE_R_GROUPS } from './data/vybraneRSlova';
 import { VYBRANE_S_GROUPS } from './data/vybraneSSlova';
 import { VYBRANE_V_GROUPS } from './data/vybraneVSlova';
 import { VYBRANE_Z_GROUPS } from './data/vybraneZSlova';
-import { getBestStars, getLevelStars, unlockAllLevels } from './utils/player';
+import {getBestStars, getLevelStars, unlockAllLevels, unlockAllLevelsOnce} from './utils/player';
 import Menu, { MenuSection, MenuItem} from './atomic/Menu.jsx';
 import useDevUnlock from './utils/useDevUnlock';
 import { YiGame, ObojakeGame, SlovaYiGame, CudzieGame, DoplnovackyMenu, DoplnovackyDtnlGame, DoplnovackyBGame } from './games/slovencina';
@@ -46,6 +46,10 @@ function MenuPage() {
     blockOutLevels: getLevelStars('blockOut', BLOCK_OUT_LEVELS.length)
   }));
 
+  function unlockPLevels() {
+    unlockAllLevelsOnce('vybraneP', VYBRANE_P_GROUPS.length, 'vybraneP');
+  }
+
   function refreshMenuStars() {
     setMenuStars({
       yi: getBestStars('yi'),
@@ -68,10 +72,12 @@ function MenuPage() {
   }
 
   useEffect(() => {
+    unlockPLevels();
     refreshMenuStars();
   }, [location.pathname]);
 
   useEffect(() => {
+    unlockPLevels();
     function onFocus() {
       refreshMenuStars();
     }
