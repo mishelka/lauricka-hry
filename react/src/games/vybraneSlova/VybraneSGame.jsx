@@ -7,7 +7,7 @@ import { getStarCount, getVybraneOptionId, shuffleArray, triggerFireworks } from
 import { getLevelStars, updateLevelBestStars } from '../../utils/player';
 import useDevUnlock from '../../utils/useDevUnlock';
 import BlockOutGame from '../odmeny/BlockOutGame';
-import { isBlockOutLevelImplemented } from '../odmeny/blockOutLevels';
+import { isBlockOutLevelImplemented } from '../odmeny/index.js';
 import { RestartIcon, NextLevelIcon, LevelsMenuIcon, GameIcon, HelpIcon } from '../../atomic/Icons';
 import { TopActionsContext } from '../../App';
 import IyChoiceButtons from '../../atomic/IyChoiceButtons';

@@ -12,9 +12,12 @@ function normalizeName(name) {
     : '';
 }
 
+export function isLauraPlayer(name) {
+  return LAURA_NAMES.has(normalizeName(name));
+}
+
 export function initializeLauraMathProgress(state) {
-  const name = normalizeName(state.playerName);
-  if (!LAURA_NAMES.has(name) || state.oneTimeUnlocks?.[UNLOCK_ID]) return null;
+  if (!isLauraPlayer(state.playerName) || state.oneTimeUnlocks?.[UNLOCK_ID]) return null;
 
   const gameId = 'adaptivneOpakovanie';
   const record = state.games?.[gameId] || {};

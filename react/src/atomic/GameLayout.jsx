@@ -15,6 +15,7 @@ const TITLES = {
   '/doplnovacky/dtnl': 'Doplňovačky dtnl', '/doplnovacky/b': 'Doplňovačky B',
   '/ratanie': 'Rátanie', '/nasobenie-5': 'Násobenie do 5', '/delenie-5': 'Delenie do 5',
   '/adaptivne-opakovanie': 'Adaptívne rátanie', '/vybrane-opakovanie': 'Opakovanie vybraných slov',
+  '/kvietkova-pyramida': 'Kvietková pyramída',
   '/block-out': 'Block Out!'
 };
 
