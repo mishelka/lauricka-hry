@@ -68,10 +68,12 @@ function MenuPage() {
   }
 
   useEffect(() => {
+    lockR();
     refreshMenuStars();
   }, [location.pathname]);
 
   useEffect(() => {
+    lockR();
     function onFocus() {
       refreshMenuStars();
     }
@@ -87,6 +89,11 @@ function MenuPage() {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
+
+  function lockR() {
+    VYBRANE.r.finished = 0;
+    VYBRANE.p.finished = 4;
+  }
 
   useDevUnlock({
     gameId: 'vybraneB',
@@ -243,7 +250,7 @@ function MenuPage() {
           {Object.keys(VYBRANE).map((c) =>
             <div key={c}>
               <MenuItem key={c} title={c.toUpperCase()}
-                        url={isUnlocked(c) ? `/vybrane-${c}` : null}
+                        url={VYBRANE[c].prev !== null && isUnlocked(VYBRANE[c].prev) ? `/vybrane-${c}` : null}
                         type="text"
                         data={isUnlocked(c) ? `${VYBRANE[c].finished} z ${VYBRANE[c].groups.length}` : `Najprv dokonči ${VYBRANE[c].prev.toUpperCase()}`}
                         locked={VYBRANE[c].prev !== null && !isUnlocked(VYBRANE[c].prev)}
