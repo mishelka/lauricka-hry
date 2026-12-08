@@ -1,6 +1,7 @@
 import GameLayout, { GameLayoutContext } from './atomic/GameLayout';
 import SoundPreview from './atomic/SoundPreview';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { CloudAccountPage, isCloudBackupConfigured } from './account/CloudAccount';
 import { DOPLNOVACKY_DTNL_GROUPS, DOPLNOVACKY_B_GROUPS } from './data/tasks';
 import { VYBRANE_B_GROUPS } from './data/vybraneBSlova';
 import { VYBRANE_M_GROUPS } from './data/vybraneMSlova';
@@ -258,6 +259,7 @@ function MenuPage() {
           })}
         </MenuSection>
       </Menu>
+      {isCloudBackupConfigured && <Link to="/ucet" className="cloud-account-link">Účet a záloha</Link>}
     </>
   );
 }
@@ -286,6 +288,7 @@ export default function App() {
         <div className="app-container">
           <Routes>
             <Route path="/" element={<MenuPage />} />
+            {isCloudBackupConfigured && <Route path="/ucet" element={<CloudAccountPage />} />}
             <Route path="/zvuky" element={<SoundPreview />} />
             <Route path="/yi" element={<YiGame />} />
             <Route path="/obojake" element={<ObojakeGame />} />

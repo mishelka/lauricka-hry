@@ -137,24 +137,25 @@ export default function PyramidGardenGame() {
   function submitAnswer(event) {
     event.preventDefault();
     if (!current || answer === '') return;
-    setWatering(previous => previous + 1);
-
     const updated = waterPlant(garden, id, Number(answer));
     const updatedSolved = updated.solved.length;
     const grows = updatedSolved > solved;
     const completes = updatedSolved === ROUND_SIZE;
-    learningSounds.gardenWatering({ grows, completes });
     setGarden(updated);
     saveGarden(updated);
     setAnswer('');
 
     if (!grows) {
+      learningSounds.incorrect();
       setFeedback({ wrong: true, text: current.op === 'multiply'
         ? `Skús ešte raz. Pripočítaj ${current.a} postupne ${current.b}-krát.`
         : `Skús ešte raz. Ktoré číslo krát ${current.b} dá ${current.a}?` });
       answerField.current?.focus({ preventScroll: true });
       return;
     }
+
+    setWatering(previous => previous + 1);
+    learningSounds.gardenWatering({ grows, completes });
 
     const timer = setTimeout(() => {
       growthTimers.current.delete(timer);

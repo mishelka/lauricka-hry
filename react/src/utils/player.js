@@ -2,6 +2,8 @@ import { ALL_SMILEYS, SMILEYS_CATALOG, SMILEYS_MAP } from '../data/smileysData';
 import { initializeLauraMathProgress, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
 import { restoreLauraVybraneProgressOnce } from './lauraVybraneProgress.js';
 
+import { writeGameStorage } from './gameStorage.js';
+
 const STORAGE_KEY = 'laurickaPlayerV1';
 const MAX_STARS = 5;
 
@@ -34,7 +36,7 @@ function loadState() {
 }
 
 function saveState(state) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  writeGameStorage(STORAGE_KEY, JSON.stringify(state));
 }
 
 export function initializeLauraMathProgressOnce() {

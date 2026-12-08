@@ -10,6 +10,7 @@ import './GameLayout.css';
 export const GameLayoutContext = createContext({ setRightAction: () => {} });
 
 const TITLES = {
+  '/ucet': 'Účet a záloha',
   '/': 'Vyber si hru', '/yi': 'Mäkké a tvrdé', '/obojake': 'Obojaké',
   '/slova': 'Slová', '/cudzie': 'Cudzie slová', '/doplnovacky': 'Doplňovačky',
   '/doplnovacky/dtnl': 'Doplňovačky dtnl', '/doplnovacky/b': 'Doplňovačky B',
