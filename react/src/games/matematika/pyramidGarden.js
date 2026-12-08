@@ -19,29 +19,63 @@ export function getPyramidFact(id) {
   return FACTS_BY_ID.get(id);
 }
 
+function factFamily(fact) {
+  const factor = fact.op === 'multiply' ? fact.a : fact.result;
+  return [Math.min(factor, fact.b), Math.max(factor, fact.b)].join(':');
+}
+
 export function plantPyramid(garden, practiceProgress) {
+  const previous = new Set(garden.rows?.flat());
+  const previousTop = getPyramidFact(garden.rows?.at(-1)?.[0]);
+  const appearances = { ...garden.appearances };
+
   function knowledge(fact) {
     const practice = practiceProgress[fact.id]?.streak ?? 0;
     return Math.min(MASTERY_STREAK, practice + (garden.progress[fact.id]?.streak ?? 0));
   }
 
   const rows = ROW_POOLS.map((pool, level) => {
+    const isTop = level === ROW_SIZES.length - 1;
     const direction = level === 0 ? -1 : 1;
-    const ranked = pool.map(fact => ({ fact, random: Math.random() })).sort((x, y) => {
-      const byKnowledge = direction * (knowledge(x.fact) - knowledge(y.fact));
-      const byPractice = (garden.progress[x.fact.id]?.correct ?? 0) - (garden.progress[y.fact.id]?.correct ?? 0);
-      return byKnowledge || byPractice || x.random - y.random;
-    }).map(({ fact }) => fact);
+    const selected = new Set();
+    const families = new Set();
+    const candidates = pool.map(fact => ({
+      fact,
+      family: factFamily(fact),
+      repeated: Number(previous.has(fact.id)),
+      appearances: appearances[fact.id] ?? 0,
+      knowledge: direction * knowledge(fact),
+      random: Math.random()
+    }));
 
-    if (level === ROW_SIZES.length - 1) return [ranked[0].id];
+    function pick(operation) {
+      const remaining = candidates.filter(({ fact }) => !selected.has(fact.id));
+      const eligible = remaining.filter(({ fact }) => !operation || fact.op === operation);
+      const ranked = (eligible.length ? eligible : remaining).sort((a, b) => (
+        a.repeated - b.repeated
+        || Number(families.has(a.family)) - Number(families.has(b.family))
+        || a.appearances - b.appearances
+        || a.knowledge - b.knowledge
+        || a.random - b.random
+      ));
+      const { fact, family } = ranked[0];
+      selected.add(fact.id);
+      families.add(family);
+      appearances[fact.id] = (appearances[fact.id] ?? 0) + 1;
+    }
 
-    const multiplication = ranked.find(fact => fact.op === 'multiply');
-    const division = ranked.find(fact => fact.op === 'divide');
-    const rest = ranked.filter(fact => fact !== multiplication && fact !== division);
-    return [multiplication, division, ...rest].slice(0, ROW_SIZES[level]).map(fact => fact.id);
+    if (isTop) {
+      pick(previousTop?.op === 'multiply' ? 'divide' : previousTop ? 'multiply' : undefined);
+    } else {
+      const first = Math.random() < 0.5 ? 'multiply' : 'divide';
+      pick(first);
+      pick(first === 'multiply' ? 'divide' : 'multiply');
+      while (selected.size < ROW_SIZES[level]) pick();
+    }
+    return [...selected];
   });
 
-  return { ...garden, rows, solved: [], missed: [] };
+  return { ...garden, appearances, rows, solved: [], missed: [] };
 }
 
 export function activePyramidRow(garden) {
