@@ -112,6 +112,7 @@
 }
 
 .plant {
+  display: block;
   position: relative;
   isolation: isolate;
   width: min(94%, 240px);
@@ -182,7 +183,7 @@
   100% { opacity: 0; transform: translate(var(--drift), 52cqw) rotate(45deg); }
 }
 
-.soil, .seed, .sprout, .stem, .leaf, .bud, .branch, .bloom { position: absolute; }
+.soil, .seed, .sprout, .bloomAura, .bloomStars, .growthStars { position: absolute; }
 .soil {
   inset: auto 17% 9%;
   height: 15%;
@@ -203,83 +204,159 @@
 }
 
 .sprout {
-  inset: 6% 0 18%;
+  inset: auto 9.5% 13%;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
   transform: scale(var(--growth));
   transform-origin: center bottom;
-  transition: transform .3s ease-out;
+  transition: transform .35s ease-out;
+  filter: drop-shadow(0 2px 2px #314e3229);
 }
 
-.stem, .branch { background: linear-gradient(90deg, #367341, #6ea353 64%, #3b7544); border-radius: 99px; }
-.stem { width: 4%; height: 79%; bottom: 0; left: 48%; }
-[data-stage='1'] .stem { height: 54%; }
+[data-stage='0'] .sprout { visibility: hidden; }
 
-.leaf {
-  width: 21%;
-  height: 13%;
-  background: linear-gradient(155deg, #94c668, #4a8d4a 57%, #347240 59%, #519a50 65%);
-  border-radius: 10% 85% 12% 85%;
-}
-.leftLeaf { right: 49%; bottom: 15%; transform: rotate(8deg); }
-.rightLeaf { left: 49%; bottom: 29%; transform: scaleX(-1) rotate(13deg); }
-
-.bud {
-  width: 21%;
-  height: 31%;
-  left: 39.5%;
-  bottom: 67%;
-  border-radius: 48% 48% 50% 50% / 65% 65% 35% 35%;
-  background: linear-gradient(140deg, var(--light), var(--petal) 65%);
-  box-shadow: inset -4px -6px #274f3825;
+.bloomAura {
+  inset: 2% 5% 14%;
+  background: radial-gradient(ellipse at 50% 46%, #fffbe8 4%, #ffeda6b0 32%, #ffdc8c30 58%, transparent 72%);
 }
 
-.bloom {
-  width: 36%;
-  aspect-ratio: 1;
-  z-index: 1;
-  filter: drop-shadow(0 .15rem .2rem #4a553139);
+.bloomStars, .growthStars {
+  inset: 0;
+  pointer-events: none;
 
-  i {
+  span {
     position: absolute;
-    width: 37%;
-    height: 48%;
-    left: 31.5%;
-    top: 2%;
-    border-radius: 54% 54% 35% 35%;
-    background: linear-gradient(var(--light), var(--petal) 68%);
-    transform: rotate(var(--angle));
-    transform-origin: 50% 100%;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 34%;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff1a0, #f8bb48 52%, #ad531e);
+    width: 8%;
+    aspect-ratio: 1;
+    background: radial-gradient(circle, #fff 15%, #ffef9f 48%, #c88939 100%);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
   }
 }
 
-[data-shape='pointed'] .bloom i { border-radius: 73% 20% 65% 30%; }
-.mainBloom { left: 32%; bottom: 54%; }
-.branch { width: 3%; height: 50%; bottom: 9%; left: 48%; transform-origin: center bottom; }
-.leftBranch { transform: rotate(-43deg); }
-.rightBranch { height: 63%; transform: rotate(37deg); }
-.leftBloom, .rightBloom { width: 25%; }
-.leftBloom { left: 12%; bottom: 37%; }
-.rightBloom { right: 9%; bottom: 47%; }
+.bloomStars {
+  span:nth-child(1) { left: 16%; top: 24%; }
+  span:nth-child(2) { right: 15%; top: 13%; width: 9%; }
+  span:nth-child(3) { right: 8%; top: 47%; width: 6%; }
+}
+
+.plantScene .bloomStars span {
+  animation: twinkle 1.8s ease-in-out 2 alternate;
+  &:nth-child(2) { animation-delay: -.8s; }
+  &:nth-child(3) { animation-delay: -1.6s; }
+}
+
+@keyframes twinkle {
+  from { opacity: .46; transform: scale(.74); }
+  to { opacity: 1; transform: scale(1.12); }
+}
+
+.growthStars {
+  opacity: 0;
+  animation: growth-sparkle .7s ease-out;
+  span:nth-child(1) { left: 28%; bottom: 31%; }
+  span:nth-child(2) { left: 47%; bottom: 51%; width: 11%; }
+  span:nth-child(3) { right: 28%; bottom: 37%; }
+}
+
+@keyframes growth-sparkle {
+  0% { opacity: 0; transform: translateY(11%) scale(.8); }
+  32% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-13%) scale(1.06); }
+}
 
 .collection {
   margin-top: 16px;
   text-align: left;
 
-  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
-  li { position: relative; display: grid; justify-items: center; padding: 6px; border-radius: 12px; background: #eff5e8; text-align: center; font-weight: 650; font-size: 14px; }
+  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
   .plant { width: min(100%, 115px); }
+}
+
+.plantCard {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  height: 100%;
+  padding: 8px 6px;
+  border: 1px solid #d5e5ce;
+  border-radius: 12px;
+  background: #eff5e8;
+  color: var(--ink);
+  text-align: center;
+  font-size: 14px;
+  box-shadow: none;
+
+  &:hover { background: #e2efde; border-color: #87b49a; }
+  i { font-size: 12px; font-weight: 500; }
 }
 
 .collectionHeading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .collectionHeading span, .flowerCount { font-size: 13px; }
 .flowerCount { position: absolute; top: 7px; right: 8px; }
+
+.plantDetails {
+  box-sizing: border-box;
+  width: min(calc(100% - 24px), 650px);
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fffef9;
+  color: var(--ink);
+  overflow: auto;
+  text-align: left;
+
+  &::backdrop { background: #173a30a8; }
+  h3 { margin: 18px 0 6px; }
+  a { color: var(--green); text-decoration: underline; }
+}
+
+.detailHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+
+  .primary { flex: 0 0 auto; }
+}
+
+.facts { margin: 0 0 16px; padding-left: 1.25em; }
+.facts li + li { margin-top: 6px; }
+
+.photoGallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+
+  figure {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #eff5e8;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #2b3c31;
+    object-fit: contain;
+  }
+
+  figcaption {
+    display: grid;
+    gap: 3px;
+    padding: 8px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.plantSource { display: inline-block; margin-top: 14px; font-size: 14px; }
 
 @media (max-width: 620px) {
   .playArea { grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -295,6 +372,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sprout, .garden button { transition: none; }
+  .plantScene .bloomStars span { animation: none; }
+  .growthStars { animation: show-watering 650ms; }
   .wateringCan { transform: rotate(30deg); }
   .waterDrop {
     transform: translate(var(--drift), calc(15cqw + var(--drift))) rotate(45deg);

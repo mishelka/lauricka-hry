@@ -1,86 +1,98 @@
 {
-    "dandelion":  [
-                      {
-                          "author":  "-col-",
-                          "license":  "CC BY-SA 2.0",
-                          "licenseUrl":  "https://creativecommons.org/licenses/by-sa/2.0",
-                          "source":  "https://commons.wikimedia.org/wiki/File:Taraxacum_officinale_-_flower.jpg"
-                      },
-                      {
-                          "author":  "Avenue",
-                          "license":  "CC BY-SA 4.0",
-                          "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
-                          "source":  "https://commons.wikimedia.org/wiki/File:Dandelion_seed_head_(Taraxacum_officinale).jpg"
-                      }
-                  ],
-    "daisy":  [
-                  {
-                      "author":  "Grand-Duc",
-                      "license":  "CC BY-SA 3.0 de",
-                      "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-                      "source":  "https://commons.wikimedia.org/wiki/File:Bellis_perennis_single_Macro.jpg"
-                  },
-                  {
-                      "author":  "Grand-Duc",
-                      "license":  "CC BY-SA 3.0 de",
-                      "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-                      "source":  "https://commons.wikimedia.org/wiki/File:Bellis_perennis_full_plant.jpg"
-                  }
-              ],
-    "poppy":  [
-                  {
-                      "author":  "Manfred Schulenburg",
-                      "license":  "CC BY-SA 4.0",
-                      "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
-                      "source":  "https://commons.wikimedia.org/wiki/File:Common_poppy_(Papaver_rhoeas).jpg"
-                  },
-                  {
-                      "author":  "Griensteidl",
-                      "license":  "CC BY-SA 3.0",
-                      "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
-                      "source":  "https://commons.wikimedia.org/wiki/File:Papaver_rhoas_Knospe.jpg"
-                  }
-              ],
-    "cornflower":  [
-                       {
-                           "author":  "Albert H.",
-                           "license":  "CC BY-SA 3.0",
-                           "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
-                           "source":  "https://commons.wikimedia.org/wiki/File:Centaurea_cyanus_20060624120109wp.jpg"
-                       },
-                       {
-                           "author":  "Magnus Manske",
-                           "license":  "CC BY-SA 3.0",
-                           "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
-                           "source":  "https://commons.wikimedia.org/wiki/File:Centaurea_cyanus_%27cornflower%27_2007-06-02_(plant).jpg"
-                       }
-                   ],
-    "chicory":  [
-                    {
-                        "author":  "",
-                        "license":  "CC BY-SA 3.0",
-                        "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
-                        "source":  "https://commons.wikimedia.org/wiki/File:CichoriumIntybus-bloem-kl.jpg"
-                    },
-                    {
-                        "author":  "No machine-readable author provided. Hippocampus~commonswiki assumed (based on copyright claims).",
-                        "license":  "CC BY 2.5",
-                        "licenseUrl":  "https://creativecommons.org/licenses/by/2.5",
-                        "source":  "https://commons.wikimedia.org/wiki/File:Cichorium_intybus_Slovakia.jpg"
-                    }
-                ],
-    "violet":  [
-                   {
-                       "author":  "TeunSpaans",
-                       "license":  "CC BY-SA 3.0",
-                       "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
-                       "source":  "https://commons.wikimedia.org/wiki/File:Viola-odorata-closeup.jpg"
-                   },
-                   {
-                       "author":  "",
-                       "license":  "CC BY-SA 3.0",
-                       "licenseUrl":  "http://creativecommons.org/licenses/by-sa/3.0/",
-                       "source":  "https://commons.wikimedia.org/wiki/File:Viola-odorata-plants.jpg"
-                   }
-               ]
+  "dandelion": [
+    {
+      "alt": "Žltý úbor púpavy zblízka",
+      "author": "-col-",
+      "license": "CC BY-SA 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Taraxacum_officinale_-_flower.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    {
+      "alt": "Biela guľa páperových plodov",
+      "author": "Avenue",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Dandelion_seed_head_(Taraxacum_officinale).jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  ],
+  "daisy": [
+    {
+      "alt": "Biele kvietky so žltým stredom",
+      "author": "Grand-Duc",
+      "license": "CC BY-SA 3.0 de",
+      "source": "https://commons.wikimedia.org/wiki/File:Bellis_perennis_single_Macro.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+    },
+    {
+      "alt": "Celá sedmokráska s listami v ružici",
+      "author": "Grand-Duc",
+      "license": "CC BY-SA 3.0 de",
+      "source": "https://commons.wikimedia.org/wiki/File:Bellis_perennis_full_plant.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
+    }
+  ],
+  "poppy": [
+    {
+      "alt": "Otvorený červený mak",
+      "author": "Rasbak",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Klaproos_bloem_Papaver_rhoeas.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "alt": "Makový púčik na ohnutej chlpatej stonke",
+      "author": "Griensteidl",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Papaver_rhoas_Knospe.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  ],
+  "cornflower": [
+    {
+      "alt": "Modré úbory nevädze zblízka",
+      "author": "Albert H.",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Centaurea_cyanus_20060624120109wp.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "alt": "Nevädza rastúca na okraji poľa",
+      "author": "Magnus Manske",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Centaurea_cyanus_%27cornflower%27_2007-06-02_(plant).jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  ],
+  "chicory": [
+    {
+      "alt": "Zúbky na modrých kvietkoch čakanky",
+      "author": "TeunSpaans",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:CichoriumIntybus-bloem-kl.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "alt": "Čakanka odfotografovaná na Slovensku",
+      "author": "Seweryn Olkowicz",
+      "license": "CC BY 2.5",
+      "source": "https://commons.wikimedia.org/wiki/File:Cichorium_intybus_Slovakia.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.5"
+    }
+  ],
+  "violet": [
+    {
+      "alt": "Fialový kvet so svetlým stredom",
+      "author": "TeunSpaans",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Viola-odorata-closeup.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "alt": "Fialky medzi listami v tvare srdca",
+      "author": "TeunSpaans",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Viola-odorata-plants.jpg",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  ]
 }

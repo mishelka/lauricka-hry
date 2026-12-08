@@ -32,7 +32,7 @@ function Watering() {
 function Plant({ flower, stage, solved, watering, justGrew }) {
   const position = ['0 0', '0 0', '100% 0', '0 100%', '100% 100%'][stage];
   return (
-    <div className={styles.plant} aria-hidden="true" data-stage={stage}
+    <span className={styles.plant} aria-hidden="true" data-stage={stage}
          style={{ '--growth': `${85 + solved * 1.5}%` }}>
       {stage === 4 && <span className={styles.bloomAura} />}
       <span className={styles.soil} />
@@ -50,7 +50,7 @@ function Plant({ flower, stage, solved, watering, justGrew }) {
         </span>
       )}
       {watering > 0 && <Watering key={watering} />}
-    </div>
+    </span>
   );
 }
 
