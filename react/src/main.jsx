@@ -8,6 +8,7 @@ import './index.css';
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function restorePathFromFallback() {
+  if (!basePath) return;
   const params = new URLSearchParams(window.location.search);
   const redirectedPath = params.get('p');
   if (!redirectedPath) return;

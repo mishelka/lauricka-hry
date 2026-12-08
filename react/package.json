@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:preview": "vite build --base /",
     "preview": "vite preview",
     "pages:prepare-local": "bash ./scripts/prepare-pages-local.sh",
     "pages:serve-local": "cd ../public && python3 -m http.server 8080",
