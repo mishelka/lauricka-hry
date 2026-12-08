@@ -1,6 +1,7 @@
 import GameLayout, { GameLayoutContext } from './atomic/GameLayout';
 import SoundPreview from './atomic/SoundPreview';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { CloudAccountPage } from './account/CloudAccount';
 import { DOPLNOVACKY_DTNL_GROUPS, DOPLNOVACKY_B_GROUPS } from './data/tasks';
 import { VYBRANE_B_GROUPS } from './data/vybraneBSlova';
 import { VYBRANE_M_GROUPS } from './data/vybraneMSlova';
@@ -14,7 +15,7 @@ import Menu, { MenuSection, MenuItem} from './atomic/Menu.jsx';
 import useDevUnlock from './utils/useDevUnlock';
 import { YiGame, ObojakeGame, SlovaYiGame, CudzieGame, DoplnovackyMenu, DoplnovackyDtnlGame, DoplnovackyBGame } from './games/slovencina';
 import { VybraneBGame, VybraneMGame, VybranePGame, VybraneRGame, VybraneSGame, VybraneVGame, VybraneZGame, VybraneOpakovanieGame } from './games/vybraneSlova';
-import { RatanieGame, Nasobenie5Game, Delenie5Game, AdaptivneOpakovanieGame } from './games/matematika';
+import { RatanieGame, Nasobenie5Game, Delenie5Game, AdaptivneOpakovanieGame, PyramidGardenGame } from './games/matematika';
 import { BlockOutGame, BLOCK_OUT_LEVELS } from './games/odmeny';
 import { AudioTalePlayer, PlayIcon, PauseIcon, SmileyIcon } from './atomic';
 import { AUDIO_TALES } from './data/audioTales';
@@ -177,6 +178,12 @@ function MenuPage() {
                     type="smiley"
                     className="btn-menu-adaptivne"
           />
+          <MenuItem title="Kvietková pyramída"
+                    url="/kvietkova-pyramida"
+                    type="text"
+                    data="🌼"
+                    className="btn-menu-pyramid"
+          />
         </MenuSection>
 
         <MenuSection categoryId="slovencina" title="Slovenčina">
@@ -252,6 +259,7 @@ function MenuPage() {
             </div>)}
         </MenuSection>
       </Menu>
+      <Link to="/ucet" className="cloud-account-link">Účet a záloha</Link>
     </>
   );
 }
@@ -280,6 +288,7 @@ export default function App() {
         <div className="app-container">
           <Routes>
             <Route path="/" element={<MenuPage />} />
+            <Route path="/ucet" element={<CloudAccountPage />} />
             <Route path="/zvuky" element={<SoundPreview />} />
             <Route path="/yi" element={<YiGame />} />
             <Route path="/obojake" element={<ObojakeGame />} />
@@ -300,6 +309,7 @@ export default function App() {
             <Route path="/nasobenie-5" element={<Nasobenie5Game />} />
             <Route path="/delenie-5" element={<Delenie5Game />} />
             <Route path="/adaptivne-opakovanie" element={<AdaptivneOpakovanieGame />} />
+            <Route path="/kvietkova-pyramida" element={<PyramidGardenGame />} />
             <Route path="/nasobenie-3" element={<Navigate to="/nasobenie-5" replace />} />
             <Route path="/delenie-3" element={<Navigate to="/delenie-5" replace />} />
             <Route path="/block-out" element={<BlockOutGame />} />

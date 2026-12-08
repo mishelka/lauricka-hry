@@ -1,0 +1,20 @@
+.cloud-account {
+  max-width: 430px;
+  margin: 0 auto;
+  padding: clamp(16px, 5vw, 26px);
+  background: #fff;
+  border: 1px solid #cfe0d3;
+  border-radius: 20px;
+  color: #233b30;
+  text-align: left;
+}
+
+.cloud-account h2 { margin: 0 0 16px; }
+.cloud-account p { line-height: 1.5; }
+.cloud-account-form { display: grid; gap: 14px; }
+.cloud-account-form label { display: grid; gap: 5px; font-weight: 650; }
+.cloud-account-form input { width: 100%; padding: 10px 12px; font-size: 16px; border: 1px solid #668a74; border-radius: 8px; }
+.cloud-account button { padding: 11px 14px; min-height: 44px; border-radius: 10px; font-size: 16px; background: #245c40; }
+.cloud-account .cloud-account-secondary { margin-top: 12px; color: #245c40; background: #e8f3eb; }
+.cloud-account [role='alert'] { color: #9c2929; }
+.cloud-account-link { display: inline-block; padding: 12px; color: #245c40; font-weight: 700; }

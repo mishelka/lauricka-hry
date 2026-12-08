@@ -27,12 +27,14 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: react/package-lock.json
 
       - name: Build React app
         working-directory: react
+        env:
+          VITE_CONVEX_URL: ${{ vars.VITE_CONVEX_URL || 'https://glad-viper-9.eu-west-1.convex.cloud' }}
         run: |
           npm ci
           npm run build

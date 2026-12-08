@@ -83,6 +83,7 @@ button:disabled {
 .btn-menu-nasobenie { background-color: #d97706; }
 .btn-menu-delenie { background-color: #0284c7; }
 .btn-menu-adaptivne { background-color: #7c3aed; }
+.btn-menu-pyramid { background-color: #286744; }
 .btn-menu-slova { background-color: #8430ce; }
 .btn-menu-vybrane-opakovanie { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); }
 .btn-menu-vybrane-b { background-color: #e11d48; }
@@ -104,6 +105,7 @@ button:disabled {
 .btn-menu-nasobenie,
 .btn-menu-delenie,
 .btn-menu-adaptivne,
+.btn-menu-pyramid,
 .btn-menu-slova,
 .btn-menu-vybrane-opakovanie,
 .btn-menu-vybrane-b,

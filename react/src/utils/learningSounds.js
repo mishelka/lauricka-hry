@@ -1,4 +1,5 @@
 import { SoundEffects, sounds as blockOutSounds } from '../games/odmeny/soundEffects.js';
+import { writeGameStorage } from './gameStorage.js';
 
 const STORAGE_KEY = 'laurickaSoundPreferencesV1';
 const CHANGE_EVENT = 'lauricka-sound-change';
@@ -44,7 +45,7 @@ applyMute();
 export function getSoundPreferences() { return preferences; }
 export function setSoundPreferences(patch) {
   preferences = normalize({ ...preferences, ...patch });
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences)); } catch { /* Keep the setting for this session. */ }
+  try { writeGameStorage(STORAGE_KEY, JSON.stringify(preferences)); } catch { /* Keep the setting for this session. */ }
   applyMute();
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
