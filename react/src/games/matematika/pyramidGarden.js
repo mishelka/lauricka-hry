@@ -1,6 +1,8 @@
 import { NASOBENIE_DELENIE_FACTS } from '../../data/nasobenieDelenieData.js';
 import { applyAnswer, MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
 
+import { writeGameStorage } from '../../utils/gameStorage.js';
+
 const STORAGE_KEY = 'laurickaPyramidGarden:v1';
 const ROW_SIZES = [4, 3, 2, 1];
 const PRODUCT_RANGES = [[1, 8], [9, 12], [15, 16], [20, 25]];
@@ -118,7 +120,7 @@ export function loadGarden(practiceProgress) {
 
 export function saveGarden(garden) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(garden));
+    writeGameStorage(STORAGE_KEY, JSON.stringify(garden));
   } catch {
     // The current game is still playable in memory.
   }
