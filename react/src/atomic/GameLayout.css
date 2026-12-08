@@ -86,9 +86,10 @@ html { scroll-padding-top: calc(var(--game-chrome-height, 0px) + 8px); }
 .game-status .prompt-sentence { font-size: 23px !important; }
 .game-status .hint-box, .game-status .hint-text { margin: 8px 0 0 !important; padding: 8px !important; font-size: 16px !important; }
 .game-status .level-progress-message { margin: 0 0 6px; font-size: 14px; }
-@media (max-width: 760px) {
-  .game-chrome { padding-inline: 6px; }
-  .main-game-header { grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 6px; padding: 8px; border-radius: 16px; }
+@media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
+  .game-chrome { padding: max(4px, env(safe-area-inset-top)) 6px 4px; }
+  .main-game-header { grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 5px; padding: 4px 6px; border-radius: 14px; }
+  .main-game-header > button, .header-navigation button, .main-game-header .header-menu-toggle { height: 40px; min-height: 40px; border-radius: 11px; }
   .header-navigation { grid-column: 1; grid-row: 1; gap: 4px; }
   .header-title-slot { grid-column: 2; grid-row: 1; }
   .header-sound { grid-column: 4; grid-row: 1; margin-right: 0 !important; }
@@ -119,6 +120,18 @@ html { scroll-padding-top: calc(var(--game-chrome-height, 0px) + 8px); }
 .game-status-info .score-board { margin: 0; font-size: 14px; line-height: 18px; }
 .game-status-blockout { height: 56px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 12px; }
 .blockout-status-message { min-height: 20px; font-size: 13px; line-height: 20px; }
+@media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
+  .game-status-blockout {
+    position: fixed;
+    inset: auto 8px max(4px, env(safe-area-inset-bottom));
+    height: auto;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+  .blockout-status-message { text-shadow: 0 0 5px white, 0 0 2px white; }
+}
 .main-game-header .header-game-actions > button[title="Reštartovať level"] { background: #5f9ea0; }
 .main-game-header .header-game-actions > button[title="Krok späť"] { background: #3b82f6; }
 .main-game-header .header-game-actions > button[title$="zvuk"] { background: #8a2be2; }

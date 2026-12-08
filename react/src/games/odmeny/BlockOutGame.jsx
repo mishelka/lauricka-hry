@@ -3,12 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { BLOCK_OUT_LEVELS, getBlockCells, getOccupiedCells, isDirAllowedForBlock, isBlockFrozen, isDoorLocked, getLevelWalls, revealUnfrozenGroups } from './levels';
 import { sounds } from './soundEffects';
 import { triggerFireworks } from '../../utils/gameUtils';
-import { getLevelStars, updateLevelBestStars, getLevelPlays, incrementLevelPlays, getBlockOutSavedState, saveBlockOutSavedState, clearBlockOutSavedState, getBlockOutSavedStates } from '../../utils/player';
+import { getLevelStars, updateLevelBestStars, getLevelPlays, incrementLevelPlays, saveBlockOutSavedState, clearBlockOutSavedState, getBlockOutSavedStates } from '../../utils/player';
 import { BlockOutHeader as HeaderComponent, GameBoard as GameBoardComponent, LevelSelect as LevelSelectComponent, StatusBar as StatusBarComponent, VictoryModal as VictoryModalComponent } from './components';
 import { DRAG_THRESHOLD, MAX_LEVEL_PLAYS } from './constants';
 import useBoardLayout from './hooks/useBoardLayout';
 import useViewportLock from './hooks/useViewportLock';
 import styles from './BlockOutGame.module.scss';
+
+function getResumableLevels() {
+  const savedStates = getBlockOutSavedStates();
+  return Object.fromEntries(Object.entries(savedStates).filter(([index, saved]) => {
+    const level = BLOCK_OUT_LEVELS[index];
+    return level && (saved?.revision ?? 0) === (level.revision ?? 0);
+  }));
+}
 
 export default function BlockOutGame({
   rewardLevel = null,
@@ -25,7 +33,7 @@ export default function BlockOutGame({
     getLevelPlays('blockOut', BLOCK_OUT_LEVELS.length)
   );
   const [savedStates, setSavedStates] = useState(() =>
-    getBlockOutSavedStates()
+    getResumableLevels()
   );
   const [currentLevelIndex, setCurrentLevelIndex] = useState(() =>
     rewardLevel !== null ? rewardLevel : 0
@@ -36,7 +44,7 @@ export default function BlockOutGame({
   const [blocks, setBlocks] = useState(() => {
     if (rewardLevel !== null && BLOCK_OUT_LEVELS[rewardLevel]) {
       const lvl = BLOCK_OUT_LEVELS[rewardLevel];
-      const saved = getBlockOutSavedState(rewardLevel);
+      const saved = getResumableLevels()[rewardLevel];
       if (saved && Array.isArray(saved.blocks) && saved.blocks.length > 0) {
         return saved.blocks.map(b => ({
           ...b,
@@ -59,7 +67,7 @@ export default function BlockOutGame({
   const [doors, setDoors] = useState(() => {
     if (rewardLevel !== null && BLOCK_OUT_LEVELS[rewardLevel]) {
       const lvl = BLOCK_OUT_LEVELS[rewardLevel];
-      const saved = getBlockOutSavedState(rewardLevel);
+      const saved = getResumableLevels()[rewardLevel];
       const doorList = (saved && Array.isArray(saved.doors)) ? saved.doors : (lvl.doors || []);
       return doorList.map((d, idx) => ({
         ...d,
@@ -99,10 +107,10 @@ export default function BlockOutGame({
 
     if (forceReset) {
       clearBlockOutSavedState(lvlIndex);
-      setSavedStates(getBlockOutSavedStates());
+      setSavedStates(getResumableLevels());
     }
 
-    const saved = !forceReset ? getBlockOutSavedState(lvlIndex) : null;
+    const saved = !forceReset ? getResumableLevels()[lvlIndex] : null;
     const isSavedValid = saved &&
       Array.isArray(saved.blocks) &&
       saved.blocks.length > 0 &&
@@ -190,12 +198,13 @@ export default function BlockOutGame({
 
     if (cleanBlocks.length === 0) {
       clearBlockOutSavedState(currentLevelIndex);
-      setSavedStates(getBlockOutSavedStates());
+      setSavedStates(getResumableLevels());
       return;
     }
 
     if (moves > 0 || history.length > 0) {
       saveBlockOutSavedState(currentLevelIndex, {
+        revision: BLOCK_OUT_LEVELS[currentLevelIndex]?.revision ?? 0,
         blocks: cleanBlocks,
         doors: doors.map(d => ({
           id: d.id,
@@ -217,13 +226,13 @@ export default function BlockOutGame({
         })),
         timestamp: Date.now()
       });
-      setSavedStates(getBlockOutSavedStates());
+      setSavedStates(getResumableLevels());
     }
   }, [gameState, currentLevelIndex, blocks, doors, moves, history]);
 
   const resetCurrentLevel = () => {
     clearBlockOutSavedState(currentLevelIndex);
-    setSavedStates(getBlockOutSavedStates());
+    setSavedStates(getResumableLevels());
     startLevel(currentLevelIndex, { forceReset: true, countPlay: false });
   };
 
@@ -741,7 +750,7 @@ export default function BlockOutGame({
 
           if (remaining.length === 0) {
             clearBlockOutSavedState(currentLevelIndex);
-            setSavedStates(getBlockOutSavedStates());
+            setSavedStates(getResumableLevels());
             const updatedStars = updateLevelBestStars(
               'blockOut',
               currentLevelIndex,
@@ -868,7 +877,7 @@ export default function BlockOutGame({
               if (rewardLevel !== null) {
                 handleExit();
               } else {
-                setSavedStates(getBlockOutSavedStates());
+                setSavedStates(getResumableLevels());
                 setGameState('levels');
               }
             }}
@@ -888,7 +897,7 @@ export default function BlockOutGame({
               canReplay={isLevelUnlocked(currentLevelIndex)}
               onReplay={() => startLevel(currentLevelIndex, true)}
               onExit={onBack || onCloseReward ? handleExit : () => {
-                setSavedStates(getBlockOutSavedStates());
+                setSavedStates(getResumableLevels());
                 setGameState('levels');
               }}
               exitLabel={onBack || onCloseReward ? 'Späť' : 'Výber levelov'}
