@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { GARDEN_GROWTH_START, GARDEN_WATER_START, learningSounds } from '../../utils/learningSounds';
-import { getAdaptiveProgress } from '../../utils/player';
+import { NASOBILKA_PROGRESS_ID } from '../../utils/adaptiveRepetition';
+import { getAdaptiveProgress, recordNasobilkaAnswer } from '../../utils/player';
 import { PYRAMID_PLANTS } from './pyramidPlants';
 import {
-  activePyramidRow, getPyramidFact, loadGarden, plantPyramid, ROUND_SIZE, saveGarden, waterPlant
+  activePyramidRow, getPyramidFact, getPyramidRoundSize, hasPyramidPractice, loadGarden, plantPyramid, saveGarden, waterPlant
 } from './pyramidGarden';
 import styles from './PyramidGardenGame.module.scss';
 
 const STAGES = ['Semiačko', 'Prvé lístky', 'Púčik', 'Rozkvitnutý kvietok', 'Rastlinka v plnom kvete'];
 
 function practiceProgress() {
-  return getAdaptiveProgress('adaptivneOpakovanie');
+  return getAdaptiveProgress(NASOBILKA_PROGRESS_ID);
 }
 
 function Watering() {
@@ -96,11 +97,12 @@ function PlantDetails({ plant, onClose }) {
   );
 }
 
-function getStage(solved) {
-  if (solved === ROUND_SIZE) return 4;
-  if (solved >= 7) return 3;
-  if (solved >= 4) return 2;
-  return Number(solved > 0);
+function getStage(solved, total) {
+  if (solved === 0) return 0;
+  if (solved === total) return 4;
+  if (solved / total >= .7) return 3;
+  if (solved / total >= .4) return 2;
+  return 1;
 }
 
 export default function PyramidGardenGame() {
@@ -119,12 +121,14 @@ export default function PyramidGardenGame() {
     return () => timers.forEach(clearTimeout);
   }, []);
   const row = activePyramidRow(garden);
-  const complete = row === -1;
+  const roundSize = getPyramidRoundSize(garden);
+  const complete = roundSize > 0 && row === -1;
+  const canPlant = complete && hasPyramidPractice(practiceProgress());
   const id = selected ?? garden.rows[row]?.find(factId => !garden.solved.includes(factId));
   const current = getPyramidFact(id);
   const solved = garden.solved.length;
   const flower = PYRAMID_PLANTS[(garden.flowers - Number(complete)) % PYRAMID_PLANTS.length];
-  const stage = getStage(plantGrowth.solved);
+  const stage = getStage(plantGrowth.solved, roundSize);
   const collectionCount = Math.min(garden.flowers, PYRAMID_PLANTS.length);
 
   function chooseFact(factId) {
@@ -142,7 +146,8 @@ export default function PyramidGardenGame() {
     const updated = waterPlant(garden, id, Number(answer));
     const updatedSolved = updated.solved.length;
     const grows = updatedSolved > solved;
-    const completes = updatedSolved === ROUND_SIZE;
+    const completes = updatedSolved === roundSize;
+    if (!grows || !garden.missed.includes(id)) recordNasobilkaAnswer(id, grows);
     learningSounds.gardenWatering({ grows, completes });
     setGarden(updated);
     saveGarden(updated);
@@ -189,9 +194,9 @@ export default function PyramidGardenGame() {
       <div className={styles.playArea}>
         <section className={styles.board} aria-labelledby="pyramid-heading">
           <h2 id="pyramid-heading">Násobenie a delenie do 5</h2>
-          <p>Začni naspodku a vyrieš príklady až po vrchol.</p>
+          {roundSize > 0 && <p>Začni naspodku a vyrieš príklady až po vrchol.</p>}
           <div className={styles.pyramid}>
-            {garden.rows.map((ids, index) => (
+            {garden.rows.map((ids, index) => ids.length > 0 && (
               <div className={styles.row} style={{ '--tiles': ids.length }} role="group"
                    aria-label={`${index + 1}. poschodie`} key={index}>
                 {ids.map(factId => {
@@ -216,25 +221,25 @@ export default function PyramidGardenGame() {
                      onChange={event => setAnswer(event.target.value.replace(/\D/g, ''))} />
               <button className={styles.primary} type="submit" disabled={answer === ''}>Poliať</button>
             </form>
-          ) : (
+          ) : canPlant ? (
             <button type="button" className={styles.primary} ref={nextSeed} onClick={plantNextSeed}>
               Zasadiť ďalšie semiačko
             </button>
-          )}
+          ) : <p>Všetky príklady v Kvietkovej pyramíde vieš perfektne!</p>}
           <p className={styles.feedback} role="status" data-wrong={Boolean(feedback?.wrong)}>{feedback?.text}</p>
         </section>
 
-        <section className={styles.plantPanel} aria-labelledby="plant-heading">
+        {roundSize > 0 && <section className={styles.plantPanel} aria-labelledby="plant-heading">
           <div className={styles.plantScene}>
             <Plant flower={flower} stage={stage} solved={plantGrowth.solved}
                    watering={watering} justGrew={plantGrowth.animate} />
           </div>
           <div className={styles.plantCaption}>
             <h2 id="plant-heading">{flower.name}</h2>
-            <p>{STAGES[stage]} · {solved} z {ROUND_SIZE} príkladov</p>
-            <progress aria-label="Vyriešené príklady" value={solved} max={ROUND_SIZE} />
+            <p>{STAGES[stage]} · {solved} z {roundSize} príkladov</p>
+            <progress aria-label="Vyriešené príklady" value={solved} max={roundSize} />
           </div>
-        </section>
+        </section>}
       </div>
 
       <section className={styles.collection} aria-labelledby="collection-heading">

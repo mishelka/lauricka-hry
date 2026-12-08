@@ -2,10 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getAdaptiveProgress, getCollectedSmileyIds, getPlayerName, getPlayerStats, getSmileyCollection, setPlayerName } from '../utils/player';
 import { getNasobilkaOverview } from '../utils/nasobilkaRewards';
-import { MASTERY_STREAK } from '../utils/adaptiveRepetition';
+import { MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
 import { SmileyIcon, ChartIcon, CalculatorIcon } from './Icons';
-
-const ADAPTIVE_GAME_ID = 'adaptivneOpakovanie';
 
 export default function PlayerProfileModal({ isOpen, onClose, onNameChange, initialTab = 'stats' }) {
   const dialogRef = useRef(null);
@@ -52,7 +50,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
   const smileys = useMemo(() => (isOpen ? getSmileyCollection() : []), [isOpen]);
   const stats = useMemo(() => (isOpen ? getPlayerStats() : null), [isOpen]);
   const nasobilkaOverview = useMemo(
-    () => (isOpen ? getNasobilkaOverview(getAdaptiveProgress(ADAPTIVE_GAME_ID)) : []),
+    () => (isOpen ? getNasobilkaOverview(getAdaptiveProgress(NASOBILKA_PROGRESS_ID)) : []),
     [isOpen]
   );
   const collectedSmileyIds = useMemo(() => new Set(isOpen ? getCollectedSmileyIds() : []), [isOpen]);
@@ -301,17 +299,20 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                 </div>
                 <div className="nasobilka-legend">
                   <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact fresh nasobilka-legend-swatch" /> ešte neprecvičený
+                    <span className="nasobilka-fact fresh nasobilka-legend-swatch" /> neviem
                   </span>
                   <span className="nasobilka-legend-item">
                     <span className="nasobilka-fact learning nasobilka-legend-swatch" /> učím sa (1× správne)
                   </span>
                   <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact mastered nasobilka-legend-swatch" /> zvládnutý ({MASTERY_STREAK}× správne)
+                    <span className="nasobilka-fact almost nasobilka-legend-swatch" /> skoro viem (2× správne)
+                  </span>
+                  <span className="nasobilka-legend-item">
+                    <span className="nasobilka-fact mastered nasobilka-legend-swatch" /> viem perfektne ({MASTERY_STREAK}× správne)
                   </span>
                 </div>
                 <p className="smileys-hint">
-                  💡 Hraj <strong>Adaptívne rátanie</strong>. Keď zvládneš všetky príklady jednej násobilky, získaš smajlíka.
+                  💡 Precvičuj si násobilku v hrách s príkladmi. Keď zvládneš celú násobilku, získaš smajlíka.
                 </p>
               </div>
 

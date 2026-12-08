@@ -1,10 +1,9 @@
 import { NASOBENIE_DELENIE_FACTS } from '../../data/nasobenieDelenieData.js';
-import { applyAnswer, MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
+import { getFactWeight, isMastered } from '../../utils/adaptiveRepetition.js';
 
 const STORAGE_KEY = 'laurickaPyramidGarden:v1';
 const ROW_SIZES = [4, 3, 2, 1];
 const PRODUCT_RANGES = [[1, 8], [9, 12], [15, 16], [20, 25]];
-export const ROUND_SIZE = ROW_SIZES.reduce((sum, size) => sum + size, 0);
 
 const FACTS = NASOBENIE_DELENIE_FACTS.filter(fact => (
   fact.b <= 5 && (fact.op === 'multiply' ? fact.a : fact.result) <= 5
@@ -19,6 +18,14 @@ export function getPyramidFact(id) {
   return FACTS_BY_ID.get(id);
 }
 
+export function getPyramidRoundSize(garden) {
+  return garden.rows.reduce((total, row) => total + row.length, 0);
+}
+
+export function hasPyramidPractice(progress) {
+  return FACTS.some(fact => !isMastered(progress[fact.id]));
+}
+
 function factFamily(fact) {
   const factor = fact.op === 'multiply' ? fact.a : fact.result;
   return [Math.min(factor, fact.b), Math.max(factor, fact.b)].join(':');
@@ -26,26 +33,19 @@ function factFamily(fact) {
 
 export function plantPyramid(garden, practiceProgress) {
   const previous = new Set(garden.rows?.flat());
-  const previousTop = getPyramidFact(garden.rows?.at(-1)?.[0]);
+  const previousTop = getPyramidFact(garden.rows?.flat().at(-1));
   const appearances = { ...garden.appearances };
-
-  function knowledge(fact) {
-    const practice = practiceProgress[fact.id]?.streak ?? 0;
-    return Math.min(MASTERY_STREAK, practice + (garden.progress[fact.id]?.streak ?? 0));
-  }
 
   const rows = ROW_POOLS.map((pool, level) => {
     const isTop = level === ROW_SIZES.length - 1;
-    const direction = level === 0 ? -1 : 1;
     const selected = new Set();
     const families = new Set();
-    const candidates = pool.map(fact => ({
+    const candidates = pool.filter(fact => !isMastered(practiceProgress[fact.id])).map(fact => ({
       fact,
       family: factFamily(fact),
       repeated: Number(previous.has(fact.id)),
-      appearances: appearances[fact.id] ?? 0,
-      knowledge: direction * knowledge(fact),
-      random: Math.random()
+      // Lower weighted random scores are drawn first. Recent rounds and shared families are still rotated.
+      priority: -Math.log1p(-Math.random()) * (1 + (appearances[fact.id] ?? 0)) / getFactWeight(practiceProgress[fact.id])
     }));
 
     function pick(operation) {
@@ -54,9 +54,7 @@ export function plantPyramid(garden, practiceProgress) {
       const ranked = (eligible.length ? eligible : remaining).sort((a, b) => (
         a.repeated - b.repeated
         || Number(families.has(a.family)) - Number(families.has(b.family))
-        || a.appearances - b.appearances
-        || a.knowledge - b.knowledge
-        || a.random - b.random
+        || a.priority - b.priority
       ));
       const { fact, family } = ranked[0];
       selected.add(fact.id);
@@ -65,12 +63,13 @@ export function plantPyramid(garden, practiceProgress) {
     }
 
     if (isTop) {
-      pick(previousTop?.op === 'multiply' ? 'divide' : previousTop ? 'multiply' : undefined);
+      if (candidates.length) pick(previousTop?.op === 'multiply' ? 'divide' : previousTop ? 'multiply' : undefined);
     } else {
       const first = Math.random() < 0.5 ? 'multiply' : 'divide';
-      pick(first);
-      pick(first === 'multiply' ? 'divide' : 'multiply');
-      while (selected.size < ROW_SIZES[level]) pick();
+      const size = Math.min(ROW_SIZES[level], candidates.length);
+      if (size >= 1) pick(first);
+      if (size >= 2) pick(first === 'multiply' ? 'divide' : 'multiply');
+      while (selected.size < size) pick();
     }
     return [...selected];
   });
@@ -94,26 +93,31 @@ export function waterPlant(garden, id, answer) {
   return {
     ...garden,
     solved,
-    progress: applyAnswer(garden.progress, id, !garden.missed.includes(id)),
-    flowers: garden.flowers + Number(solved.length === ROUND_SIZE)
+    flowers: garden.flowers + Number(solved.length === getPyramidRoundSize(garden))
   };
 }
 
 export function loadGarden(practiceProgress) {
   try {
     const garden = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (garden && Number.isSafeInteger(garden.flowers) && garden.flowers >= 0 && garden.progress
+    if (garden && Number.isSafeInteger(garden.flowers) && garden.flowers >= 0
       && Array.isArray(garden.rows) && garden.rows.length === ROW_SIZES.length
-      && garden.rows.every((row, i) => Array.isArray(row) && row.length === ROW_SIZES[i]
+      && garden.rows.every((row, i) => Array.isArray(row) && row.length <= ROW_SIZES[i]
         && row.every(id => FACTS_BY_ID.has(id)))
       && [garden.solved, garden.missed].every(list => Array.isArray(list)
         && list.every(id => garden.rows.some(row => row.includes(id))))) {
-      return garden;
+      if (getPyramidRoundSize(garden) > 0) {
+        if (activePyramidRow(garden) === -1) return garden;
+        const rows = garden.rows.map(row => row.filter(id => garden.solved.includes(id) || !isMastered(practiceProgress[id])));
+        const updated = { ...garden, rows, missed: garden.missed.filter(id => rows.some(row => row.includes(id))) };
+        if (activePyramidRow(updated) !== -1) return updated;
+      }
+      return plantPyramid(garden, practiceProgress);
     }
   } catch {
     // The game can start even when browser storage is unavailable.
   }
-  return plantPyramid({ flowers: 0, progress: {} }, practiceProgress);
+  return plantPyramid({ flowers: 0 }, practiceProgress);
 }
 
 export function saveGarden(garden) {

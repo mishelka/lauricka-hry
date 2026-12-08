@@ -1,6 +1,6 @@
-import { NASOBILKA_SMILEYS } from '../data/smileysData';
-import { NASOBILKA_OPS, NASOBILKA_TABLES, getTableFacts } from '../data/nasobenieDelenieData';
-import { MASTERY_STREAK, isMastered } from './adaptiveRepetition';
+import { NASOBILKA_SMILEYS } from '../data/smileysData.js';
+import { NASOBILKA_OPS, NASOBILKA_TABLES, getTableFacts } from '../data/nasobenieDelenieData.js';
+import { isMastered, MASTERY_STREAK } from './adaptiveRepetition.js';
 
 export function getStreak(stat) {
   const streak = Number(stat?.streak);
@@ -8,9 +8,7 @@ export function getStreak(stat) {
 }
 
 export function getFactState(stat) {
-  if (isMastered(stat)) return 'mastered';
-  if (getStreak(stat) > 0) return 'learning';
-  return 'fresh';
+  return ['fresh', 'learning', 'almost', 'mastered'][getStreak(stat)];
 }
 
 export function isTableMastered(progress, table, op) {
