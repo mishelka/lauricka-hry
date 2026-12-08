@@ -1,5 +1,6 @@
 import { ALL_SMILEYS, SMILEYS_CATALOG, SMILEYS_MAP } from '../data/smileysData';
 import { initializeLauraMathProgress, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
+import { restoreLauraVybraneProgressOnce } from './lauraVybraneProgress.js';
 
 const STORAGE_KEY = 'laurickaPlayerV1';
 const MAX_STARS = 5;
@@ -46,6 +47,15 @@ export function initializeLauraMathProgressOnce() {
   } catch {
     // Unavailable browser storage must not prevent the app from starting.
     // The marker is saved with progress, so a later load can retry safely.
+  }
+}
+
+export function initializeLauraTabletProgressOnce() {
+  try {
+    const updated = restoreLauraVybraneProgressOnce(loadState(), globalThis.navigator);
+    if (updated) saveState(updated);
+  } catch {
+    // Keep the game available when Safari cannot access local storage.
   }
 }
 
@@ -478,6 +488,8 @@ export function setPlayerName(name) {
   const state = loadState();
   const trimmed = typeof name === 'string' ? name.trim() : '';
   state.playerName = trimmed;
-  saveState(state);
+  const updated = restoreLauraVybraneProgressOnce(state, globalThis.navigator);
+  saveState(updated || state);
+  if (updated) window.dispatchEvent(new Event('lauricka-player-progress'));
   return trimmed;
 }

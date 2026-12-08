@@ -3,16 +3,35 @@ import { beforeEach, test } from 'node:test';
 
 const saved = new Map();
 globalThis.localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
-const parameter = () => ({ values: [], setValueAtTime(value, time) { this.values.push([value, time]); }, exponentialRampToValueAtTime(value, time) { this.values.push([value, time]); } });
+const parameter = () => {
+  const record = function(value, time) { this.values.push([value, time]); };
+  return { values: [], setValueAtTime: record, exponentialRampToValueAtTime: record, linearRampToValueAtTime: record };
+};
 class TestAudioContext {
   static notes = [];
-  constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; }
+  static streams = [];
+  static filters = [];
+  constructor() { this.state = 'running'; this.currentTime = 0; this.sampleRate = 48000; this.destination = {}; }
   createOscillator() {
     const note = { frequency: parameter(), connect() {}, start(time) { this.startTime = time; }, stop(time) { this.stopTime = time; } };
     TestAudioContext.notes.push(note);
     return note;
   }
   createGain() { return { gain: parameter(), connect() {} }; }
+  createBuffer(_, length) {
+    const samples = new Float32Array(length);
+    return { getChannelData: () => samples };
+  }
+  createBufferSource() {
+    const stream = { connect() {}, start(time) { this.startTime = time; } };
+    TestAudioContext.streams.push(stream);
+    return stream;
+  }
+  createBiquadFilter() {
+    const filter = { frequency: parameter(), Q: {}, connect() {} };
+    TestAudioContext.filters.push(filter);
+    return filter;
+  }
   close() { this.state = 'closed'; return Promise.resolve(); }
   resume() { return Promise.resolve(); }
 }
@@ -24,6 +43,24 @@ const { sounds: blockOutSounds } = await import('../games/odmeny/soundEffects.js
 beforeEach(() => {
   setSoundPreferences({ muted: false, incorrect: null, complete: null });
   TestAudioContext.notes = [];
+  TestAudioContext.streams = [];
+  TestAudioContext.filters = [];
+});
+
+test('garden watering plays a short filtered stream with falling bubble tones and obeys mute', () => {
+  learningSounds.gardenWatering({ grows: false, completes: false });
+  assert.equal(TestAudioContext.streams.length, 1);
+  assert.equal(TestAudioContext.streams[0].startTime, .18);
+  assert.equal(TestAudioContext.filters[0].type, 'lowpass');
+  assert.ok(TestAudioContext.notes.length > 0);
+  assert.ok(TestAudioContext.notes.every(note => {
+    const [[start], [end]] = note.frequency.values;
+    return start > end && start < 800 && note.stopTime < .8;
+  }));
+
+  setSoundPreferences({ muted: true });
+  learningSounds.gardenWatering({ grows: true, completes: false });
+  assert.equal(TestAudioContext.streams.length, 1);
 });
 
 test('correct feedback uses the exact Block Out portal sweep and four-note chime', () => {
