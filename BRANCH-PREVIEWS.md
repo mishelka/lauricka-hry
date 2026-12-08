@@ -4,4 +4,10 @@ Každý push do pracovnej vetvy spustí workflow **Build branch preview** v GitH
 
 Archív obsahuje samostatné statické zostavenie aplikácie s koreňovou adresou `/`. V pracovnej vetve ho vytvoríš aj lokálne príkazom `npm run build:preview` z priečinka `react`.
 
-Zmeny posielaj do `main` cez pull request. Jeho zlúčenie po kontrole spustí workflow **Deploy GitHub Pages**, ktorý aktualizuje produkciu na pôvodnej adrese hry. Pri kontrole porovnaj identifikátor commitu v pracovnej vetve s identifikátorom jej zostavenia.
+## Práca z viacerých počítačov
+
+Pri prvom pushi ulož vetvu na GitHub príkazom `git push -u origin <vetva>`. Pred zmenou počítača rozpracované zmeny commitni a pushni. Na druhom počítači sprav `git fetch origin` a otvor vetvu príkazom `git switch <vetva>`. Ak ju tam už máš, aktualizuj ju cez `git pull --ff-only`.
+
+## Produkčné nasadenie
+
+Po kontrole zostavenia a po schválení majiteľkou repozitára prepni na `main`, aktualizuj ho z `origin` a zlúč vybranú vetvu lokálne cez `git merge <vetva>`. Push do `main` spustí **Deploy GitHub Pages**, ktorý aktualizuje produkciu na pôvodnej adrese hry.
