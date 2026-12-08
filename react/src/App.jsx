@@ -14,7 +14,7 @@ import Menu, { MenuSection, MenuItem} from './atomic/Menu.jsx';
 import useDevUnlock from './utils/useDevUnlock';
 import { YiGame, ObojakeGame, SlovaYiGame, CudzieGame, DoplnovackyMenu, DoplnovackyDtnlGame, DoplnovackyBGame } from './games/slovencina';
 import { VybraneBGame, VybraneMGame, VybranePGame, VybraneRGame, VybraneSGame, VybraneVGame, VybraneZGame, VybraneOpakovanieGame } from './games/vybraneSlova';
-import { RatanieGame, Nasobenie5Game, Delenie5Game, AdaptivneOpakovanieGame } from './games/matematika';
+import { RatanieGame, Nasobenie5Game, Delenie5Game, AdaptivneOpakovanieGame, PyramidGardenGame } from './games/matematika';
 import { BlockOutGame, BLOCK_OUT_LEVELS } from './games/odmeny';
 import { AudioTalePlayer, PlayIcon, PauseIcon, SmileyIcon } from './atomic';
 import { AUDIO_TALES } from './data/audioTales';
@@ -84,9 +84,11 @@ function MenuPage() {
 
     window.addEventListener('focus', onFocus);
     window.addEventListener('storage', onStorage);
+    window.addEventListener('lauricka-player-progress', onStorage);
     return () => {
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener('lauricka-player-progress', onStorage);
     };
   }, []);
 
@@ -119,49 +121,33 @@ function MenuPage() {
   const VYBRANE = {
     'b': {
       groups: VYBRANE_B_GROUPS,
-      prev: null,
       finished: useMemo(() => menuStars.vybraneBLevels.filter(stars => stars === 5).length, [menuStars.vybraneBLevels])
     },
     'm': {
       groups: VYBRANE_M_GROUPS,
-      prev: 'b',
       finished: useMemo(() => menuStars.vybraneMLevels.filter(stars => stars === 5).length, [menuStars.vybraneMLevels])
     },
     'p': {
       groups: VYBRANE_P_GROUPS,
-      prev: 'm',
       finished: useMemo(() => menuStars.vybranePLevels.filter(stars => stars === 5).length, [menuStars.vybranePLevels])
     },
     'r': {
       groups: VYBRANE_R_GROUPS,
-      prev: 'p',
       finished: useMemo(() => menuStars.vybraneRLevels.filter(stars => stars === 5).length, [menuStars.vybraneRLevels])
     },
     's': {
       groups: VYBRANE_S_GROUPS,
-      prev: 'r',
       finished: useMemo(() => menuStars.vybraneSLevels.filter(stars => stars === 5).length, [menuStars.vybraneSLevels])
     },
     'v': {
       groups: VYBRANE_V_GROUPS,
-      prev: 's',
       finished: useMemo(() => menuStars.vybraneVLevels.filter(stars => stars === 5).length, [menuStars.vybraneVLevels])
     },
     'z': {
       groups: VYBRANE_Z_GROUPS,
-      prev: 'v',
       finished: useMemo(() => menuStars.vybraneZLevels.filter(stars => stars === 5).length, [menuStars.vybraneZLevels])
     },
   };
-
-  function isUnlocked(letter) {
-    let finished = false;
-    switch(letter) {
-      case 'b': finished = true; break;
-      default: finished = VYBRANE[letter].finished === VYBRANE[letter].groups.length; break;
-    }
-    return finished;
-  }
 
   const doplnovackyFinished = useMemo(
     () => menuStars.doplnovackyDtnlLevels.filter(stars => stars === 5).length + menuStars.doplnovackyBLevels.filter(stars => stars === 5).length,
@@ -183,6 +169,12 @@ function MenuPage() {
                     url="/adaptivne-opakovanie"
                     type="smiley"
                     className="btn-menu-adaptivne"
+          />
+          <MenuItem title="Kvietky"
+                    url="/kvietkova-pyramida"
+                    type="text"
+                    data="🌼"
+                    className="btn-menu-pyramid"
           />
         </MenuSection>
 
@@ -247,16 +239,23 @@ function MenuPage() {
                     type="smiley"
                     className="btn-menu-vybrane-opakovanie"
           />
-          {Object.keys(VYBRANE).map((c) =>
-            <div key={c}>
-              <MenuItem key={c} title={c.toUpperCase()}
-                        url={VYBRANE[c].prev !== null && isUnlocked(VYBRANE[c].prev) ? `/vybrane-${c}` : null}
-                        type="text"
-                        data={isUnlocked(c) ? `${VYBRANE[c].finished} z ${VYBRANE[c].groups.length}` : `Najprv dokonči ${VYBRANE[c].prev.toUpperCase()}`}
-                        locked={VYBRANE[c].prev !== null && !isUnlocked(VYBRANE[c].prev)}
-                        className={`btn-menu-vybrane-${c}`}
-            />
-            </div>)}
+          {Object.keys(VYBRANE).map((letter, index, letters) => {
+            const { finished, groups } = VYBRANE[letter];
+            const prerequisite = letters.slice(0, index).find(previous => (
+              VYBRANE[previous].finished < VYBRANE[previous].groups.length
+            ));
+            return (
+              <div key={letter}>
+                <MenuItem title={letter.toUpperCase()}
+                          url={prerequisite ? null : `/vybrane-${letter}`}
+                          type="text"
+                          data={prerequisite ? `Najprv dokonči ${prerequisite.toUpperCase()}` : `${finished} z ${groups.length}`}
+                          locked={Boolean(prerequisite)}
+                          className={`btn-menu-vybrane-${letter}`}
+                />
+              </div>
+            );
+          })}
         </MenuSection>
       </Menu>
     </>
@@ -307,6 +306,7 @@ export default function App() {
             <Route path="/nasobenie-5" element={<Nasobenie5Game />} />
             <Route path="/delenie-5" element={<Delenie5Game />} />
             <Route path="/adaptivne-opakovanie" element={<AdaptivneOpakovanieGame />} />
+            <Route path="/kvietkova-pyramida" element={<PyramidGardenGame />} />
             <Route path="/nasobenie-3" element={<Navigate to="/nasobenie-5" replace />} />
             <Route path="/delenie-3" element={<Navigate to="/delenie-5" replace />} />
             <Route path="/block-out" element={<BlockOutGame />} />
