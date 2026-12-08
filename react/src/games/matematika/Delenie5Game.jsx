@@ -5,8 +5,10 @@ import MathGameLayout from '../../atomic/MathGameLayout';
 import { GameToolbar, GameStatus } from '../../atomic/GameLayout';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DELENIE_5_GROUPS, DELENIE_5_RULES } from '../../data/delenie5Data';
-import { getStarCount, shuffleArray, triggerFireworks } from '../../utils/gameUtils';
-import { getLevelStars, updateLevelBestStars } from '../../utils/player';
+import { getMathFactId } from '../../data/nasobenieDelenieData';
+import { NASOBILKA_PROGRESS_ID, pickAdaptiveRound } from '../../utils/adaptiveRepetition';
+import { getStarCount, triggerFireworks } from '../../utils/gameUtils';
+import { getAdaptiveProgress, getLevelStars, recordNasobilkaAnswer, updateLevelBestStars } from '../../utils/player';
 import useDevUnlock from '../../utils/useDevUnlock';
 import BlockOutGame from '../odmeny/BlockOutGame';
 import { isBlockOutLevelImplemented } from '../odmeny/blockOutLevels';
@@ -77,11 +79,11 @@ export default function Delenie5Game() {
 
   function startLevel(level) {
     if (!isLevelUnlocked(level)) return;
-    const pool = groups[level] || [];
-    const shuffled = shuffleArray(pool).slice(0, Math.min(pool.length, QUESTIONS_PER_LEVEL));
+    const pool = groups[level].map(fact => ({ ...fact, id: getMathFactId('divide', fact.a, fact.b) }));
+    const questions = pickAdaptiveRound(pool, getAdaptiveProgress(NASOBILKA_PROGRESS_ID), QUESTIONS_PER_LEVEL);
     setSelectedLevel(level);
     setShowRules(false);
-    setExamples(shuffled);
+    setExamples(questions);
     setIndex(0);
     setHit(0);
     setMiss(0);
@@ -90,7 +92,8 @@ export default function Delenie5Game() {
     setStatus('idle');
     setActiveHint('');
     setMistakesOnCurrent(0);
-    setResultVisible(false);
+    setResultVisible(questions.length === 0);
+    if (questions.length === 0) setLevelStars(updateLevelBestStars('delenie5', level, MAX_STARS, groups.length));
   }
 
   function finishLevel(finalMiss, wrongSet) {
@@ -130,7 +133,7 @@ export default function Delenie5Game() {
   }
 
   function submitAnswer() {
-    if (status === 'correct' || resultVisible || !current) return;
+    if (status !== 'idle' || resultVisible || !current) return;
     if (inputDigits === '') return;
 
     const value = Number(inputDigits);
@@ -139,7 +142,10 @@ export default function Delenie5Game() {
       setStatus('correct');
       if (current.hint) setActiveHint(current.hint);
       const isFirstAttempt = mistakesOnCurrent === 0;
-      if (isFirstAttempt) setHit(prev => prev + 1);
+      if (isFirstAttempt) {
+        setHit(prev => prev + 1);
+        recordNasobilkaAnswer(current.id, true);
+      }
       triggerFireworks(fireworksRef.current);
 
       setTimeout(() => {
@@ -148,6 +154,7 @@ export default function Delenie5Game() {
       return;
     }
 
+    recordNasobilkaAnswer(current.id, false);
     setStatus('wrong');
     const newMiss = miss + 1;
     setMiss(newMiss);
@@ -245,7 +252,7 @@ export default function Delenie5Game() {
     return (
       <div className="result-box">
         <GameToolbar onBack={() => setSelectedLevel(null)} onRestart={() => startLevel(selectedLevel)} />
-        <h2>Koniec hry!</h2>
+        <h2>{examples.length === 0 ? 'Všetky príklady v tomto leveli vieš perfektne!' : 'Koniec hry!'}</h2>
         <div className="stars">
           {Array.from({ length: 5 }).map((_, idx) => (
             <span key={idx} className={idx < stars ? 'star-gold' : 'star-grey'}>★</span>

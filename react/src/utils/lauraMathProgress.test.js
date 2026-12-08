@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { initializeLauraMathProgress, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData.js';
-import { isMastered } from './adaptiveRepetition.js';
+import { isMastered, MASTERY_STREAK } from './adaptiveRepetition.js';
 
 test('recognizes Laura and common variants regardless of accents, casing and spaces', () => {
   for (const playerName of ['Laura', 'Lauricka', ' Laurička ', 'LAURINKA', 'Laurka', 'Lauri', 'Lauruška']) {
@@ -106,6 +106,6 @@ test('reset runs once and does not clear subsequently earned knowledge after a r
   assert.equal(initializeLauraMathProgress(reloaded), null);
   assert.equal(resetLauraTwosProgressOnce(reloaded), null);
   assert.equal(reloaded.games.adaptivneOpakovanie.adaptive['multiply-2-3'].streak, 1);
-  assert.equal(reloaded.games.adaptivneOpakovanie.adaptive['multiply-1-3'].streak, 2);
-  assert.equal(reloaded.games.adaptivneOpakovanie.adaptive['multiply-3-10'].streak, 2);
+  assert.equal(reloaded.games.adaptivneOpakovanie.adaptive['multiply-1-3'].streak, MASTERY_STREAK);
+  assert.equal(reloaded.games.adaptivneOpakovanie.adaptive['multiply-3-10'].streak, MASTERY_STREAK);
 });

@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getPyramidFact, loadGarden, plantPyramid, saveGarden } from './pyramidGarden.js';
+import { NASOBENIE_DELENIE_FACTS } from '../../data/nasobenieDelenieData.js';
+import { MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
+import { activePyramidRow, getPyramidFact, getPyramidRoundSize, hasPyramidPractice, loadGarden, plantPyramid, saveGarden, waterPlant } from './pyramidGarden.js';
 
-test('adjacent flowers use different examples with both operations and increasing difficulty', () => {
+test('adjacent flowers use different examples with both operations and increasing difficulty', t => {
+  let seed = 41;
+  t.mock.method(Math, 'random', () => {
+    seed = (1664525 * seed + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  });
   let garden = plantPyramid({ flowers: 0, progress: {} }, {});
   const familiar = Object.fromEntries(garden.rows.flat().map(id => [id, { streak: 2 }]));
   const topExamples = new Set();
@@ -32,6 +39,26 @@ test('adjacent flowers use different examples with both operations and increasin
   assert.equal(topExamples.size, 6);
 });
 
+test('mastered examples never fill unavailable spaces and a short pyramid still earns a flower', () => {
+  const progress = Object.fromEntries(NASOBENIE_DELENIE_FACTS.map(fact => [fact.id, { streak: MASTERY_STREAK }]));
+  const initial = { flowers: 2 };
+  assert.equal(hasPyramidPractice(progress), false);
+  assert.equal(getPyramidRoundSize(plantPyramid(initial, progress)), 0);
+
+  const id = 'multiply-2-2';
+  progress[id] = { streak: MASTERY_STREAK - 1 };
+  assert.equal(hasPyramidPractice(progress), true);
+  const garden = plantPyramid(initial, progress);
+  assert.deepEqual(garden.rows.flat(), [id]);
+  const missed = waterPlant(garden, id, 3);
+  assert.deepEqual(missed.missed, [id]);
+  assert.equal(missed.flowers, 2);
+  const completed = waterPlant(missed, id, 4);
+  assert.equal(activePyramidRow(completed), -1);
+  assert.equal(completed.flowers, 3);
+  assert.equal(waterPlant(completed, id, 4).flowers, 3);
+});
+
 test('older local saves keep the active flower and can start a new round with appearance counts', () => {
   const values = new Map();
   globalThis.localStorage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
@@ -46,6 +73,10 @@ test('older local saves keep the active flower and can start a new round with ap
     assert.equal(Object.keys(next.appearances).length, 10);
     saveGarden(next);
     assert.deepEqual(loadGarden({}), next);
+    const reserved = next.rows[0][0];
+    const resumed = loadGarden({ [reserved]: { streak: MASTERY_STREAK } });
+    assert.ok(!resumed.rows.flat().includes(reserved));
+    assert.equal(resumed.flowers, 3);
   } finally {
     delete globalThis.localStorage;
   }

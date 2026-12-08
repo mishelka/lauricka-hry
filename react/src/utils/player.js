@@ -1,4 +1,6 @@
-import { ALL_SMILEYS, SMILEYS_CATALOG, SMILEYS_MAP } from '../data/smileysData';
+import { ALL_SMILEYS, SMILEYS_CATALOG, SMILEYS_MAP } from '../data/smileysData.js';
+import { applyAnswer, NASOBILKA_PROGRESS_ID } from './adaptiveRepetition.js';
+import { getNewNasobilkaRewards } from './nasobilkaRewards.js';
 import { initializeLauraMathProgress, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
 import { restoreLauraVybraneProgressOnce } from './lauraVybraneProgress.js';
 
@@ -210,6 +212,15 @@ export function saveAdaptiveProgress(gameId, progress) {
   rec.adaptive = normalizeAdaptiveProgress(progress) || {};
   saveState(state);
   return rec.adaptive;
+}
+
+export function recordNasobilkaAnswer(factId, correctFirstTry) {
+  const previous = getAdaptiveProgress(NASOBILKA_PROGRESS_ID);
+  const progress = saveAdaptiveProgress(NASOBILKA_PROGRESS_ID, applyAnswer(previous, factId, correctFirstTry));
+  const rewards = correctFirstTry
+    ? getNewNasobilkaRewards(previous, progress).map(reward => awardSmileyById(reward.id)).filter(Boolean)
+    : [];
+  return { progress, rewards };
 }
 
 export function resetAdaptiveProgress(gameId) {

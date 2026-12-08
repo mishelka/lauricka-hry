@@ -1,4 +1,5 @@
-export const MASTERY_STREAK = 2;
+export const MASTERY_STREAK = 3;
+export const NASOBILKA_PROGRESS_ID = 'adaptivneOpakovanie';
 
 export function isMastered(stat) {
   return Number(stat?.streak) >= MASTERY_STREAK;
@@ -7,7 +8,7 @@ export function isMastered(stat) {
 export function getFactWeight(stat) {
   const streak = Number.isFinite(Number(stat?.streak)) ? Math.max(0, Number(stat.streak)) : 0;
   const wrong = Number.isFinite(Number(stat?.wrong)) ? Math.max(0, Number(stat.wrong)) : 0;
-  return (1 + wrong) / (2 ** streak);
+  return (1 + wrong / (1 + wrong)) / (2 ** streak);
 }
 
 export function pickAdaptiveRound(facts, progress, count) {
@@ -52,8 +53,8 @@ export function applyAnswer(progress, factId, wasCorrectFirstTry) {
   return {
     ...safeProgress,
     [factId]: wasCorrectFirstTry
-      ? { correct: correct + 1, wrong, streak: streak + 1 }
-      : { correct, wrong: wrong + 1, streak }
+      ? { correct: correct + 1, wrong, streak: Math.min(MASTERY_STREAK, streak + 1) }
+      : { correct, wrong: wrong + 1, streak: Math.max(0, Math.min(MASTERY_STREAK, streak) - 1) }
   };
 }
 

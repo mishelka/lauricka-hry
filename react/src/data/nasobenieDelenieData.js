@@ -1,8 +1,8 @@
 export const ADAPTIVNE_OPAKOVANIE_RULES = [
   'V hre sa striedajú príklady na násobenie a delenie z násobilky 2 až 5.',
   'Príklady, ktoré vyriešiš správne na prvý pokus, sa budú objavovať menej často.',
-  'Keď vyriešiš rovnaký príklad dvakrát správne na prvý pokus, zvládneš ho a hra ti ho už nezadá.',
-  'Ak sa pomýliš, dosiahnutá úroveň poznania daného príkladu zostáva zachovaná.',
+  'Po dvoch správnych odpovediach na prvý pokus si na úrovni Skoro viem. Po tretej dosiahneš Viem perfektne a príklad sa prestane objavovať.',
+  'Každá chyba zníži úroveň príkladu o jeden stupeň. Oprava príkladu potom úroveň nezvýši.',
   'Keď zvládneš všetky príklady jednej násobilky (napr. celé násobenie trojkou), získaš smajlíka do zbierky.'
 ];
 
@@ -12,6 +12,10 @@ export const NASOBILKA_OPS = [
   { op: 'multiply', label: 'Násobenie' },
   { op: 'divide', label: 'Delenie' }
 ];
+
+export function getMathFactId(op, a, b) {
+  return `${op}-${a}-${b}`;
+}
 
 function createFacts() {
   const facts = [];
@@ -27,7 +31,7 @@ function createFacts() {
     for (let factor = 1; factor <= 10; factor++) {
       const product = table * factor;
       addFact(
-        `multiply-${table}-${factor}`,
+        getMathFactId('multiply', table, factor),
         `${table} · ${factor}`,
         product,
         `${table} · ${factor} = ${product}`,
@@ -36,7 +40,7 @@ function createFacts() {
         factor
       );
       addFact(
-        `multiply-${factor}-${table}`,
+        getMathFactId('multiply', factor, table),
         `${factor} · ${table}`,
         product,
         `${factor} · ${table} = ${product}`,
@@ -45,7 +49,7 @@ function createFacts() {
         table
       );
       addFact(
-        `divide-${product}-${table}`,
+        getMathFactId('divide', product, table),
         `${product} : ${table}`,
         factor,
         `${product} : ${table} = ${factor} (${factor} · ${table} = ${product})`,

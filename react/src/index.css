@@ -1816,6 +1816,12 @@ button:disabled {
   color: #166534;
 }
 
+.nasobilka-fact.almost {
+  background: #dbeafe;
+  border-color: #3b82f6;
+  color: #1e40af;
+}
+
 .nasobilka-fact-dots {
   display: inline-flex;
   gap: 3px;
@@ -1834,6 +1840,10 @@ button:disabled {
 
 .nasobilka-fact.mastered .dot.on {
   background: #16a34a;
+}
+
+.nasobilka-fact.almost .dot.on {
+  background: #2563eb;
 }
 
 /* Reward overlay in game (new smiley for a mastered table) */

@@ -6,22 +6,19 @@ import { GameToolbar, GameStatus } from '../../atomic/GameLayout';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ADAPTIVNE_OPAKOVANIE_RULES, NASOBENIE_DELENIE_FACTS } from '../../data/nasobenieDelenieData';
-import { applyAnswer, countMastered, pickAdaptiveRound } from '../../utils/adaptiveRepetition';
-import { getNewNasobilkaRewards } from '../../utils/nasobilkaRewards';
+import { countMastered, NASOBILKA_PROGRESS_ID as GAME_ID, pickAdaptiveRound } from '../../utils/adaptiveRepetition';
 import { getStarCount, triggerFireworks } from '../../utils/gameUtils';
 import {
-  awardSmileyById,
   getAdaptiveProgress,
   getBestStars,
+  recordNasobilkaAnswer,
   resetAdaptiveProgress,
-  saveAdaptiveProgress,
   updateBestStars
 } from '../../utils/player';
 import { HelpIcon, SmileyIcon } from '../../atomic/Icons';
 import PlayerProfileModal from '../../atomic/PlayerProfileModal';
 import { TopActionsContext } from '../../App';
 
-const GAME_ID = 'adaptivneOpakovanie';
 const QUESTIONS_PER_ROUND = 10;
 const MAX_STARS = 5;
 
@@ -92,14 +89,9 @@ export default function AdaptivneOpakovanieGame() {
   }
 
   function recordAnswer(wasCorrectFirstTry) {
-    const nextProgress = applyAnswer(progress, current.id, wasCorrectFirstTry);
+    const { progress: nextProgress, rewards } = recordNasobilkaAnswer(current.id, wasCorrectFirstTry);
     setProgress(nextProgress);
-    saveAdaptiveProgress(GAME_ID, nextProgress);
-
-    if (!wasCorrectFirstTry) return [];
-    return getNewNasobilkaRewards(progress, nextProgress)
-      .map(reward => awardSmileyById(reward.id))
-      .filter(Boolean);
+    return rewards;
   }
 
   function continueAfterReward() {
@@ -140,7 +132,7 @@ export default function AdaptivneOpakovanieGame() {
   }
 
   function submitAnswer() {
-    if (status === 'correct' || resultVisible || !current || inputDigits === '') return;
+    if (status !== 'idle' || resultVisible || !current || inputDigits === '') return;
 
     if (Number(inputDigits) === current.result) {
       learningSounds.correct();
