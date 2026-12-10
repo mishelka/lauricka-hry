@@ -21,9 +21,28 @@ const TIERS = [
 
 const FACTS_BY_ID = new Map(NASOBENIE_DELENIE_FACTS.map(fact => [fact.id, fact]));
 
-export function getCompletedPyramidLevels(garden) {
+export function getMasteredPyramidLevels(garden) {
+  if (Array.isArray(garden.masteredLevels)) {
+    return [...new Set(garden.masteredLevels.filter(level =>
+      Number.isInteger(level) && level > 0 && level <= PYRAMID_LEVEL_COUNT))].sort((a, b) => a - b);
+  }
   const legacy = garden.legacyFlowers ?? garden.flowers;
-  return Math.min(PYRAMID_LEVEL_COUNT, Math.min(LEGACY_SPECIES, legacy) + garden.flowers - legacy);
+  const count = Math.min(PYRAMID_LEVEL_COUNT, Math.min(LEGACY_SPECIES, legacy) + garden.flowers - legacy);
+  return Array.from({ length: count }, (_, index) => index + 1);
+}
+
+export function getCompletedPyramidLevels(garden) {
+  return getMasteredPyramidLevels(garden).length;
+}
+
+export function setPyramidLevelMastered(garden, level, mastered) {
+  if (!Number.isInteger(level) || level < 1 || level > PYRAMID_LEVEL_COUNT || typeof mastered !== 'boolean') {
+    throw new Error('Neplatná úroveň pyramídy.');
+  }
+  const levels = new Set(getMasteredPyramidLevels(garden));
+  if (mastered) levels.add(level);
+  else levels.delete(level);
+  return { ...garden, masteredLevels: [...levels].sort((a, b) => a - b) };
 }
 
 export function getPyramidFlowerCount(garden, index) {
@@ -61,7 +80,9 @@ function factFamily(fact) {
 }
 
 export function plantPyramid(garden, practiceProgress) {
-  const level = Math.min(PYRAMID_LEVEL_COUNT, getCompletedPyramidLevels(garden) + 1);
+  const completed = new Set(getMasteredPyramidLevels(garden));
+  const level = Array.from({ length: PYRAMID_LEVEL_COUNT }, (_, index) => index + 1)
+    .find(index => !completed.has(index)) ?? PYRAMID_LEVEL_COUNT;
   const { pools } = tierForLevel(level);
   const previous = new Set(garden.rows?.flat());
   const previousTop = getPyramidFact(garden.rows?.flat().at(-1));
@@ -127,11 +148,9 @@ export function waterPlant(garden, id, answer) {
   }
 
   const solved = [...garden.solved, id];
-  return {
-    ...garden,
-    solved,
-    flowers: garden.flowers + Number(solved.length === getPyramidRoundSize(garden))
-  };
+  if (solved.length !== getPyramidRoundSize(garden)) return { ...garden, solved };
+  const earned = setPyramidLevelMastered(garden, getPyramidLevel(garden), true);
+  return { ...earned, solved, flowers: garden.flowers + 1 };
 }
 
 export function loadGarden(practiceProgress) {

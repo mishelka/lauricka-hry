@@ -1,7 +1,8 @@
+import { ParentMasteryToggle } from '../../parent/ParentMode';
 import QuizGame from '../../atomic/QuizGame';
 import { OBOJAKE_TASKS } from '../../data/tasks';
 import { useState } from 'react';
-import { getBestStars, updateBestStars } from '../../utils/player';
+import { getBestStars, setParentGameMastered, updateBestStars } from '../../utils/player';
 import { AUDIO_TALES } from '../../data/audioTales';
 
 const options = [
@@ -13,7 +14,9 @@ const options = [
 export default function ObojakeGame() {
   const [bestStars, setBestStars] = useState(() => getBestStars('obojake'));
 
-  return (
+  return <>
+    <ParentMasteryToggle label="Obojaké" mastered={bestStars === 5}
+      onChange={mastered => setBestStars(setParentGameMastered('obojake', mastered))} />
     <QuizGame
       title="Aká je to spoluhláska?"
       tasks={OBOJAKE_TASKS}
@@ -25,5 +28,5 @@ export default function ObojakeGame() {
       onResult={stars => setBestStars(updateBestStars('obojake', stars))}
       taleUrl={AUDIO_TALES.obojake}
     />
-  );
+  </>;
 }

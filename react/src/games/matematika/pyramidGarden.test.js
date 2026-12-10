@@ -4,7 +4,7 @@ import { NASOBENIE_DELENIE_FACTS } from '../../data/nasobenieDelenieData.js';
 import { MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
 import {
   activePyramidRow, getCompletedPyramidLevels, getPyramidFact, getPyramidFlowerCount,
-  getPyramidLevel, getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid,
+  getMasteredPyramidLevels, setPyramidLevelMastered, getPyramidLevel, getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid,
   saveGarden, waterPlant
 } from './pyramidGarden.js';
 
@@ -111,4 +111,16 @@ test('legacy saves preserve won species, duplicates, and the board in progress',
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test('parent adjusts an individual pyramid level without claiming earlier flowers or losing the ongoing board', () => {
+  const start = plantPyramid({ flowers: 0 }, {});
+  const marked = setPyramidLevelMastered(start, 30, true);
+  assert.deepEqual(getMasteredPyramidLevels(marked), [30]);
+  assert.deepEqual(marked.rows, start.rows);
+  const played = solveRound(marked);
+  assert.deepEqual(getMasteredPyramidLevels(played), [1, 30]);
+  const removed = setPyramidLevelMastered(played, 1, false);
+  assert.deepEqual(getMasteredPyramidLevels(removed), [30]);
+  assert.equal(getPyramidLevel(plantPyramid(removed, {})), 1);
 });

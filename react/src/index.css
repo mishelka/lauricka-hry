@@ -2191,3 +2191,14 @@ button:disabled {
 .level-btn {
   height: 100%;
 }
+
+.parent-mastery-control { display: flex; flex-direction: column; justify-content: center; }
+.parent-mastery-toggle { display: flex; min-height: 40px; align-items: center; gap: 5px; font-size: 13px; font-weight: 650; color: #164e3d; }
+.parent-mastery-toggle input { width: 20px; height: 20px; accent-color: #047857; }
+.parent-pin-dialog { width: min(320px, calc(100vw - 32px)); padding: 18px; border: 0; border-radius: 16px; }
+.parent-pin-dialog::backdrop { background: #0f172a99; }
+.parent-pin-dialog form, .parent-pin-dialog label { display: grid; gap: 7px; }
+.parent-pin-dialog input { font-size: 16px; -webkit-text-security: disc; }
+.parent-pin-dialog button { min-height: 42px; margin-top: 8px; }
+.parent-pyramid-levels ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; list-style: none; padding: 0; }
+.parent-pyramid-levels li { padding: 8px; border-radius: 8px; background: #ecfdf5; }

@@ -1,3 +1,4 @@
+import { ParentModeProvider, useParentMode } from './parent/ParentMode';
 import GameLayout, { GameLayoutContext } from './atomic/GameLayout';
 import SoundPreview from './atomic/SoundPreview';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -26,6 +27,7 @@ export const TopActionsContext = GameLayoutContext;
 const VYBRANE_LETTERS = ['b', 'm', 'p', 'r', 's', 'v', 'z'];
 
 function MenuPage() {
+  const { enabled: parentMode } = useParentMode();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuStars, setMenuStars] = useState(() => ({
@@ -248,10 +250,10 @@ function MenuPage() {
             return (
               <div key={letter}>
                 <MenuItem title={letter.toUpperCase()}
-                          url={prerequisite ? null : `/vybrane-${letter}`}
+                          url={prerequisite && !parentMode ? null : `/vybrane-${letter}`}
                           type="text"
-                          data={prerequisite ? `Najprv dokonči ${prerequisite.toUpperCase()}` : `${finished} z ${groups.length}`}
-                          locked={Boolean(prerequisite)}
+                          data={prerequisite && !parentMode ? `Najprv dokonči ${prerequisite.toUpperCase()}` : `${finished} z ${groups.length}`}
+                          locked={Boolean(prerequisite && !parentMode)}
                           className={`btn-menu-vybrane-${letter}`}
                 />
               </div>
@@ -281,6 +283,11 @@ function isVybraneLetterUnlocked(letter) {
 }
 
 export default function App() {
+  return <ParentModeProvider><AppContent /></ParentModeProvider>;
+}
+
+function AppContent() {
+  const { enabled: parentMode } = useParentMode();
   return (
     <GameLayout>
       <div className="app-shell">
@@ -298,12 +305,12 @@ export default function App() {
             <Route path="/cudzie" element={<CudzieGame />} />
             <Route path="/vybrane-opakovanie" element={<VybraneOpakovanieGame />} />
             <Route path="/vybrane-b" element={<VybraneBGame />} />
-            <Route path="/vybrane-m" element={isVybraneLetterUnlocked('m') ? <VybraneMGame /> : <Navigate to="/vybrane-b" replace />} />
-            <Route path="/vybrane-p" element={isVybraneLetterUnlocked('p') ? <VybranePGame /> : <Navigate to="/vybrane-b" replace />} />
-            <Route path="/vybrane-r" element={isVybraneLetterUnlocked('r') ? <VybraneRGame /> : <Navigate to="/vybrane-b" replace />} />
-            <Route path="/vybrane-s" element={isVybraneLetterUnlocked('s') ? <VybraneSGame /> : <Navigate to="/vybrane-b" replace />} />
-            <Route path="/vybrane-v" element={isVybraneLetterUnlocked('v') ? <VybraneVGame /> : <Navigate to="/vybrane-b" replace />} />
-            <Route path="/vybrane-z" element={isVybraneLetterUnlocked('z') ? <VybraneZGame /> : <Navigate to="/vybrane-b" replace />} />
+            <Route path="/vybrane-m" element={parentMode || isVybraneLetterUnlocked('m') ? <VybraneMGame /> : <Navigate to="/vybrane-b" replace />} />
+            <Route path="/vybrane-p" element={parentMode || isVybraneLetterUnlocked('p') ? <VybranePGame /> : <Navigate to="/vybrane-b" replace />} />
+            <Route path="/vybrane-r" element={parentMode || isVybraneLetterUnlocked('r') ? <VybraneRGame /> : <Navigate to="/vybrane-b" replace />} />
+            <Route path="/vybrane-s" element={parentMode || isVybraneLetterUnlocked('s') ? <VybraneSGame /> : <Navigate to="/vybrane-b" replace />} />
+            <Route path="/vybrane-v" element={parentMode || isVybraneLetterUnlocked('v') ? <VybraneVGame /> : <Navigate to="/vybrane-b" replace />} />
+            <Route path="/vybrane-z" element={parentMode || isVybraneLetterUnlocked('z') ? <VybraneZGame /> : <Navigate to="/vybrane-b" replace />} />
             <Route path="/ratanie" element={<RatanieGame />} />
             <Route path="/nasobenie-5" element={<Nasobenie5Game />} />
             <Route path="/delenie-5" element={<Delenie5Game />} />

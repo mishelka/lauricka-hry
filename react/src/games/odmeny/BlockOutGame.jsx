@@ -865,6 +865,7 @@ export default function BlockOutGame({
             isLevelUnlocked={isLevelUnlocked}
             onSelect={(index) => startLevel(index, { countPlay: true })}
             maxLevelPlays={MAX_LEVEL_PLAYS}
+            onMasteryUpdate={setLevelStars}
           />
         </>
       )}

@@ -79,7 +79,7 @@ function mergeLevelStars(state, gameId, starsArray, levelCount) {
 
   for (let i = 0; i < levelCount; i++) {
     const incoming = clampStars(Array.isArray(starsArray) ? starsArray[i] : 0);
-    if (incoming > levels[i]) {
+    if (!rec.parentEditedLevels?.[i] && incoming > levels[i]) {
       levels[i] = incoming;
       changed = true;
     }
@@ -102,7 +102,7 @@ function migrateLegacyIfNeeded(state) {
       if (value <= 0) return;
 
       const rec = getRecord(state, gameId);
-      if (value > rec.bestStars) {
+      if (!rec.parentEditedBest && !rec.parentEditedLevels?.[0] && value > rec.bestStars) {
         rec.bestStars = value;
         changed = true;
       }
@@ -303,6 +303,34 @@ export function updateLevelBestStars(gameId, levelIndex, stars, levelCount) {
   }
   rec.levelStars = levels;
   rec.bestStars = Math.max(rec.bestStars, levels.reduce((a, b) => Math.max(a, b), 0));
+  saveState(state);
+  return levels;
+}
+
+export function setParentGameMastered(gameId, mastered) {
+  const state = loadState();
+  migrateLegacyIfNeeded(state);
+  const rec = getRecord(state, gameId);
+  rec.parentEditedBest = true;
+  rec.bestStars = mastered ? MAX_STARS : 0;
+  saveState(state);
+  return rec.bestStars;
+}
+
+// unlike a game result, a parent decision may lower a level's star count.
+export function setParentLevelMastered(gameId, levelIndex, levelCount, mastered) {
+  if (!Number.isInteger(levelCount) || levelCount < 1 || !Number.isInteger(levelIndex) ||
+      levelIndex < 0 || levelIndex >= levelCount || typeof mastered !== 'boolean') {
+    throw new Error('Neplatný level.');
+  }
+  const state = loadState();
+  migrateLegacyIfNeeded(state);
+  const rec = getRecord(state, gameId);
+  const levels = Array.from({ length: levelCount }, (_, index) => clampStars(rec.levelStars[index]));
+  levels[levelIndex] = mastered ? MAX_STARS : 0;
+  rec.parentEditedLevels = { ...rec.parentEditedLevels, [levelIndex]: true };
+  rec.levelStars = levels;
+  rec.bestStars = Math.max(...levels);
   saveState(state);
   return levels;
 }

@@ -1,11 +1,13 @@
+import { useParentMode, ParentMasteryToggle } from '../../parent/ParentMode';
+import { PYRAMID_STORAGE_KEY, writeGameStorage } from '../../utils/gameStorage';
 import { useEffect, useRef, useState } from 'react';
 import { GARDEN_GROWTH_START, GARDEN_WATER_START, learningSounds } from '../../utils/learningSounds';
 import { NASOBILKA_PROGRESS_ID } from '../../utils/adaptiveRepetition';
 import { getAdaptiveProgress, recordNasobilkaAnswer } from '../../utils/player';
 import { PYRAMID_PLANTS } from './pyramidPlants';
 import {
-  activePyramidRow, getCompletedPyramidLevels, getPyramidFact, getPyramidFlowerCount, getPyramidLevel,
-  getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid, PYRAMID_LEVEL_COUNT, saveGarden, waterPlant
+  activePyramidRow, getMasteredPyramidLevels, getPyramidFact, getPyramidFlowerCount, getPyramidLevel,
+  getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid, PYRAMID_LEVEL_COUNT, saveGarden, setPyramidLevelMastered, waterPlant
 } from './pyramidGarden';
 import styles from './PyramidGardenGame.module.scss';
 
@@ -109,6 +111,7 @@ function getStage(solved, total) {
 }
 
 export default function PyramidGardenGame() {
+  const { enabled: parentMode } = useParentMode();
   const [garden, setGarden] = useState(() => loadGarden(practiceProgress()));
   const [selected, setSelected] = useState(null);
   const [answer, setAnswer] = useState('');
@@ -125,9 +128,10 @@ export default function PyramidGardenGame() {
   }, []);
   const row = activePyramidRow(garden);
   const roundSize = getPyramidRoundSize(garden);
-  const complete = roundSize > 0 && row === -1;
   const level = getPyramidLevel(garden);
-  const collectionCount = getCompletedPyramidLevels(garden);
+  const masteredLevels = getMasteredPyramidLevels(garden);
+  const complete = masteredLevels.includes(level) || (roundSize > 0 && row === -1);
+  const collectionCount = masteredLevels.length;
   const canPlant = complete && collectionCount < PYRAMID_LEVEL_COUNT;
   const id = selected ?? garden.rows[row]?.find(factId => !garden.solved.includes(factId));
   const current = getPyramidFact(id);
@@ -208,7 +212,7 @@ export default function PyramidGardenGame() {
                   const fact = getPyramidFact(factId);
                   const done = garden.solved.includes(factId);
                   return (
-                    <button className={styles.tile} key={factId} type="button" disabled={index !== row || done}
+                    <button className={styles.tile} key={factId} type="button" disabled={complete || index !== row || done}
                             data-done={done} aria-pressed={id === factId} onClick={() => chooseFact(factId)}>
                       {fact.text}{done && <span> = {fact.result}</span>}
                     </button>
@@ -247,14 +251,31 @@ export default function PyramidGardenGame() {
         </section>}
       </div>
 
+      {parentMode && <section className="parent-pyramid-levels" aria-labelledby="parent-pyramid-heading">
+        <h2 id="parent-pyramid-heading">Úrovne pyramídy</h2>
+        <ul>{PYRAMID_PLANTS.map((item, index) => (
+          <li key={item.id}>
+            <strong>Level {index + 1}: {item.name}</strong>
+            <ParentMasteryToggle label={`Kvietková pyramída, level ${index + 1}`}
+              mastered={masteredLevels.includes(index + 1)} onChange={mastered => {
+                const updated = setPyramidLevelMastered(garden, index + 1, mastered);
+                writeGameStorage(PYRAMID_STORAGE_KEY, JSON.stringify(updated));
+                setGarden(updated);
+              }} />
+          </li>
+        ))}</ul>
+      </section>}
       <section className={styles.collection} aria-labelledby="collection-heading">
         <div className={styles.collectionHeading}>
           <h2 id="collection-heading">Moja zbierka</h2>
           <span>{collectionCount} zo {PYRAMID_PLANTS.length} druhov</span>
         </div>
-        {garden.flowers === 0 ? <p>Prvý kvietok pribudne, keď vyriešiš príklad na vrchole.</p> : (
+        {collectionCount === 0 ? <p>Prvý kvietok pribudne, keď vyriešiš príklad na vrchole.</p> : (
           <ul>
-            {PYRAMID_PLANTS.slice(0, collectionCount).map((item, index) => (
+            {masteredLevels.map(masteredLevel => {
+              const index = masteredLevel - 1;
+              const item = PYRAMID_PLANTS[index];
+              return (
               <li key={item.id}>
                 <button className={styles.plantCard} type="button" aria-haspopup="dialog"
                         onClick={() => setPlantDetails(item)}>
@@ -268,7 +289,7 @@ export default function PyramidGardenGame() {
                   <span className={styles.flowerCount}>×{getPyramidFlowerCount(garden, index)}</span>
                 </button>
               </li>
-            ))}
+            ); })}
           </ul>
         )}
       </section>

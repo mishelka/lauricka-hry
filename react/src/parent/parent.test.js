@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { checkParentPin, hasParentPin, isValidParentPin, setupParentPin } from './parentPin.js';
+import { getBestStars, getLevelStars, setParentGameMastered, setParentLevelMastered, updateLevelBestStars } from '../utils/player.js';
+
+function setupStorage(entries = []) {
+  const data = new Map(entries);
+  globalThis.localStorage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+  return data;
+}
+
+test('PIN is set once, scoped to the current profile, and never stored as digits', async () => {
+  const storage = setupStorage();
+  assert.equal(isValidParentPin('0007'), true);
+  assert.equal(isValidParentPin('0007\n'), false);
+  assert.equal(await setupParentPin('first', '5081'), true);
+  assert.equal(hasParentPin('first'), true);
+  assert.equal(hasParentPin('second'), false);
+  assert.equal(await checkParentPin('first', '5081'), true);
+  assert.equal(await checkParentPin('first', '5082'), false);
+  assert.equal(await checkParentPin('second', '5081'), false);
+  assert.equal(await setupParentPin('first', '5082'), false);
+  const entry = JSON.parse([...storage.values()][0]);
+  assert.deepEqual(Object.keys(entry).sort(), ['hash', 'salt']);
+});
+
+test('level decisions survive rereads and old saves do not undo a parent reset', () => {
+  setupStorage([['slovaYiLevelStarsV1', '[5,3,5,0,0,0,0,0]'], ['yiBestStarsV1', '5']]);
+  assert.deepEqual(getLevelStars('slovaYi', 8).slice(0, 4), [5,3,5,0]);
+  assert.deepEqual(setParentLevelMastered('slovaYi', 0, 8, false).slice(0, 4), [0,3,5,0]);
+  assert.deepEqual(setParentLevelMastered('slovaYi', 3, 8, true).slice(0, 4), [0,3,5,5]);
+  assert.deepEqual(getLevelStars('slovaYi', 8).slice(0, 4), [0,3,5,5]);
+  assert.equal(updateLevelBestStars('slovaYi', 0, 5, 8)[0], 5);
+  assert.equal(setParentGameMastered('yi', false), 0);
+  assert.equal(getBestStars('yi'), 0);
+  assert.throws(() => setParentLevelMastered('slovaYi', 8, 8, true), /Neplatný/);
+});

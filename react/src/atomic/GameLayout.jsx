@@ -5,6 +5,7 @@ import { BackIcon, HomeIcon, UserIcon, RestartIcon } from './Icons';
 import PlayerProfileModal from './PlayerProfileModal';
 import SoundToggle from './SoundToggle';
 import { getPlayerName } from '../utils/player';
+import { useParentMode } from '../parent/ParentMode';
 import './GameLayout.css';
 
 export const GameLayoutContext = createContext({ setRightAction: () => {} });
@@ -23,6 +24,7 @@ const TITLES = {
 export default function GameLayout({ children }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const parentMode = useParentMode();
   const [titleSlot, setTitleSlot] = useState(null);
   const [backSlot, setBackSlot] = useState(null);
   const [actionSlot, setActionSlot] = useState(null);
@@ -101,6 +103,14 @@ export default function GameLayout({ children }) {
             </div>
           </div>
           <SoundToggle />
+          <button type="button" className="header-icon-button header-parent" onClick={parentMode.toggle}
+                  disabled={!parentMode.available} aria-pressed={parentMode.enabled} aria-label="Rodičovský mód"
+                  title={parentMode.enabled ? 'Vypnúť rodiča' : 'Zapnúť rodiča'}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="8" cy="6" r="3" /><circle cx="18" cy="10" r="2.5" />
+              <path d="M2 21v-3a6 6 0 0 1 12 0v3M14 21v-2a4 4 0 0 1 8 0v2" strokeLinecap="round" />
+            </svg>
+          </button>
           <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={getPlayerName() || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>
         </header>
         <div className="game-status-slot" ref={setStatusSlot} />

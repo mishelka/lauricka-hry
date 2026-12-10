@@ -1,3 +1,4 @@
+import { ParentMasteryToggle } from '../../parent/ParentMode';
 import AnswerProgress from '../../atomic/AnswerProgress';
 import { learningSounds } from '../../utils/learningSounds';
 import NumericKeypad from '../../atomic/NumericKeypad';
@@ -234,6 +235,8 @@ export default function Delenie5Game() {
                   <small>{renderStars(best)}</small>
                   {!unlocked && <small>{`Najprv získaj 5★ v leveli ${level}`}</small>}
                 </button>
+                <ParentMasteryToggle label={`Level ${level + 1}`} mastered={best === MAX_STARS}
+                  gameId={'delenie5'} levelIndex={level} levelCount={groups.length} onUpdate={setLevelStars} />
               </div>
             );
           })}
