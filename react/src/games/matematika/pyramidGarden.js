@@ -45,6 +45,31 @@ export function setPyramidLevelMastered(garden, level, mastered) {
   return { ...garden, masteredLevels: [...levels].sort((a, b) => a - b) };
 }
 
+export function setParentPyramidCurrentLevel(garden, nextLevel, practiceProgress) {
+  if (!Number.isInteger(nextLevel) || nextLevel < 1 || nextLevel > PYRAMID_LEVEL_COUNT + 1) {
+    throw new Error('Neplatná úroveň pyramídy.');
+  }
+  const current = getPyramidLevel(garden);
+  const mastered = new Set(getMasteredPyramidLevels(garden));
+  for (let level = 1; level < nextLevel; level++) mastered.add(level);
+  mastered.delete(nextLevel);
+  const updated = { ...garden, masteredLevels: [...mastered].sort((a, b) => a - b) };
+  // Keep the current board when marking all levels, or when it already matches.
+  if (nextLevel > PYRAMID_LEVEL_COUNT || (nextLevel === current && activePyramidRow(garden) !== -1)) return updated;
+  // Keep a displaced board so lowering the selected level never loses answers.
+  const boards = { ...updated.parentSavedBoards,
+    [current]: { rows: garden.rows, solved: garden.solved, missed: garden.missed } };
+  const saved = boards[nextLevel];
+  delete boards[nextLevel];
+  const validSaved = saved && Array.isArray(saved.rows) && Array.isArray(saved.solved) && Array.isArray(saved.missed)
+    && saved.rows.every(row => Array.isArray(row) && row.every(id => FACTS_BY_ID.has(id)))
+    && saved.solved.length < saved.rows.flat().length;
+  const next = validSaved
+    ? { ...updated, ...saved, roundLevel: nextLevel }
+    : plantPyramid(updated, practiceProgress);
+  return { ...next, parentSavedBoards: boards };
+}
+
 export function getPyramidFlowerCount(garden, index) {
   const legacy = garden.legacyFlowers ?? garden.flowers;
   return index < Math.min(LEGACY_SPECIES, legacy)

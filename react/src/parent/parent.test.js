@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkParentPin, hasParentPin, isValidParentPin, setupParentPin } from './parentPin.js';
-import { getBestStars, getLevelStars, setParentGameMastered, setParentLevelMastered, updateLevelBestStars } from '../utils/player.js';
+import { getBestStars, getLevelStars, setParentGameMastered, setParentCurrentLevel, setParentLevelMastered, updateLevelBestStars } from '../utils/player.js';
 
 function setupStorage(entries = []) {
   const data = new Map(entries);
@@ -34,4 +34,14 @@ test('level decisions survive rereads and old saves do not undo a parent reset',
   assert.equal(setParentGameMastered('yi', false), 0);
   assert.equal(getBestStars('yi'), 0);
   assert.throws(() => setParentLevelMastered('slovaYi', 8, 8, true), /Neplatný/);
+});
+
+test('selecting a current level completes preceding levels once and preserves later progress', () => {
+  setupStorage([['slovaYiLevelStarsV1', '[5,3,5,0,4,0,0,0]']]);
+  assert.deepEqual(setParentCurrentLevel('slovaYi', 3, 8), [5,5,0,0,4,0,0,0]);
+  assert.deepEqual(getLevelStars('slovaYi', 8), [5,5,0,0,4,0,0,0]);
+  assert.deepEqual(setParentCurrentLevel('slovaYi', 5, 8), [5,5,5,5,4,0,0,0]);
+  assert.deepEqual(setParentCurrentLevel('slovaYi', 9, 8), Array(8).fill(5));
+  assert.deepEqual(setParentCurrentLevel('slovaYi', 2, 8), [5,0,5,5,5,5,5,5]);
+  assert.throws(() => setParentCurrentLevel('slovaYi', 10, 8), /Neplatný/);
 });

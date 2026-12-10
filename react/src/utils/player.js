@@ -335,6 +335,32 @@ export function setParentLevelMastered(gameId, levelIndex, levelCount, mastered)
   return levels;
 }
 
+// nextLevel is one-based; levelCount + 1 means every level is mastered.
+export function setParentCurrentLevel(gameId, nextLevel, levelCount) {
+  if (!Number.isInteger(levelCount) || levelCount < 1 || !Number.isInteger(nextLevel) ||
+      nextLevel < 1 || nextLevel > levelCount + 1) throw new Error('Neplatný level.');
+  const state = loadState();
+  migrateLegacyIfNeeded(state);
+  const rec = getRecord(state, gameId);
+  const prior = Array.from({ length: levelCount }, (_, index) => clampStars(rec.levelStars[index]));
+  const edited = { ...rec.parentEditedLevels };
+  rec.levelStars = prior.map((stars, index) => {
+    if (index + 1 < nextLevel) {
+      edited[index] = true;
+      return MAX_STARS;
+    }
+    if (index + 1 === nextLevel) {
+      edited[index] = true;
+      return stars === MAX_STARS ? 0 : stars;
+    }
+    return stars;
+  });
+  rec.parentEditedLevels = edited;
+  rec.bestStars = rec.levelStars.reduce((best, stars) => Math.max(best, stars), 0);
+  saveState(state);
+  return rec.levelStars;
+}
+
 export function unlockAllLevels(gameId, levelCount) {
   const state = loadState();
   migrateLegacyIfNeeded(state);

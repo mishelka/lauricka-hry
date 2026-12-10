@@ -69,8 +69,15 @@ export function MenuSection({ categoryId, title, children }) {
   );
 }
 
-export function MenuItem({ title, url, type, data, locked = false, className, children }) {
+export function MenuItem({ title, url, type, data, locked = false, className, children, control }) {
   const navigate = useNavigate();
+
+  if (control !== undefined) return <div className={styles.menuItem}>
+    <div className={`${styles.btn} ${styles.controlCard} ${className || ''}`}>
+      <span className={styles.title}>{title}</span>
+      <div className={styles.cardControls}>{control}</div>
+    </div>
+  </div>;
 
   return <div className={styles.menuItem}>
     <button className={`${styles.btn} ${locked === true ? styles.menuCardLocked : null} ${className}`}

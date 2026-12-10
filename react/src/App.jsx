@@ -1,10 +1,14 @@
 import { ParentModeProvider, useParentMode } from './parent/ParentMode';
-import ParentProgressView from './parent/ParentProgressView';
+import { ParentLevelPicker, ParentPyramidPicker, ParentSingleGameToggle } from './parent/ParentMenuControls';
+import { DELENIE_5_GROUPS } from './data/delenie5Data';
+import { NASOBENIE_5_GROUPS } from './data/nasobenie5Data';
+import { RATANIE_LEVEL_COUNT } from './games/matematika/RatanieGame';
+import { CUDZIE_LEVEL_COUNT } from './games/slovencina/CudzieGame';
 import GameLayout, { GameLayoutContext } from './atomic/GameLayout';
 import SoundPreview from './atomic/SoundPreview';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { CloudAccountPage, isCloudBackupConfigured } from './account/CloudAccount';
-import { DOPLNOVACKY_DTNL_GROUPS, DOPLNOVACKY_B_GROUPS } from './data/tasks';
+import { DOPLNOVACKY_DTNL_GROUPS, DOPLNOVACKY_B_GROUPS, SLOVA_YI_GROUPS } from './data/tasks';
 import { VYBRANE_B_GROUPS } from './data/vybraneBSlova';
 import { VYBRANE_M_GROUPS } from './data/vybraneMSlova';
 import { VYBRANE_P_GROUPS } from './data/vybranePSlova';
@@ -28,6 +32,10 @@ export const TopActionsContext = GameLayoutContext;
 const VYBRANE_LETTERS = ['b', 'm', 'p', 'r', 's', 'v', 'z'];
 
 function MenuPage() {
+  const { enabled: parentMode } = useParentMode();
+  const picker = (label, gameId, count, caption) => parentMode
+    ? <ParentLevelPicker label={label} gameId={gameId} count={count} caption={caption} /> : undefined;
+  const noLevels = parentMode ? <span className="parent-menu-note">Bez pevných levelov</span> : undefined;
   const navigate = useNavigate();
   const location = useLocation();
   const [menuStars, setMenuStars] = useState(() => ({
@@ -71,12 +79,12 @@ function MenuPage() {
   }
 
   useEffect(() => {
-    lockR();
+    if (!parentMode) lockR();
     refreshMenuStars();
   }, [location.pathname]);
 
   useEffect(() => {
-    lockR();
+    if (!parentMode) lockR();
     function onFocus() {
       refreshMenuStars();
     }
@@ -160,6 +168,9 @@ function MenuPage() {
 
   return (
     <>
+      {parentMode && <p className="parent-menu-hint">
+        Vyber aktuálny level. Predchádzajúce sa označia ako zvládnuté.
+      </p>}
       <Menu>
         <MenuSection categoryId="matematika" title="Matematické hry">
           <MenuItem title="Plus a Mínus"
@@ -167,17 +178,20 @@ function MenuPage() {
                     type="text"
                     data={`${ratanieFinished} z 10`}
                     className="btn-menu-ratanie"
+                    control={picker("Plus a Mínus", "ratanie", RATANIE_LEVEL_COUNT)}
           />
           <MenuItem title="Krát a Deleno"
                     url="/adaptivne-opakovanie"
                     type="smiley"
                     className="btn-menu-adaptivne"
+                    control={noLevels}
           />
           <MenuItem title="Kvietky"
                     url="/kvietkova-pyramida"
                     type="text"
                     data="🌼"
                     className="btn-menu-pyramid"
+                    control={parentMode ? <ParentPyramidPicker /> : undefined}
           />
         </MenuSection>
 
@@ -188,6 +202,7 @@ function MenuPage() {
             type="stars"
             data={yiStars}
             className="btn-menu-yi"
+            control={parentMode ? <ParentSingleGameToggle label="Mäkké a tvrdé" gameId="yi" /> : undefined}
           >{yiStars >= 5 && (
             <AudioTalePlayer
               taleUrl={AUDIO_TALES.yi}
@@ -204,6 +219,7 @@ function MenuPage() {
             type="stars"
             data={obojakeStars}
             className="btn-menu-obojake"
+            control={parentMode ? <ParentSingleGameToggle label="Obojaké" gameId="obojake" /> : undefined}
           >{obojakeStars >= 5 && (
             <AudioTalePlayer
               taleUrl={AUDIO_TALES.obojake}
@@ -219,6 +235,7 @@ function MenuPage() {
                     type="text"
                     data={`${slovaFinished} z 8`}
                     className="btn-menu-slova"
+                    control={picker("Slová", "slovaYi", SLOVA_YI_GROUPS.length || 1)}
           />
 
           <MenuItem title="Cudzie"
@@ -226,6 +243,7 @@ function MenuPage() {
                     type="stars"
                     data={cudzieStars}
                     className="btn-menu-cudzie"
+                    control={picker("Cudzie slová", "cudzie", CUDZIE_LEVEL_COUNT)}
           />
 
           <MenuItem title="Doplňovačky"
@@ -233,6 +251,10 @@ function MenuPage() {
                     type="text"
                     data={`${doplnovackyFinished} z ${doplnovackyTotal}`}
                     className="btn-menu-doplnovacky"
+                    control={parentMode ? <>
+                      {picker("Doplňovačky DTNL", "doplnovacky_dtnl", DOPLNOVACKY_DTNL_GROUPS.length, "DTNL")}
+                      {picker("Doplňovačky B", "doplnovacky_b", DOPLNOVACKY_B_GROUPS.length, "B")}
+                    </> : undefined}
           />
         </MenuSection>
 
@@ -241,6 +263,7 @@ function MenuPage() {
                     url="/vybrane-opakovanie"
                     type="smiley"
                     className="btn-menu-vybrane-opakovanie"
+                    control={noLevels}
           />
           {Object.keys(VYBRANE).map((letter, index, letters) => {
             const { finished, groups } = VYBRANE[letter];
@@ -254,12 +277,21 @@ function MenuPage() {
                           type="text"
                           data={prerequisite ? `Najprv dokonči ${prerequisite.toUpperCase()}` : `${finished} z ${groups.length}`}
                           locked={Boolean(prerequisite)}
+                          control={picker(`Vybrané slová po ${letter.toUpperCase()}`, `vybrane${letter.toUpperCase()}`, groups.length)}
                           className={`btn-menu-vybrane-${letter}`}
                 />
               </div>
             );
           })}
         </MenuSection>
+        {parentMode && <MenuSection categoryId="parent-extra-games" title="Ďalšie hry">
+          <MenuItem title="Násobenie do 5" className="btn-menu-nasobenie"
+            control={picker("Násobenie do 5", "nasobenie5", NASOBENIE_5_GROUPS.length)} />
+          <MenuItem title="Delenie do 5" className="btn-menu-delenie"
+            control={picker("Delenie do 5", "delenie5", DELENIE_5_GROUPS.length)} />
+          <MenuItem title="Block Out!" className="btn-menu-blockout"
+            control={picker("Block Out", "blockOut", BLOCK_OUT_LEVELS.length)} />
+        </MenuSection>}
       </Menu>
     </>
   );
@@ -292,7 +324,10 @@ function AppContent() {
     <GameLayout>
       <div className="app-shell">
         <div className="app-container">
-          {parentMode ? <ParentProgressView /> : <Routes>
+          {parentMode ? <Routes key="parent">
+            <Route path="/" element={<MenuPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes> : <Routes key="player">
             <Route path="/" element={<MenuPage />} />
             {isCloudBackupConfigured && <Route path="/ucet" element={<CloudAccountPage />} />}
             <Route path="/zvuky" element={<SoundPreview />} />

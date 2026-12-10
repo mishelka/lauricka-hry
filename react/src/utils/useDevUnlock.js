@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { unlockAllLevels } from './player';
+import { useParentMode } from '../parent/ParentMode';
 
 export function useDevUnlock({ gameId, levelCount, onUnlock }) {
+  const { enabled: parentMode } = useParentMode();
   useEffect(() => {
+    if (parentMode) return;
     function handleKeyDown(e) {
       if (!e.ctrlKey || !e.shiftKey) return;
       const key = (e.key || '').toLowerCase();
@@ -25,7 +28,7 @@ export function useDevUnlock({ gameId, levelCount, onUnlock }) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameId, levelCount, onUnlock]);
+  }, [gameId, levelCount, onUnlock, parentMode]);
 }
 
 export default useDevUnlock;

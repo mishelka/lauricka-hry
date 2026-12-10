@@ -195,6 +195,15 @@
     }
   }
 
+  .btn.controlCard {
+    flex-wrap: wrap;
+    color: #fff;
+    cursor: default;
+    &:hover, &:active { transform: none; filter: none; }
+  }
+
+  .cardControls { display: grid; gap: 6px; min-width: 0; }
+
   .playBtn {
     display: inline-flex;
     align-items: center;

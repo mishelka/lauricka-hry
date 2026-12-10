@@ -4,7 +4,7 @@ import { NASOBENIE_DELENIE_FACTS } from '../../data/nasobenieDelenieData.js';
 import { MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
 import {
   activePyramidRow, getCompletedPyramidLevels, getPyramidFact, getPyramidFlowerCount,
-  getMasteredPyramidLevels, setPyramidLevelMastered, getPyramidLevel, getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid,
+  getMasteredPyramidLevels, setPyramidLevelMastered, setParentPyramidCurrentLevel, getPyramidLevel, getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid,
   saveGarden, waterPlant
 } from './pyramidGarden.js';
 
@@ -123,4 +123,22 @@ test('parent adjusts an individual pyramid level without claiming earlier flower
   const removed = setPyramidLevelMastered(played, 1, false);
   assert.deepEqual(getMasteredPyramidLevels(removed), [30]);
   assert.equal(getPyramidLevel(plantPyramid(removed, {})), 1);
+});
+
+test('selecting a flower level preserves the old board and opens the chosen level', () => {
+  const start = plantPyramid({ flowers: 0 }, {});
+  const fact = start.rows[0][0];
+  const inProgress = waterPlant(start, fact, getPyramidFact(fact).result);
+  const moved = setParentPyramidCurrentLevel(inProgress, 12, {});
+  assert.equal(getPyramidLevel(moved), 12);
+  assert.deepEqual(getMasteredPyramidLevels(moved), Array.from({ length: 11 }, (_, i) => i + 1));
+  assert.deepEqual(moved.solved, []);
+  const returned = setParentPyramidCurrentLevel(moved, 1, {});
+  assert.equal(getPyramidLevel(returned), 1);
+  assert.deepEqual(returned.rows, inProgress.rows);
+  assert.deepEqual(returned.solved, inProgress.solved);
+  const complete = solveRound(returned);
+  const replay = setParentPyramidCurrentLevel(complete, 1, {});
+  assert.equal(getPyramidLevel(replay), 1);
+  assert.ok(activePyramidRow(replay) >= 0);
 });
