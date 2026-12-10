@@ -2,92 +2,112 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NASOBENIE_DELENIE_FACTS } from '../../data/nasobenieDelenieData.js';
 import { MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
-import { activePyramidRow, getPyramidFact, getPyramidRoundSize, hasPyramidPractice, loadGarden, plantPyramid, saveGarden, waterPlant } from './pyramidGarden.js';
+import {
+  activePyramidRow, getCompletedPyramidLevels, getPyramidFact, getPyramidFlowerCount,
+  getPyramidLevel, getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid,
+  saveGarden, waterPlant
+} from './pyramidGarden.js';
 
-test('adjacent flowers use different examples with both operations and increasing difficulty', t => {
+function solveRound(garden) {
+  for (const id of garden.rows.flat()) {
+    garden = waterPlant(garden, id, getPyramidFact(id).result);
+  }
+  return garden;
+}
+
+test('all 30 levels have the expected table limits, floor sizes, and one flower each', () => {
+  let garden = { flowers: 0 };
+  for (let level = 1; level <= 30; level++) {
+    garden = plantPyramid(garden, {});
+    assert.equal(getPyramidLevel(garden), level);
+    const floors = 4 + Math.floor((level - 1) / 10);
+    const limit = [5, 7, 10][floors - 4];
+    assert.equal(getPyramidMaxTable(level), limit);
+    assert.deepEqual(garden.rows.map(row => row.length), Array.from({ length: floors }, (_, i) => floors - i));
+    assert.equal(new Set(garden.rows.flat()).size, getPyramidRoundSize(garden));
+
+    let largestProduct = 0;
+    for (const [index, row] of garden.rows.entries()) {
+      const facts = row.map(getPyramidFact);
+      const products = facts.map(fact => fact.op === 'multiply' ? fact.result : fact.a);
+      assert.ok(Math.min(...products) > largestProduct);
+      largestProduct = Math.max(...products);
+      assert.ok(facts.every(fact => (fact.op === 'multiply' ? Math.min(fact.a, fact.b) : fact.b) <= limit));
+      if (index < floors - 1) assert.equal(new Set(facts.map(fact => fact.op)).size, 2);
+    }
+
+    garden = solveRound(garden);
+    assert.equal(activePyramidRow(garden), -1);
+    assert.equal(getCompletedPyramidLevels(garden), level);
+    assert.equal(garden.flowers, level);
+  }
+});
+
+test('each tier includes its full exercise pool and rounds stay playable with mastered facts', () => {
+  const mastered = Object.fromEntries(NASOBENIE_DELENIE_FACTS.map(fact => [fact.id, { streak: MASTERY_STREAK }]));
+  const stages = [[0, 5, 10, 125], [10, 7, 15, 161], [20, 10, 21, 200]];
+  for (const [flowers, table, size, expectedCount] of stages) {
+    const start = { flowers, legacyFlowers: 0 };
+    assert.equal(getPyramidRoundSize(plantPyramid(start, mastered)), size);
+    const eligible = NASOBENIE_DELENIE_FACTS.filter(fact => (
+      (fact.op === 'multiply' ? Math.min(fact.a, fact.b) : fact.b) <= table
+    ));
+    assert.equal(eligible.length, expectedCount);
+    for (const { id } of eligible) {
+      const progress = { ...mastered, [id]: { streak: MASTERY_STREAK - 1 } };
+      assert.ok(plantPyramid(start, progress).rows.flat().includes(id), id);
+    }
+  }
+  assert.equal(getPyramidFact('multiply-10-10').result, 100);
+});
+
+test('adjacent flowers rotate exercises when mastery is equal', t => {
   let seed = 41;
   t.mock.method(Math, 'random', () => {
     seed = (1664525 * seed + 1013904223) >>> 0;
     return seed / 2 ** 32;
   });
-  let garden = plantPyramid({ flowers: 0, progress: {} }, {});
-  const familiar = Object.fromEntries(garden.rows.flat().map(id => [id, { streak: MASTERY_STREAK - 1 }]));
-  const seenExamples = new Set(garden.rows.flat());
-
+  let garden = plantPyramid({ flowers: 20, legacyFlowers: 0 }, {});
+  const seen = new Set(garden.rows.flat());
   for (let round = 0; round < 80; round++) {
-    const next = plantPyramid(garden, familiar);
-    const previousIds = new Set(garden.rows.flat());
-    assert.deepEqual(next.rows.map(row => row.length), [4, 3, 2, 1]);
-    assert.equal(new Set(next.rows.flat()).size, 10);
-    assert.ok(next.rows.flat().every(id => !previousIds.has(id)));
-
-    let largestProduct = 0;
-    for (const [index, row] of next.rows.entries()) {
-      const facts = row.map(getPyramidFact);
-      const products = facts.map(fact => fact.op === 'multiply' ? fact.result : fact.a);
-      assert.ok(Math.min(...products) > largestProduct);
-      largestProduct = Math.max(...products);
-      if (index < 3) assert.equal(new Set(facts.map(fact => fact.op)).size, 2);
-    }
-
-    const top = getPyramidFact(next.rows[3][0]);
-    assert.notEqual(top.op, getPyramidFact(garden.rows[3][0]).op);
-    for (const id of next.rows.flat()) seenExamples.add(id);
+    const next = plantPyramid(garden, {});
+    const previous = new Set(garden.rows.flat());
+    assert.ok(next.rows.flat().every(id => !previous.has(id)));
+    for (const id of next.rows.flat()) seen.add(id);
     garden = next;
   }
-
-  const expected = NASOBENIE_DELENIE_FACTS.filter(fact => (
-    fact.op === 'multiply' ? fact.a <= 7 || fact.b <= 7 : fact.b <= 7
-  ));
-  assert.equal(expected.length, 161);
-  assert.deepEqual(seenExamples, new Set(expected.map(fact => fact.id)));
-  assert.equal(getPyramidFact('multiply-7-10').result, 70);
-  assert.equal(getPyramidFact('divide-70-7').result, 10);
-  assert.equal(getPyramidFact('multiply-8-8'), undefined);
+  assert.equal(seen.size, NASOBENIE_DELENIE_FACTS.length);
 });
 
-test('mastered examples never fill unavailable spaces and a short pyramid still earns a flower', () => {
-  const progress = Object.fromEntries(NASOBENIE_DELENIE_FACTS.map(fact => [fact.id, { streak: MASTERY_STREAK }]));
-  const initial = { flowers: 2 };
-  assert.equal(hasPyramidPractice(progress), false);
-  assert.equal(getPyramidRoundSize(plantPyramid(initial, progress)), 0);
-
-  const id = 'multiply-2-2';
-  progress[id] = { streak: MASTERY_STREAK - 1 };
-  assert.equal(hasPyramidPractice(progress), true);
-  const garden = plantPyramid(initial, progress);
-  assert.deepEqual(garden.rows.flat(), [id]);
-  const missed = waterPlant(garden, id, 3);
-  assert.deepEqual(missed.missed, [id]);
-  assert.equal(missed.flowers, 2);
-  const completed = waterPlant(missed, id, 4);
-  assert.equal(activePyramidRow(completed), -1);
-  assert.equal(completed.flowers, 3);
-  assert.equal(waterPlant(completed, id, 4).flowers, 3);
-});
-
-test('older local saves keep the active flower, solved answers and mistakes after progress changes', () => {
+test('legacy saves preserve won species, duplicates, and the board in progress', () => {
   const values = new Map();
-  globalThis.localStorage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
+  globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   try {
-    const { appearances, ...oldGarden } = plantPyramid({ flowers: 3, progress: {} }, {});
-    oldGarden.solved = [oldGarden.rows[0][0]];
-    oldGarden.missed = [oldGarden.rows[0][1]];
+    const previous = plantPyramid({ flowers: 0 }, {});
+    const oldGarden = {
+      flowers: 8,
+      rows: previous.rows,
+      solved: [previous.rows[0][0]],
+      missed: [previous.rows[0][1]],
+      appearances: previous.appearances,
+      progress: { 'multiply-2-2': { streak: 1 } }
+    };
     saveGarden(oldGarden);
-    const loaded = loadGarden({});
-    assert.deepEqual(loaded, oldGarden);
-    const next = plantPyramid(loaded, {});
-    assert.equal(next.flowers, 3);
-    assert.equal(Object.keys(next.appearances).length, 10);
-    saveGarden(next);
-    assert.deepEqual(loadGarden({}), next);
-    const reserved = next.rows[0][0];
-    const resumed = loadGarden({ [reserved]: { streak: MASTERY_STREAK } });
-    assert.deepEqual(resumed, next);
-    const savedProgress = { [oldGarden.missed[0]]: { streak: MASTERY_STREAK } };
-    saveGarden(oldGarden);
-    assert.deepEqual(loadGarden(savedProgress), oldGarden);
-    assert.ok(!plantPyramid(oldGarden, savedProgress).rows.flat().includes(oldGarden.missed[0]));
+    const before = new Map(values);
+    const loaded = loadGarden({ [oldGarden.missed[0]]: { streak: MASTERY_STREAK } });
+    assert.deepEqual(values, before);
+    assert.deepEqual(loaded, { ...oldGarden, legacyFlowers: 8, roundLevel: 7 });
+    assert.equal(getCompletedPyramidLevels(loaded), 6);
+    assert.deepEqual(Array.from({ length: 6 }, (_, index) => getPyramidFlowerCount(loaded, index)), [2, 2, 1, 1, 1, 1]);
+
+    const completed = solveRound(loaded);
+    assert.equal(completed.flowers, 9);
+    assert.equal(getCompletedPyramidLevels(completed), 7);
+    assert.equal(getPyramidFlowerCount(completed, 6), 1);
+    assert.equal(waterPlant(completed, completed.rows.at(-1)[0], 1), completed);
+    saveGarden(completed);
+    assert.deepEqual(loadGarden({}), completed);
+    assert.equal(getPyramidLevel(plantPyramid(completed, {})), 8);
   } finally {
     delete globalThis.localStorage;
   }

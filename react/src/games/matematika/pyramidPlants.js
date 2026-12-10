@@ -1,10 +1,11 @@
+import flowerCollection from './pyramid-plants/flower-collection.png';
 import photos from './pyramidPlantPhotos.json';
 
 const sprites = import.meta.glob('./pyramid-plants/*.png', { eager: true, query: '?url', import: 'default' });
 const photoUrls = import.meta.glob('./pyramid-plants/*.jpg', { eager: true, query: '?url', import: 'default' });
 
 // Keep this order stable. Saved gardens assign earned plants to these slots in order.
-export const PYRAMID_PLANTS = [
+const originalPlants = [
   {
     id: 'dandelion',
     name: 'Púpava lekárska',
@@ -73,3 +74,42 @@ export const PYRAMID_PLANTS = [
     src: photoUrls[`./pyramid-plants/${plant.id}-${index + 1}.jpg`]
   }))
 }));
+
+const illustratedPlants = [
+  ["buttercup","Iskerník","Ranunculus"],
+  ["red-clover","Ďatelina lúčna","Trifolium pratense"],
+  ["forget-me-not","Nezábudka","Myosotis"],
+  ["yarrow","Rebríček obyčajný","Achillea millefolium"],
+  ["tulip","Tulipán","Tulipa"],
+  ["iris","Kosatec","Iris"],
+  ["sunflower","Slnečnica ročná","Helianthus annuus"],
+  ["rose","Ruža","Rosa"],
+  ["white-lily","Ľalia biela","Lilium candidum"],
+  ["lavender","Levanduľa úzkolistá","Lavandula angustifolia"],
+  ["peony","Pivonka","Paeonia"],
+  ["columbine","Orlíček","Aquilegia"],
+  ["crocus","Šafran","Crocus"],
+  ["dahlia","Georgína","Dahlia"],
+  ["ladys-slipper","Črievičník papučkový","Cypripedium calceolus"],
+  ["edelweiss","Plesnivec alpínsky","Leontopodium alpinum"],
+  ["pasqueflower","Poniklec","Pulsatilla"],
+  ["gentian","Horec","Gentiana"],
+  ["turks-cap-lily","Ľalia zlatohlavá","Lilium martagon"],
+  ["crown-imperial","Korunkovka kráľovská","Fritillaria imperialis"],
+  ["lotus","Lotos indický","Nelumbo nucifera"],
+  ["himalayan-poppy","Himalájsky modrý mak","Meconopsis"],
+  ["cattleya","Orchidea katleja","Cattleya"],
+  ["passionflower","Mučenka","Passiflora"]
+].map(([id, name, scientificName], index) => ({
+  id,
+  name,
+  scientificName,
+  sprite: originalPlants[1].sprite,
+  illustration: {
+    backgroundImage: `url("${flowerCollection}")`,
+    backgroundSize: '600% 400%',
+    backgroundPosition: `${(index % 6) * 20}% ${Math.floor(index / 6) * 100 / 3}%`
+  }
+}));
+
+export const PYRAMID_PLANTS = [...originalPlants, ...illustratedPlants];

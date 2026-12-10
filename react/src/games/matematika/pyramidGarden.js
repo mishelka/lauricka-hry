@@ -3,19 +3,49 @@ import { getFactWeight, isMastered } from '../../utils/adaptiveRepetition.js';
 
 import { PYRAMID_STORAGE_KEY, writeGameStorage } from '../../utils/gameStorage.js';
 
-const ROW_SIZES = [4, 3, 2, 1];
-export const PYRAMID_MAX_TABLE = 7;
-const PRODUCT_RANGES = [[1, 8], [9, 20], [21, 40], [41, PYRAMID_MAX_TABLE * 10]];
+const LEGACY_SPECIES = 6;
+export const PYRAMID_LEVEL_COUNT = 30;
 
-const FACTS = NASOBENIE_DELENIE_FACTS.filter(fact => {
-  if (fact.op === 'divide') return fact.b <= PYRAMID_MAX_TABLE;
-  return Math.min(fact.a, fact.b) <= PYRAMID_MAX_TABLE;
-});
-const FACTS_BY_ID = new Map(FACTS.map(fact => [fact.id, fact]));
-const ROW_POOLS = PRODUCT_RANGES.map(([min, max]) => FACTS.filter(fact => {
-  const product = fact.op === 'multiply' ? fact.result : fact.a;
-  return product >= min && product <= max;
+const TIERS = [
+  { maxTable: 5, limits: [6, 12, 24, 50] },
+  { maxTable: 7, limits: [6, 12, 24, 42, 70] },
+  { maxTable: 10, limits: [6, 12, 24, 42, 63, 100] }
+].map(({ maxTable, limits }) => ({
+  maxTable,
+  pools: limits.map((limit, index) => NASOBENIE_DELENIE_FACTS.filter(fact => {
+    const product = fact.op === 'multiply' ? fact.result : fact.a;
+    const table = fact.op === 'multiply' ? Math.min(fact.a, fact.b) : fact.b;
+    return table <= maxTable && product > (limits[index - 1] ?? 0) && product <= limit;
+  }))
 }));
+
+const FACTS_BY_ID = new Map(NASOBENIE_DELENIE_FACTS.map(fact => [fact.id, fact]));
+
+export function getCompletedPyramidLevels(garden) {
+  const legacy = garden.legacyFlowers ?? garden.flowers;
+  return Math.min(PYRAMID_LEVEL_COUNT, Math.min(LEGACY_SPECIES, legacy) + garden.flowers - legacy);
+}
+
+export function getPyramidFlowerCount(garden, index) {
+  const legacy = garden.legacyFlowers ?? garden.flowers;
+  return index < Math.min(LEGACY_SPECIES, legacy)
+    ? Math.ceil((legacy - index) / LEGACY_SPECIES)
+    : 1;
+}
+
+export function getPyramidLevel(garden) {
+  if (Number.isInteger(garden.roundLevel) && garden.roundLevel >= 1 && garden.roundLevel <= PYRAMID_LEVEL_COUNT) return garden.roundLevel;
+  const complete = getPyramidRoundSize(garden) > 0 && activePyramidRow(garden) === -1;
+  return Math.max(1, Math.min(PYRAMID_LEVEL_COUNT, getCompletedPyramidLevels(garden) + Number(!complete)));
+}
+
+export function getPyramidMaxTable(level) {
+  return tierForLevel(level).maxTable;
+}
+
+function tierForLevel(level) {
+  return TIERS[Math.floor((level - 1) / 10)];
+}
 
 export function getPyramidFact(id) {
   return FACTS_BY_ID.get(id);
@@ -25,25 +55,25 @@ export function getPyramidRoundSize(garden) {
   return garden.rows.reduce((total, row) => total + row.length, 0);
 }
 
-export function hasPyramidPractice(progress) {
-  return FACTS.some(fact => !isMastered(progress[fact.id]));
-}
-
 function factFamily(fact) {
   const factor = fact.op === 'multiply' ? fact.a : fact.result;
   return [Math.min(factor, fact.b), Math.max(factor, fact.b)].join(':');
 }
 
 export function plantPyramid(garden, practiceProgress) {
+  const level = Math.min(PYRAMID_LEVEL_COUNT, getCompletedPyramidLevels(garden) + 1);
+  const { pools } = tierForLevel(level);
   const previous = new Set(garden.rows?.flat());
   const previousTop = getPyramidFact(garden.rows?.flat().at(-1));
   const appearances = { ...garden.appearances };
 
-  const rows = ROW_POOLS.map((pool, level) => {
-    const isTop = level === ROW_SIZES.length - 1;
+  const rows = pools.map((pool, index) => {
+    const rowSize = pools.length - index;
+    const isTop = rowSize === 1;
     const selected = new Set();
     const families = new Set();
-    const candidates = pool.filter(fact => !isMastered(practiceProgress[fact.id])).map(fact => ({
+    const candidates = pool.map(fact => ({
+      mastered: Number(isMastered(practiceProgress[fact.id])),
       fact,
       family: factFamily(fact),
       repeated: Number(previous.has(fact.id)),
@@ -54,8 +84,10 @@ export function plantPyramid(garden, practiceProgress) {
 
     function pick(operation) {
       const remaining = candidates.filter(({ fact }) => !selected.has(fact.id));
-      const eligible = remaining.filter(({ fact }) => !operation || fact.op === operation);
-      const ranked = (eligible.length ? eligible : remaining).sort((a, b) => (
+      const unmastered = remaining.filter(candidate => !candidate.mastered);
+      const pool = unmastered.length ? unmastered : remaining;
+      const eligible = pool.filter(({ fact }) => !operation || fact.op === operation);
+      const ranked = (eligible.length ? eligible : pool).sort((a, b) => (
         a.repeated - b.repeated
         || a.appearances - b.appearances
         || Number(families.has(a.family)) - Number(families.has(b.family))
@@ -71,7 +103,7 @@ export function plantPyramid(garden, practiceProgress) {
       if (candidates.length) pick(previousTop?.op === 'multiply' ? 'divide' : previousTop ? 'multiply' : undefined);
     } else {
       const first = Math.random() < 0.5 ? 'multiply' : 'divide';
-      const size = Math.min(ROW_SIZES[level], candidates.length);
+      const size = Math.min(rowSize, candidates.length);
       if (size >= 1) pick(first);
       if (size >= 2) pick(first === 'multiply' ? 'divide' : 'multiply');
       while (selected.size < size) pick();
@@ -79,7 +111,7 @@ export function plantPyramid(garden, practiceProgress) {
     return [...selected];
   });
 
-  return { ...garden, appearances, rows, solved: [], missed: [] };
+  return { ...garden, legacyFlowers: garden.legacyFlowers ?? garden.flowers, roundLevel: level, appearances, rows, solved: [], missed: [] };
 }
 
 export function activePyramidRow(garden) {
@@ -106,12 +138,14 @@ export function loadGarden(practiceProgress) {
   try {
     const garden = JSON.parse(localStorage.getItem(PYRAMID_STORAGE_KEY));
     if (garden && Number.isSafeInteger(garden.flowers) && garden.flowers >= 0
-      && Array.isArray(garden.rows) && garden.rows.length === ROW_SIZES.length
-      && garden.rows.every((row, i) => Array.isArray(row) && row.length <= ROW_SIZES[i]
+      && Array.isArray(garden.rows) && [4, 5, 6].includes(garden.rows.length)
+      && garden.rows.every((row, i) => Array.isArray(row) && row.length <= garden.rows.length - i
         && row.every(id => FACTS_BY_ID.has(id)))
       && [garden.solved, garden.missed].every(list => Array.isArray(list)
         && list.every(id => garden.rows.some(row => row.includes(id))))) {
-      if (getPyramidRoundSize(garden) > 0) return garden;
+      if (getPyramidRoundSize(garden) > 0) {
+        return { ...garden, legacyFlowers: garden.legacyFlowers ?? garden.flowers, roundLevel: getPyramidLevel(garden) };
+      }
       return plantPyramid(garden, practiceProgress);
     }
   } catch {

@@ -4,8 +4,8 @@ import { NASOBILKA_PROGRESS_ID } from '../../utils/adaptiveRepetition';
 import { getAdaptiveProgress, recordNasobilkaAnswer } from '../../utils/player';
 import { PYRAMID_PLANTS } from './pyramidPlants';
 import {
-  activePyramidRow, getPyramidFact, getPyramidRoundSize, hasPyramidPractice, loadGarden, plantPyramid, saveGarden, waterPlant,
-  PYRAMID_MAX_TABLE
+  activePyramidRow, getCompletedPyramidLevels, getPyramidFact, getPyramidFlowerCount, getPyramidLevel,
+  getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid, PYRAMID_LEVEL_COUNT, saveGarden, waterPlant
 } from './pyramidGarden';
 import styles from './PyramidGardenGame.module.scss';
 
@@ -35,12 +35,12 @@ function Plant({ flower, stage, solved, watering, justGrew }) {
   const position = [null, '0 0', '100% 0', '0 100%', '100% 100%'][stage];
   return (
     <div className={styles.plant} aria-hidden="true" data-stage={stage}
-         style={{ '--growth': `${85 + solved * 1.5}%` }}>
+         style={{ '--growth': `${Math.min(100, 85 + solved * 1.5)}%` }}>
       {stage === 4 && <span className={styles.bloomAura} />}
       <span className={styles.soil} />
       {stage === 0 ? <span className={styles.seed} /> : (
         <span className={styles.sprout}
-              style={{ backgroundImage: `url("${flower.sprite}")`, backgroundPosition: position }} />
+              style={stage === 4 && flower.illustration ? flower.illustration : { backgroundImage: `url("${flower.sprite}")`, backgroundPosition: position }} />
       )}
       {stage === 4 && (
         <span className={styles.bloomStars}>
@@ -73,14 +73,14 @@ function PlantDetails({ plant, onClose }) {
         </div>
         <button className={styles.primary} type="button" onClick={() => dialog.current.close()}>Zavrieť</button>
       </header>
-      <div className={styles.detailNotes}>
+      {plant.facts && <div className={styles.detailNotes}>
         <h3>Zaujímavosti</h3>
         <ul className={styles.facts}>
           {plant.facts.map(fact => <li key={fact}>{fact}</li>)}
         </ul>
         <a href={plant.source} target="_blank" rel="noreferrer">Viac v atlase rastlín</a>
-      </div>
-      <div className={styles.photoGallery}>
+      </div>}
+      {plant.photos && <div className={styles.photoGallery}>
         {plant.photos.map((photo, index) => (
           <figure key={photo.src}>
             <a href={photo.source} target="_blank" rel="noreferrer">
@@ -93,7 +93,9 @@ function PlantDetails({ plant, onClose }) {
             </figcaption>
           </figure>
         ))}
-      </div>
+      </div>}
+
+        {plant.illustration && <div className={styles.detailIllustration} style={plant.illustration} role="img" aria-label={`Ilustrácia – ${plant.name}`} />}
     </dialog>
   );
 }
@@ -124,13 +126,14 @@ export default function PyramidGardenGame() {
   const row = activePyramidRow(garden);
   const roundSize = getPyramidRoundSize(garden);
   const complete = roundSize > 0 && row === -1;
-  const canPlant = complete && hasPyramidPractice(practiceProgress());
+  const level = getPyramidLevel(garden);
+  const collectionCount = getCompletedPyramidLevels(garden);
+  const canPlant = complete && collectionCount < PYRAMID_LEVEL_COUNT;
   const id = selected ?? garden.rows[row]?.find(factId => !garden.solved.includes(factId));
   const current = getPyramidFact(id);
   const solved = garden.solved.length;
-  const flower = PYRAMID_PLANTS[(garden.flowers - Number(complete)) % PYRAMID_PLANTS.length];
+  const flower = PYRAMID_PLANTS[level - 1];
   const stage = getStage(plantGrowth.solved, roundSize);
-  const collectionCount = Math.min(garden.flowers, PYRAMID_PLANTS.length);
 
   function chooseFact(factId) {
     setSelected(factId);
@@ -195,9 +198,9 @@ export default function PyramidGardenGame() {
     <div className={styles.garden}>
       <div className={styles.playArea}>
         <section className={styles.board} aria-labelledby="pyramid-heading">
-          <h2 id="pyramid-heading">Násobenie a delenie do {PYRAMID_MAX_TABLE}</h2>
-          {roundSize > 0 && <p>Začni naspodku a vyrieš príklady až po vrchol.</p>}
-          <div className={styles.pyramid}>
+          <h2 id="pyramid-heading">Násobenie a delenie do {getPyramidMaxTable(level)}</h2>
+          <p>Úroveň {level} z {PYRAMID_LEVEL_COUNT}</p>
+          <div className={styles.pyramid} style={{ '--floors': garden.rows.length }}>
             {garden.rows.map((ids, index) => ids.length > 0 && (
               <div className={styles.row} style={{ '--tiles': ids.length }} role="group"
                    aria-label={`${index + 1}. poschodie`} key={index}>
@@ -219,7 +222,7 @@ export default function PyramidGardenGame() {
             <form className={styles.answerForm} onSubmit={submitAnswer}>
               <label htmlFor="pyramid-answer">{current.text} =</label>
               <input id="pyramid-answer" ref={answerField} type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off"
-                     maxLength={2} value={answer} aria-label={`Výsledok príkladu ${current.text}`}
+                     maxLength={3} value={answer} aria-label={`Výsledok príkladu ${current.text}`}
                      onChange={event => setAnswer(event.target.value.replace(/\D/g, ''))} />
               <button className={styles.primary} type="submit" disabled={answer === ''}>Poliať</button>
             </form>
@@ -227,7 +230,7 @@ export default function PyramidGardenGame() {
             <button type="button" className={styles.primary} ref={nextSeed} onClick={plantNextSeed}>
               Zasadiť ďalšie semiačko
             </button>
-          ) : <p>Všetky príklady v Kvietkovej pyramíde vieš perfektne!</p>}
+          ) : <p>Získala si všetkých 30 kvietkov!</p>}
           <p className={styles.feedback} role="status" data-wrong={Boolean(feedback?.wrong)}>{feedback?.text}</p>
         </section>
 
@@ -255,12 +258,14 @@ export default function PyramidGardenGame() {
               <li key={item.id}>
                 <button className={styles.plantCard} type="button" aria-haspopup="dialog"
                         onClick={() => setPlantDetails(item)}>
-                  <img className={styles.cardPhoto} src={item.photos[0].src} alt="" loading="lazy" />
+                  {item.illustration
+                    ? <span className={styles.cardIllustration} style={item.illustration} aria-hidden="true" />
+                    : <img className={styles.cardPhoto} src={item.photos[0].src} alt="" loading="lazy" />}
                   <span className={styles.cardName}>
                     <strong>{item.name}</strong>
                     <i lang="la">{item.scientificName}</i>
                   </span>
-                  <span className={styles.flowerCount}>×{Math.ceil((garden.flowers - index) / PYRAMID_PLANTS.length)}</span>
+                  <span className={styles.flowerCount}>×{getPyramidFlowerCount(garden, index)}</span>
                 </button>
               </li>
             ))}
