@@ -18,3 +18,6 @@
 .cloud-account .cloud-account-secondary { margin-top: 12px; color: #245c40; background: #e8f3eb; }
 .cloud-account [role='alert'] { color: #9c2929; }
 .cloud-account-link { display: inline-block; padding: 12px; color: #245c40; font-weight: 700; }
+
+/* Mask digits without triggering the browser’s password suggestion prompt. */
+.cloud-pin-input { -webkit-text-security: disc; }

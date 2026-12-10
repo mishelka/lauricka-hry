@@ -150,7 +150,6 @@ const authErrors = {
 function CredentialsForm() {
   const [register, setRegister] = useState(false);
   const [linkDevice, setLinkDevice] = useState(false);
-  const [legacyLogin, setLegacyLogin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { signIn } = useSignInWithUsernamePassword(authApi);
@@ -166,9 +165,7 @@ function CredentialsForm() {
     setError('');
     setSubmitting(true);
     try {
-      const credentials = legacyLogin
-        ? { password: form.get('legacyPassword') }
-        : await getPinCredentials(username, pin, { register, linkCode });
+      const credentials = await getPinCredentials(username, pin, { register, linkCode });
       if (!credentials) {
         setError(linkDevice ? 'Skontroluj kód na pridanie zariadenia.'
           : 'Na novom zariadení použi kód z prehliadača, kde si už prihlásená.');
@@ -177,11 +174,10 @@ function CredentialsForm() {
 
       const result = await (register ? signUp : signIn)({ username, password: credentials.password });
       if (result.status === 'complete') {
-        if (!legacyLogin) rememberPinDevice(result.tokens.userId, username, credentials.code);
+        rememberPinDevice(result.tokens.userId, username, credentials.code);
         return;
       }
       setError(register ? authErrors[result.userError?.error] ?? 'Účet sa nepodarilo vytvoriť.'
-        : legacyLogin ? 'Skontroluj používateľské meno a heslo.'
         : 'Skontroluj používateľské meno, PIN a prípadný kód zariadenia.');
     } catch {
       setError('Pripojenie k účtu sa nepodarilo. Skús to znova.');
@@ -192,13 +188,12 @@ function CredentialsForm() {
 
   return <>
     <h2>{register ? 'Vytvoriť účet' : 'Prihlásiť sa'}</h2>
-    <form className="cloud-account-form" key={legacyLogin ? 'legacy' : register ? 'register' : 'pin'} onSubmit={submit}>
-      <label>Používateľské meno<input name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></label>
-      {legacyLogin ? <label>Heslo<input name="legacyPassword" type="password" autoComplete="current-password" required /></label>
-        : <label>Štvormiestny PIN
-        <input name="pin" type="password" inputMode="numeric" autoComplete="off"
+    <form className="cloud-account-form" key={register} autoComplete="off" onSubmit={submit}>
+      <label>Používateľské meno<input name="username" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></label>
+      <label>Štvormiestny PIN
+        <input className="cloud-pin-input" name="pin" type="text" inputMode="numeric" autoComplete="off" spellCheck={false} autoCorrect="off"
                pattern={PIN_PATTERN} minLength={PIN_LENGTH} maxLength={PIN_LENGTH} required />
-      </label>}
+      </label>
       {linkDevice && <label>Kód z prihláseného zariadenia
         <input name="linkCode" autoComplete="off" autoCapitalize="none" spellCheck={false} required />
       </label>}
@@ -208,23 +203,15 @@ function CredentialsForm() {
     <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
       setError('');
       setLinkDevice(false);
-      setLegacyLogin(false);
       setRegister(!register);
     }}>
       {register ? 'Už mám účet' : 'Chcem vytvoriť účet'}
     </button>
-    {!register && !legacyLogin && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
+    {!register && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
       setError('');
       setLinkDevice(!linkDevice);
     }}>
       {linkDevice ? 'Skryť pole pre kód' : 'Pridávam nové zariadenie'}
-    </button>}
-    {!register && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
-      setError('');
-      setLinkDevice(false);
-      setLegacyLogin(!legacyLogin);
-    }}>
-      {legacyLogin ? 'Prihlásiť sa PIN-om' : 'Mám pôvodný účet s heslom'}
     </button>}
   </>;
 }
