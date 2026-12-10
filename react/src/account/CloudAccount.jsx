@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react';
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from '@convex-dev/auth/methods/username-password/react';
 import { ConvexReactClient, useConvexAuth, useMutation, useQuery } from 'convex/react';
@@ -33,6 +33,7 @@ function CloudBackup({ children }) {
   const save = useMutation(api.gameBackups.save);
   const [owner, setOwner] = useState(readOwner);
   const [status, setStatus] = useState('');
+  const requestBackup = useRef(null);
 
   async function enableBackup() {
     if (!accountId) return;
@@ -92,11 +93,16 @@ function CloudBackup({ children }) {
           if (!active || readOwner()?.browserId !== owner.browserId) return;
           const snapshot = readGameSnapshot();
           const serialized = JSON.stringify(snapshot);
-          if (lastSaved === serialized) return;
+          if (lastSaved === serialized) {
+            setStatus('Pokrok z tohto prehliadača je uložený.');
+            return;
+          }
           setStatus('Ukladám zálohu…');
-          await save({ accountId, browserId: owner.browserId, snapshot });
+          const updatedAt = await save({ accountId, browserId: owner.browserId, snapshot });
           lastSaved = serialized;
-          if (active) setStatus('Pokrok z tohto prehliadača je uložený.');
+          if (active) setStatus('Pokrok bol zálohovaný ' + new Intl.DateTimeFormat('sk-SK', {
+            dateStyle: 'medium', timeStyle: 'short'
+          }).format(updatedAt) + '.');
         });
       } catch {
         failed = true;
@@ -116,9 +122,11 @@ function CloudBackup({ children }) {
     window.addEventListener('online', onOpen);
     window.addEventListener('pageshow', onOpen);
     document.addEventListener('visibilitychange', onVisibility);
+    requestBackup.current = onOpen;
     onOpen();
 
     return () => {
+      requestBackup.current = null;
       active = false;
       clearTimeout(timer);
       window.removeEventListener(GAME_STORAGE_EVENT, onWrite);
@@ -129,7 +137,7 @@ function CloudBackup({ children }) {
     };
   }, [accountId, owner, save]);
 
-  return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, status }}>
+  return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), status }}>
     {children}
   </CloudContext.Provider>;
 }
@@ -242,6 +250,9 @@ function SignedInAccount({ cloud }) {
       <button type="button" onClick={cloud.enableBackup}>Zapnúť zálohu</button>
     </>}
     {!accountMismatch && <p role="status">{cloud.status || (cloud.owner ? 'Pripravujem zálohu…' : '')}</p>}
+    {cloud.accountId && cloud.owner && !accountMismatch && (
+      <button type="button" className="cloud-account-secondary" onClick={cloud.backupNow}>Zálohovať teraz</button>
+    )}
     {error && <p role="alert">{error}</p>}
     {linkCode && <div>
       <button type="button" className="cloud-account-secondary" aria-expanded={showLinkCode} onClick={() => setShowLinkCode(!showLinkCode)}>

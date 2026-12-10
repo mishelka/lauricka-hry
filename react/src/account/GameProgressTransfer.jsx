@@ -6,11 +6,12 @@ export default function GameProgressTransfer({ accountId }) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
 
-  function downloadProgress(file = exportGameProgress(accountId), filename = 'laurickine-hry-pokrok.json') {
+  function downloadProgress(file, filename = 'laurickine-hry-pokrok.json') {
     setError('');
     try {
-      previewGameTransfer(file, accountId);
-      const url = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
+      const progress = file ?? exportGameProgress(accountId);
+      previewGameTransfer(progress, accountId);
+      const url = URL.createObjectURL(new Blob([progress], { type: 'application/json' }));
       const anchor = document.createElement('a');
       anchor.href = url;
       anchor.download = filename;

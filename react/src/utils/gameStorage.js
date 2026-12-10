@@ -100,9 +100,9 @@ export function importGameProgress(raw, accountId) {
 }
 
 export function readPreviousGameProgress(accountId) {
-  const previous = localStorage.getItem(PREVIOUS_PROGRESS_KEY);
-  if (!previous) return null;
   try {
+    const previous = localStorage.getItem(PREVIOUS_PROGRESS_KEY);
+    if (!previous) return null;
     previewGameTransfer(previous, accountId);
     return previous;
   } catch {
