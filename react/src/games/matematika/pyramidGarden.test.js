@@ -66,12 +66,13 @@ test('mastered examples never fill unavailable spaces and a short pyramid still 
   assert.equal(waterPlant(completed, id, 4).flowers, 3);
 });
 
-test('older local saves keep the active flower and can start a new round with appearance counts', () => {
+test('older local saves keep the active flower, solved answers and mistakes after progress changes', () => {
   const values = new Map();
   globalThis.localStorage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
   try {
     const { appearances, ...oldGarden } = plantPyramid({ flowers: 3, progress: {} }, {});
     oldGarden.solved = [oldGarden.rows[0][0]];
+    oldGarden.missed = [oldGarden.rows[0][1]];
     saveGarden(oldGarden);
     const loaded = loadGarden({});
     assert.deepEqual(loaded, oldGarden);
@@ -82,8 +83,11 @@ test('older local saves keep the active flower and can start a new round with ap
     assert.deepEqual(loadGarden({}), next);
     const reserved = next.rows[0][0];
     const resumed = loadGarden({ [reserved]: { streak: MASTERY_STREAK } });
-    assert.ok(!resumed.rows.flat().includes(reserved));
-    assert.equal(resumed.flowers, 3);
+    assert.deepEqual(resumed, next);
+    const savedProgress = { [oldGarden.missed[0]]: { streak: MASTERY_STREAK } };
+    saveGarden(oldGarden);
+    assert.deepEqual(loadGarden(savedProgress), oldGarden);
+    assert.ok(!plantPyramid(oldGarden, savedProgress).rows.flat().includes(oldGarden.missed[0]));
   } finally {
     delete globalThis.localStorage;
   }

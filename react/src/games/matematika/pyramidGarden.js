@@ -111,12 +111,7 @@ export function loadGarden(practiceProgress) {
         && row.every(id => FACTS_BY_ID.has(id)))
       && [garden.solved, garden.missed].every(list => Array.isArray(list)
         && list.every(id => garden.rows.some(row => row.includes(id))))) {
-      if (getPyramidRoundSize(garden) > 0) {
-        if (activePyramidRow(garden) === -1) return garden;
-        const rows = garden.rows.map(row => row.filter(id => garden.solved.includes(id) || !isMastered(practiceProgress[id])));
-        const updated = { ...garden, rows, missed: garden.missed.filter(id => rows.some(row => row.includes(id))) };
-        if (activePyramidRow(updated) !== -1) return updated;
-      }
+      if (getPyramidRoundSize(garden) > 0) return garden;
       return plantPyramid(garden, practiceProgress);
     }
   } catch {

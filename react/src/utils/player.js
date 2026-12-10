@@ -210,27 +210,32 @@ function normalizeAdaptiveProgress(progress) {
 export function initializeSharedNasobilkaProgress() {
   const migration = 'shared_nasobilka_garden_v1';
   try {
-    const state = loadState();
-    if (state.oneTimeUnlocks?.[migration]) return;
+    const storedPlayer = localStorage.getItem(STORAGE_KEY);
+    const state = storedPlayer === null ? {} : JSON.parse(storedPlayer);
+    if (!state || typeof state !== 'object' || Array.isArray(state) || state.oneTimeUnlocks?.[migration]) return;
+    if (state.games != null && (typeof state.games !== 'object' || Array.isArray(state.games))) return;
     const garden = JSON.parse(localStorage.getItem(PYRAMID_STORAGE_KEY));
     const legacy = normalizeAdaptiveProgress(garden?.progress);
     if (!legacy || !Object.keys(legacy).length) return;
 
-    const record = getRecord(state, NASOBILKA_PROGRESS_ID);
-    const progress = normalizeAdaptiveProgress(record.adaptive) || {};
-    const previous = { ...progress };
+    const record = state.games?.[NASOBILKA_PROGRESS_ID];
+    if (record != null && (typeof record !== 'object' || Array.isArray(record))) return;
+    const previous = normalizeAdaptiveProgress(record?.adaptive);
+    if (record?.adaptive != null && !previous) return;
+    const progress = { ...record?.adaptive };
     for (const { id } of NASOBENIE_DELENIE_FACTS) {
       const gardenFact = legacy[id];
       if (!gardenFact) continue;
       const shared = progress[id];
       progress[id] = {
+        ...shared,
         correct: (shared?.correct ?? 0) + gardenFact.correct,
         wrong: (shared?.wrong ?? 0) + gardenFact.wrong,
         streak: (shared?.streak ?? 0) + gardenFact.streak
       };
     }
 
-    record.adaptive = progress;
+    state.games = { ...state.games, [NASOBILKA_PROGRESS_ID]: { ...record, adaptive: progress } };
     const rewardIds = getNewNasobilkaRewards(previous, progress).map(reward => reward.id);
     if (rewardIds.length) {
       state.smileys = [...new Set([...(Array.isArray(state.smileys) ? state.smileys : []), ...rewardIds])];
