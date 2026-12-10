@@ -10,13 +10,14 @@ function firstUnfinished(stars) {
   return index < 0 ? stars.length + 1 : index + 1;
 }
 
-function LevelPicker({ label, current, count, onChange, caption, stars }) {
+function LevelPicker({ label, through, count, onChange, caption }) {
+  const prefix = caption ? `${caption}: ` : '';
   return <div className="parent-menu-field">
-    <select aria-label={`Aktuálny level: ${label}`} value={current} onChange={event => onChange(Number(event.target.value))}>
+    <select aria-label={`Zvládnuté po level: ${label}`} value={through} onChange={event => onChange(Number(event.target.value))}>
+      <option value={0}>{prefix}Zatiaľ žiadny</option>
       {Array.from({ length: count }, (_, index) => <option value={index + 1} key={index}>
-        {caption ? `${caption}: ` : ''}Level {index + 1} z {count}{stars[index] === 5 && index + 1 !== current ? ' · zvládnuté' : ''}
+        {prefix}Po level {index + 1} z {count}
       </option>)}
-      <option value={count + 1}>{caption ? `${caption}: ` : ''}Hotovo</option>
     </select>
   </div>;
 }
@@ -25,10 +26,13 @@ export function ParentLevelPicker({ label, gameId, count, caption }) {
   const { drafts, stage } = useParentMode();
   const [savedStars] = useState(() => getLevelStars(gameId, count));
   const savedLevel = firstUnfinished(savedStars);
-  const current = drafts[gameId]?.nextLevel ?? savedLevel;
-  const stars = current === savedLevel ? savedStars : previewParentCurrentLevel(savedStars, current);
-  return <LevelPicker label={label} count={count} current={current} caption={caption} stars={stars}
-    onChange={nextLevel => stage(gameId, nextLevel === savedLevel ? null : { kind: 'level', gameId, nextLevel, count })} />;
+  const next = drafts[gameId]?.nextLevel ?? savedLevel;
+  return <LevelPicker label={label} count={count} through={next - 1} caption={caption}
+    onChange={through => {
+      const nextLevel = through + 1;
+      const changed = previewParentCurrentLevel(savedStars, nextLevel).some((value, i) => value !== savedStars[i]);
+      stage(gameId, changed ? { kind: 'level', gameId, nextLevel, count } : null);
+    }} />;
 }
 
 export function ParentSingleGameToggle({ label, gameId }) {
@@ -54,48 +58,44 @@ export function ParentPyramidPicker() {
   const [garden] = useState(() => loadGarden(getAdaptiveProgress(NASOBILKA_PROGRESS_ID)));
   const dialog = useRef(null);
   const heading = useId();
-  const mastered = new Set(getMasteredPyramidLevels(garden));
-  const savedIndex = firstUnfinished(Array.from({ length: PYRAMID_LEVEL_COUNT }, (_, i) => mastered.has(i + 1) ? 5 : 0));
-  const index = drafts.pyramid?.nextLevel ?? savedIndex;
-  if (index !== savedIndex) {
-    for (let level = 1; level < index; level++) mastered.add(level);
-    mastered.delete(index);
-  }
-  const finished = index > PYRAMID_LEVEL_COUNT;
+  const savedMastered = getMasteredPyramidLevels(garden);
+  const savedSet = new Set(savedMastered);
+  const savedThrough = firstUnfinished(Array.from({ length: PYRAMID_LEVEL_COUNT }, (_, i) => savedSet.has(i + 1) ? 5 : 0)) - 1;
+  const through = drafts.pyramid ? drafts.pyramid.nextLevel - 1 : savedThrough;
+  const mastered = drafts.pyramid ? new Set(Array.from({ length: through }, (_, i) => i + 1)) : savedSet;
 
-  function choose(nextLevel) {
-    stage('pyramid', nextLevel === savedIndex ? null : { kind: 'pyramid', nextLevel });
+  function choose(level) {
+    const changed = savedMastered.length !== level || savedMastered.some((value, i) => value !== i + 1);
+    stage('pyramid', changed ? { kind: 'pyramid', nextLevel: level + 1 } : null);
     dialog.current.close();
   }
 
   return <>
-    <button className="parent-flower-open" type="button" aria-haspopup="dialog" aria-label="Aktuálny level: Kvietky"
+    <button className="parent-flower-open" type="button" aria-haspopup="dialog" aria-label="Zvládnuté po level: Kvietky"
       onClick={() => {
         dialog.current.showModal();
         dialog.current.querySelector('.parent-flower-options')?.scrollTo(0, 0);
       }}>
-      {finished ? 'Hotovo' : `Level ${index} z ${PYRAMID_LEVEL_COUNT}`} <span aria-hidden="true">⌄</span>
+      {through ? `Po level ${through} z ${PYRAMID_LEVEL_COUNT}` : 'Zatiaľ žiadny'} <span aria-hidden="true">⌄</span>
     </button>
     <dialog ref={dialog} className="parent-flower-drawer" aria-labelledby={heading}>
       <div className="parent-flower-header">
-        <h2 id={heading}>Kvietky: vyber aktuálny level</h2>
+        <h2 id={heading}>Kvietky: zvládnuté po level</h2>
         <button type="button" onClick={() => dialog.current.close()} autoFocus>Zavrieť</button>
       </div>
       <div className="parent-flower-options">
+        <button type="button" className="parent-flower-option parent-flower-all"
+          aria-current={through === 0 ? 'true' : undefined} onClick={() => choose(0)}>Zatiaľ žiadny zvládnutý level</button>
         {PYRAMID_PLANTS.map((plant, i) => {
           const level = i + 1;
-          const current = index === level;
+          const current = through === level;
           return <button key={plant.id} type="button" className="parent-flower-option"
             aria-current={current ? 'true' : undefined} onClick={() => choose(level)}>
             <FlowerPicture plant={plant} />
             <strong>Level {level} · {plant.name}</strong>
-            <small>{current ? 'Aktuálny' : mastered.has(level) ? 'Zvládnutý' : 'Nezvládnutý'}</small>
+            <small>{mastered.has(level) ? 'Zvládnutý' : 'Nezvládnutý'}</small>
           </button>;
         })}
-        <button type="button" className="parent-flower-option parent-flower-all"
-          aria-current={finished ? 'true' : undefined} onClick={() => choose(PYRAMID_LEVEL_COUNT + 1)}>
-          {finished ? 'Hotovo · všetky levely zvládnuté' : 'Označiť všetky levely ako zvládnuté'}
-        </button>
       </div>
     </dialog>
   </>;

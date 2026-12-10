@@ -36,13 +36,14 @@ test('level decisions survive rereads and old saves do not undo a parent reset',
   assert.throws(() => setParentLevelMastered('slovaYi', 8, 8, true), /Neplatný/);
 });
 
-test('selecting a current level completes preceding levels once and preserves later progress', () => {
+test('selecting a boundary clears later mastery while keeping partial stars', () => {
   setupStorage([['slovaYiLevelStarsV1', '[5,3,5,0,4,0,0,0]']]);
   assert.deepEqual(setParentCurrentLevel('slovaYi', 3, 8), [5,5,0,0,4,0,0,0]);
   assert.deepEqual(getLevelStars('slovaYi', 8), [5,5,0,0,4,0,0,0]);
   assert.deepEqual(setParentCurrentLevel('slovaYi', 5, 8), [5,5,5,5,4,0,0,0]);
   assert.deepEqual(setParentCurrentLevel('slovaYi', 9, 8), Array(8).fill(5));
-  assert.deepEqual(setParentCurrentLevel('slovaYi', 2, 8), [5,0,5,5,5,5,5,5]);
+  assert.deepEqual(setParentCurrentLevel('slovaYi', 2, 8), [5,0,0,0,0,0,0,0]);
+  assert.deepEqual(getLevelStars('slovaYi', 8), [5,0,0,0,0,0,0,0]);
   assert.throws(() => setParentCurrentLevel('slovaYi', 10, 8), /Neplatný/);
 });
 

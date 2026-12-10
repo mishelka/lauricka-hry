@@ -339,8 +339,7 @@ export function setParentLevelMastered(gameId, levelIndex, levelCount, mastered)
 export function previewParentCurrentLevel(stars, nextLevel) {
   return stars.map((value, index) => {
     if (index + 1 < nextLevel) return MAX_STARS;
-    if (index + 1 === nextLevel && value === MAX_STARS) return 0;
-    return value;
+    return value === MAX_STARS ? 0 : value;
   });
 }
 
@@ -350,7 +349,7 @@ function updateParentCurrentLevel(state, gameId, nextLevel, levelCount) {
   const rec = getRecord(state, gameId);
   const prior = Array.from({ length: levelCount }, (_, index) => clampStars(rec.levelStars[index]));
   const edited = { ...rec.parentEditedLevels };
-  for (let index = 0; index < Math.min(nextLevel, levelCount); index++) edited[index] = true;
+  for (let index = 0; index < levelCount; index++) edited[index] = true;
   rec.levelStars = previewParentCurrentLevel(prior, nextLevel);
   rec.parentEditedLevels = edited;
   rec.bestStars = rec.levelStars.reduce((best, stars) => Math.max(best, stars), 0);
