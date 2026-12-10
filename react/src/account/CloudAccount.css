@@ -21,3 +21,8 @@
 
 /* Mask digits without triggering the browser’s password suggestion prompt. */
 .cloud-pin-input { -webkit-text-security: disc; }
+
+.game-progress-transfer { margin-top: 20px; border-top: 1px solid #cfe0d3; padding-top: 14px; }
+.game-progress-transfer h3 { margin: 0; }
+.game-progress-file { display: grid; gap: 6px; margin: 12px 0; font-weight: 650; }
+.game-progress-file input { max-width: 100%; font-size: 15px; }
