@@ -1,3 +1,5 @@
+import { mergeProgressField } from './gameProgressMerge.js';
+
 export const GAME_STORAGE_EVENT = 'lauricka-game-storage';
 export const PYRAMID_STORAGE_KEY = 'laurickaPyramidGarden:v1';
 const BACKUP_FIELDS = {
@@ -68,20 +70,42 @@ export function previewGameTransfer(raw, accountId) {
 
 export function importGameProgress(raw, accountId) {
   const progress = previewGameTransfer(raw, accountId);
-  const original = PROGRESS_FIELDS.map(([, key]) => [key, localStorage.getItem(key)]);
-  // Keep the old copy before changing any progress. Never read or write auth data here.
+  const changes = PROGRESS_FIELDS.flatMap(([field, key]) => {
+    if (!Object.hasOwn(progress, field)) return [];
+    const current = localStorage.getItem(key);
+    const merged = mergeProgressField(field, current, progress[field]);
+    return current === merged ? [] : [{ key, current, merged }];
+  });
+  if (!changes.length) return false;
+
+  // Persist the original as a separate recovery copy before touching active saves.
   const previous = exportGameProgress(accountId);
+  localStorage.setItem(PREVIOUS_PROGRESS_KEY + ':' + crypto.randomUUID(), previous);
   localStorage.setItem(PREVIOUS_PROGRESS_KEY, previous);
+  const written = [];
   try {
-    for (const [field, key] of PROGRESS_FIELDS) {
-      if (Object.hasOwn(progress, field)) localStorage.setItem(key, progress[field]);
-      else localStorage.removeItem(key);
+    for (const change of changes) {
+      localStorage.setItem(change.key, change.merged);
+      written.push(change);
     }
   } catch (error) {
-    for (const [key, value] of original) {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
+    for (const { key, current } of written.reverse()) {
+      if (current === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, current);
     }
     throw error;
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(GAME_STORAGE_EVENT));
+  return true;
+}
+
+export function readPreviousGameProgress(accountId) {
+  const previous = localStorage.getItem(PREVIOUS_PROGRESS_KEY);
+  if (!previous) return null;
+  try {
+    previewGameTransfer(previous, accountId);
+    return previous;
+  } catch {
+    return null;
   }
 }

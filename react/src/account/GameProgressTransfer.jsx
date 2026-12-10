@@ -1,20 +1,19 @@
 import { useState } from 'react';
-import { exportGameProgress, GAME_TRANSFER_LIMIT, importGameProgress, previewGameTransfer } from '../utils/gameStorage';
+import { exportGameProgress, GAME_TRANSFER_LIMIT, importGameProgress, previewGameTransfer, readPreviousGameProgress } from '../utils/gameStorage';
 
 export default function GameProgressTransfer({ accountId }) {
   const [pendingFile, setPendingFile] = useState(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
 
-  function downloadProgress() {
+  function downloadProgress(file = exportGameProgress(accountId), filename = 'laurickine-hry-pokrok.json') {
     setError('');
     try {
-      const file = exportGameProgress(accountId);
       previewGameTransfer(file, accountId);
       const url = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = 'laurickine-hry-pokrok.json';
+      anchor.download = filename;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -25,10 +24,14 @@ export default function GameProgressTransfer({ accountId }) {
     }
   }
 
+  const recovery = readPreviousGameProgress(accountId);
+
   return <section className="game-progress-transfer">
     <h3>Prenos pokroku</h3>
     <p>Na tablete stiahni pokrok. Na telefóne sa prihlás do toho istého účtu a otvor stiahnutý súbor.</p>
-    <button className="cloud-account-secondary" type="button" onClick={downloadProgress}>Stiahnuť pokrok</button>
+    <button className="cloud-account-secondary" type="button" onClick={() => downloadProgress()}>Stiahnuť pokrok</button>
+    {recovery && <button className="cloud-account-secondary" type="button"
+      onClick={() => downloadProgress(recovery, 'laurickine-hry-pred-prenosom.json')}>Stiahnuť pokrok spred prenosu</button>}
     <label className="game-progress-file">Načítať pokrok zo súboru
       <input type="file" accept=".json,application/json" onChange={async event => {
         const input = event.currentTarget;
@@ -49,15 +52,18 @@ export default function GameProgressTransfer({ accountId }) {
       }} />
     </label>
     {pendingFile && <>
-      <p>Týmto nahradíš pokrok iba v tomto prehliadači. Pokrok na tablete sa nezmení. Ak si už na tomto zariadení hrala, najprv si odlož jeho pokrok tlačidlom vyššie.</p>
+      <p>Spojíme získané hviezdičky, smajlíky a pokrok v násobilke. Pri Kvietkoch vyberieme ďalej rozohratú zbierku. Pred zmenou uložíme kópiu tvojich súčasných údajov.</p>
       <button type="button" onClick={() => {
         try {
-          importGameProgress(pendingFile, accountId);
-          window.location.reload();
+          if (importGameProgress(pendingFile, accountId)) window.location.reload();
+          else {
+            setPendingFile(null);
+            setStatus('V zálohe nie je ďalší pokrok na pridanie.');
+          }
         } catch {
           setError('Pokrok sa nepodarilo uložiť. Pôvodný súbor si ponechaj a skús to znova.');
         }
-      }}>Použiť pokrok zo súboru</button>
+      }}>Zlúčiť pokrok zo súboru</button>
       <button className="cloud-account-secondary" type="button" onClick={() => setPendingFile(null)}>Zrušiť</button>
     </>}
     {status && <p role="status">{status}</p>}

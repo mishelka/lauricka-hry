@@ -26,3 +26,25 @@
 .game-progress-transfer h3 { margin: 0; }
 .game-progress-file { display: grid; gap: 6px; margin: 12px 0; font-weight: 650; }
 .game-progress-file input { max-width: 100%; font-size: 15px; }
+
+.cloud-account-form label,
+.game-progress-file {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cloud-account input,
+.game-progress-file input { min-width: 0; max-width: 100%; }
+
+.cloud-account button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+
+.cloud-account-form button:focus-visible,
+.cloud-account button:focus-visible,
+.cloud-account input:focus-visible {
+  outline: 2px solid #245c40;
+  outline-offset: 3px;
+}

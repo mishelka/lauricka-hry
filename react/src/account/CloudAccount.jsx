@@ -151,6 +151,7 @@ const authErrors = {
 function CredentialsForm({ initialRegister, showModeSwitch }) {
   const [register, setRegister] = useState(initialRegister);
   const [linkDevice, setLinkDevice] = useState(false);
+  const [usePassword, setUsePassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { signIn } = useSignInWithUsernamePassword(authApi);
@@ -166,7 +167,7 @@ function CredentialsForm({ initialRegister, showModeSwitch }) {
     setError('');
     setSubmitting(true);
     try {
-      const credentials = await getPinCredentials(username, pin, { register, linkCode });
+      const credentials = usePassword ? { password: pin } : await getPinCredentials(username, pin, { register, linkCode });
       if (!credentials) {
         setError(linkDevice ? 'Skontroluj kód na pridanie zariadenia.'
           : 'Na novom zariadení použi kód z prehliadača, kde si už prihlásená.');
@@ -175,11 +176,11 @@ function CredentialsForm({ initialRegister, showModeSwitch }) {
 
       const result = await (register ? signUp : signIn)({ username, password: credentials.password });
       if (result.status === 'complete') {
-        rememberPinDevice(result.tokens.userId, username, credentials.code);
+        if (!usePassword) rememberPinDevice(result.tokens.userId, username, credentials.code);
         return;
       }
       setError(register ? authErrors[result.userError?.error] ?? 'Účet sa nepodarilo vytvoriť.'
-        : 'Skontroluj používateľské meno, PIN a prípadný kód zariadenia.');
+        : usePassword ? 'Skontroluj používateľské meno a heslo.' : 'Skontroluj používateľské meno, PIN a prípadný kód zariadenia.');
     } catch {
       setError('Pripojenie k účtu sa nepodarilo. Skús to znova.');
     } finally {
@@ -191,10 +192,10 @@ function CredentialsForm({ initialRegister, showModeSwitch }) {
     <h2>{register ? 'Vytvoriť účet' : 'Prihlásiť sa'}</h2>
     <form className="cloud-account-form" key={register} autoComplete="off" onSubmit={submit}>
       <label>Používateľské meno<input name="username" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></label>
-      <label>Štvormiestny PIN
+      {usePassword ? <label>Heslo<input name="pin" type="password" autoComplete="current-password" required /></label> : <label>Štvormiestny PIN
         <input className="cloud-pin-input" name="pin" type="text" inputMode="numeric" autoComplete="off" spellCheck={false} autoCorrect="off"
                pattern={PIN_PATTERN} minLength={PIN_LENGTH} maxLength={PIN_LENGTH} required />
-      </label>
+      </label>}
       {linkDevice && <label>Kód z prihláseného zariadenia
         <input name="linkCode" autoComplete="off" autoCapitalize="none" spellCheck={false} required />
       </label>}
@@ -204,15 +205,23 @@ function CredentialsForm({ initialRegister, showModeSwitch }) {
     {showModeSwitch && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
       setError('');
       setLinkDevice(false);
+      setUsePassword(false);
       setRegister(!register);
     }}>
       {register ? 'Už mám účet' : 'Chcem vytvoriť účet'}
     </button>}
-    {!register && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
+    {!register && !usePassword && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
       setError('');
       setLinkDevice(!linkDevice);
     }}>
       {linkDevice ? 'Skryť pole pre kód' : 'Pridávam nové zariadenie'}
+    </button>}
+    {!register && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
+      setError('');
+      setLinkDevice(false);
+      setUsePassword(!usePassword);
+    }}>
+      {usePassword ? 'Prihlásiť sa PIN-om' : 'Mám starší účet s heslom'}
     </button>}
   </>;
 }
