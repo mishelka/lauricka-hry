@@ -1,4 +1,11 @@
 import { ALL_SMILEYS, SMILEYS_CATALOG, SMILEYS_MAP } from '../data/smileysData';
+import { VYBRANE_B_GROUPS } from '../data/vybraneBSlova';
+import { VYBRANE_M_GROUPS } from '../data/vybraneMSlova';
+import { VYBRANE_P_GROUPS } from '../data/vybranePSlova';
+import { VYBRANE_R_GROUPS } from '../data/vybraneRSlova';
+import { VYBRANE_S_GROUPS } from '../data/vybraneSSlova';
+import { VYBRANE_V_GROUPS } from '../data/vybraneVSlova';
+import { VYBRANE_Z_GROUPS } from '../data/vybraneZSlova';
 import { initializeLauraMathProgress, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
 import { restoreLauraVybraneProgressOnce } from './lauraVybraneProgress.js';
 
@@ -465,6 +472,20 @@ export function getPlayerStats() {
   const opakovaniePlays = opakovanieRec && Array.isArray(opakovanieRec.levelPlays) ? (opakovanieRec.levelPlays[0] || 0) : 0;
 
   const collectedSmileys = getCollectedSmileyIds();
+  const vybraneGroups = [
+    { letter: 'B', count: VYBRANE_B_GROUPS.length },
+    { letter: 'M', count: VYBRANE_M_GROUPS.length },
+    { letter: 'P', count: VYBRANE_P_GROUPS.length },
+    { letter: 'R', count: VYBRANE_R_GROUPS.length },
+    { letter: 'S', count: VYBRANE_S_GROUPS.length },
+    { letter: 'V', count: VYBRANE_V_GROUPS.length },
+    { letter: 'Z', count: VYBRANE_Z_GROUPS.length }
+  ].map(({ letter, count }) => {
+    const savedStars = gameRecords[`vybrane${letter}`]?.levelStars;
+    const stars = Array.from({ length: count }, (_, index) => clampStars(savedStars?.[index]));
+    const completed = stars.filter(value => value === MAX_STARS).length;
+    return { letter, count, completed, nextLevel: stars.findIndex(value => value < MAX_STARS) + 1 };
+  });
 
   return {
     totalStars,
@@ -472,6 +493,7 @@ export function getPlayerStats() {
     completed5StarLevels,
     opakovanieStars,
     opakovaniePlays,
+    vybraneGroups,
     collectedSmileysCount: collectedSmileys.length,
     totalSmileysCount: ALL_SMILEYS.length
   };

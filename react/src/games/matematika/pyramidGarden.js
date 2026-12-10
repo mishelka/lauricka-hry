@@ -8,9 +8,10 @@ const ROW_SIZES = [4, 3, 2, 1];
 const PRODUCT_RANGES = [[1, 8], [9, 12], [15, 16], [20, 25]];
 export const ROUND_SIZE = ROW_SIZES.reduce((sum, size) => sum + size, 0);
 
-const FACTS = NASOBENIE_DELENIE_FACTS.filter(fact => (
-  fact.b <= 5 && (fact.op === 'multiply' ? fact.a : fact.result) <= 5
-));
+const FACTS = NASOBENIE_DELENIE_FACTS.filter(fact => {
+  if (fact.op === 'divide') return fact.b >= 2 && fact.b <= 5 && fact.result <= 5;
+  return fact.a <= 5 && fact.b <= 5 && (fact.a >= 2 || fact.b >= 2);
+});
 const FACTS_BY_ID = new Map(FACTS.map(fact => [fact.id, fact]));
 const ROW_POOLS = PRODUCT_RANGES.map(([min, max]) => FACTS.filter(fact => {
   const product = fact.op === 'multiply' ? fact.result : fact.a;

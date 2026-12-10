@@ -1,12 +1,12 @@
 export const ADAPTIVNE_OPAKOVANIE_RULES = [
-  'V hre sa striedajú príklady na násobenie a delenie z násobilky 2 až 5.',
+  'V hre sa striedajú príklady na násobenie a delenie z násobilky 1 až 10.',
   'Príklady, ktoré vyriešiš správne na prvý pokus, sa budú objavovať menej často.',
   'Keď vyriešiš rovnaký príklad dvakrát správne na prvý pokus, zvládneš ho a hra ti ho už nezadá.',
   'Ak sa pomýliš, dosiahnutá úroveň poznania daného príkladu zostáva zachovaná.',
   'Keď zvládneš všetky príklady jednej násobilky (napr. celé násobenie trojkou), získaš smajlíka do zbierky.'
 ];
 
-export const NASOBILKA_TABLES = [2, 3, 4, 5];
+export const NASOBILKA_TABLES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export const NASOBILKA_OPS = [
   { op: 'multiply', label: 'Násobenie' },

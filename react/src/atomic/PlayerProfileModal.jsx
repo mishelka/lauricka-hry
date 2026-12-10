@@ -1,14 +1,42 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { getAdaptiveProgress, getCollectedSmileyIds, getPlayerName, getPlayerStats, getSmileyCollection, setPlayerName } from '../utils/player';
-import { getNasobilkaOverview } from '../utils/nasobilkaRewards';
+import { getFactState, getNasobilkaOverview } from '../utils/nasobilkaRewards';
+import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData';
 import { MASTERY_STREAK } from '../utils/adaptiveRepetition';
 import { SmileyIcon, ChartIcon, CalculatorIcon } from './Icons';
 
 const ADAPTIVE_GAME_ID = 'adaptivneOpakovanie';
+const VYBRANE_ILLUSTRATED_WORDS = {
+  B: 'býk',
+  M: 'myš',
+  P: 'pysk',
+  R: 'ryba',
+  S: 'syr',
+  V: 'vydra',
+  Z: 'pozývať'
+};
 
-export default function PlayerProfileModal({ isOpen, onClose, onNameChange, initialTab = 'stats' }) {
+function ProfileProgressBar({ mastered, learning = 0, total, label }) {
+  return (
+    <span
+      className="smileys-progress-bar-bg nasobilka-progress-track"
+      role="img"
+      aria-label={label || `Zvládnuté: ${mastered}, rozpracované: ${learning}, spolu: ${total}`}
+    >
+      <span className="nasobilka-progress-mastered" style={{ flexGrow: mastered }} />
+      <span className="nasobilka-progress-learning" style={{ flexGrow: learning }} />
+      <span style={{ flexGrow: total - mastered - learning }} />
+    </span>
+  );
+}
+
+export default function PlayerProfileModal({ isOpen, onClose, onNameChange, initialTab = 'nasobilka' }) {
+  const navigate = useNavigate();
   const dialogRef = useRef(null);
+  const contentRef = useRef(null);
+  const contentId = useId();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [selectedSmiley, setSelectedSmiley] = useState(null);
   const [playerName, setPlayerNameState] = useState(() => getPlayerName());
@@ -27,7 +55,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
     event.stopPropagation();
     if (event.key === 'Escape') onClose();
     if (event.key === 'Tab') {
-      const buttons = [...dialogRef.current.querySelectorAll('button:not(:disabled), input, [tabindex="0"]')].filter(element => element.getClientRects().length > 0);
+      const buttons = [...dialogRef.current.querySelectorAll('button:not(:disabled), input, summary, [tabindex="0"]')].filter(element => element.getClientRects().length > 0);
       const first = buttons[0];
       const last = buttons[buttons.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -51,9 +79,10 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
 
   const smileys = useMemo(() => (isOpen ? getSmileyCollection() : []), [isOpen]);
   const stats = useMemo(() => (isOpen ? getPlayerStats() : null), [isOpen]);
+  const adaptiveProgress = useMemo(() => (isOpen ? getAdaptiveProgress(ADAPTIVE_GAME_ID) : {}), [isOpen]);
   const nasobilkaOverview = useMemo(
-    () => (isOpen ? getNasobilkaOverview(getAdaptiveProgress(ADAPTIVE_GAME_ID)) : []),
-    [isOpen]
+    () => (isOpen ? getNasobilkaOverview(adaptiveProgress) : []),
+    [isOpen, adaptiveProgress]
   );
   const collectedSmileyIds = useMemo(() => new Set(isOpen ? getCollectedSmileyIds() : []), [isOpen]);
   const nasobilkaRewardsEarned = nasobilkaOverview.reduce(
@@ -70,6 +99,26 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
   const collectedCount = stats ? stats.collectedSmileysCount : 0;
   const totalSmileys = stats ? stats.totalSmileysCount : 36;
   const percentCollected = Math.round((collectedCount / totalSmileys) * 100);
+  const nasobilkaTotals = NASOBENIE_DELENIE_FACTS.reduce((totals, fact) => {
+    const state = getFactState(adaptiveProgress[fact.id]);
+    totals[state] += 1;
+    return totals;
+  }, { mastered: 0, learning: 0, fresh: 0 });
+  const currentVybraneGroup = stats.vybraneGroups.find(group => group.nextLevel > 0);
+  const completedVybraneGroups = stats.vybraneGroups.filter(group => group.nextLevel === 0).length;
+  const completedVybraneLevels = stats.vybraneGroups.reduce((sum, group) => sum + group.completed, 0);
+  const totalVybraneLevels = stats.vybraneGroups.reduce((sum, group) => sum + group.count, 0);
+  const profileCards = [
+    { id: 'stats', label: 'Štatistiky hrania', value: `${stats.totalStars} ★`, Icon: ChartIcon },
+    { id: 'nasobilka', label: 'Násobilka', value: `${nasobilkaTotals.mastered} z ${NASOBENIE_DELENIE_FACTS.length}`, Icon: CalculatorIcon },
+    { id: 'smileys', label: 'Zbierka smajlíkov', value: `${collectedCount} z ${totalSmileys}`, Icon: SmileyIcon },
+    {
+      id: 'vybrane',
+      label: 'Vybrané slová',
+      value: currentVybraneGroup ? `${currentVybraneGroup.letter} level ${currentVybraneGroup.nextLevel}` : 'Všetky zvládnuté',
+      note: `${completedVybraneGroups} z ${stats.vybraneGroups.length} skupín`
+    }
+  ];
 
   const handleStartEdit = () => {
     setNameInput(playerName);
@@ -150,108 +199,96 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
           </button>
         </div>
 
-        <div className="profile-tabs" role="tablist">
-          <button
-            type="button"
-            className={`profile-tab-btn${activeTab === 'stats' ? ' active' : ''}`}
-            onClick={() => {
-              setActiveTab('stats');
-              setSelectedSmiley(null);
-            }}
-            role="tab"
-            aria-selected={activeTab === 'stats'}
-          >
-            <ChartIcon size={18} stroke="#000000" />
-            <span>Štatistiky hrania</span>
-          </button>
-          <button
-            type="button"
-            className={`profile-tab-btn${activeTab === 'smileys' ? ' active' : ''}`}
-            onClick={() => {
-              setActiveTab('smileys');
-              setSelectedSmiley(null);
-            }}
-            role="tab"
-            aria-selected={activeTab === 'smileys'}
-          >
-            <SmileyIcon size={18} stroke="#000000" />
-            <span>Zbierka smajlíkov ({collectedCount}/{totalSmileys})</span>
-          </button>
-          <button
-            type="button"
-            className={`profile-tab-btn${activeTab === 'nasobilka' ? ' active' : ''}`}
-            onClick={() => {
-              setActiveTab('nasobilka');
-              setSelectedSmiley(null);
-            }}
-            role="tab"
-            aria-selected={activeTab === 'nasobilka'}
-          >
-            <CalculatorIcon size={18} stroke="#000000" />
-            <span>Násobilka ({nasobilkaRewardsEarned}/{nasobilkaRewardsTotal})</span>
-          </button>
+        <div className="profile-summary-cards" role="group" aria-label="Prehľady profilu">
+          {profileCards.map(({ id, label, value, note, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className="profile-summary-card"
+              aria-pressed={activeTab === id}
+              aria-controls={contentId}
+              onClick={() => {
+                if (activeTab === id) return;
+                setActiveTab(id);
+                setSelectedSmiley(null);
+                contentRef.current.scrollTop = 0;
+              }}
+            >
+              <span className="profile-summary-label">
+                {Icon && <Icon size={16} aria-hidden="true" />}
+                {label}
+              </span>
+              <strong className="profile-summary-value">{value}</strong>
+              {note && <span className="profile-summary-note">{note}</span>}
+              {id === 'nasobilka' && (
+                <ProfileProgressBar {...nasobilkaTotals} total={NASOBENIE_DELENIE_FACTS.length} />
+              )}
+              {id === 'smileys' && (
+                <ProfileProgressBar
+                  mastered={collectedCount}
+                  total={totalSmileys}
+                  label={`Nazbieraných ${collectedCount} z ${totalSmileys} smajlíkov`}
+                />
+              )}
+              {id === 'vybrane' && (
+                <ProfileProgressBar
+                  mastered={completedVybraneLevels}
+                  total={totalVybraneLevels}
+                  label={`Zvládnutých ${completedVybraneLevels} z ${totalVybraneLevels} úrovní vybraných slov`}
+                />
+              )}
+            </button>
+          ))}
         </div>
 
-        <div className="profile-modal-content">
-          {activeTab === 'stats' && stats && (
-            <div className="profile-stats-view">
-              <div className="stats-cards-grid">
-                <div className="stat-card stat-card-stars">
-                  <span className="stat-card-icon">⭐</span>
-                  <div className="stat-card-value">{stats.totalStars}</div>
-                  <div className="stat-card-label">Získaných hviezdičiek</div>
-                </div>
+        <div ref={contentRef} id={contentId} className="profile-modal-content">
+          {activeTab === 'stats' && (
+            <dl className="profile-stat-list">
+              <div><dt>Získaných hviezdičiek</dt><dd>{stats.totalStars}</dd></div>
+              <div><dt>Dokončených 5★ úrovní</dt><dd>{stats.completed5StarLevels}</dd></div>
+              <div><dt>Odohraných opakovaní</dt><dd>{stats.opakovaniePlays}</dd></div>
+            </dl>
+          )}
 
-                <div className="stat-card stat-card-completed">
-                  <span className="stat-card-icon">🏆</span>
-                  <div className="stat-card-value">{stats.completed5StarLevels}</div>
-                  <div className="stat-card-label">Dokončených 5★ úrovní</div>
-                </div>
-
-                <div className="stat-card stat-card-smileys">
-                  <span className="stat-card-icon">😊</span>
-                  <div className="stat-card-value">{stats.collectedSmileysCount} / {stats.totalSmileysCount}</div>
-                  <div className="stat-card-label">Smajlíkov v zbierke</div>
-                </div>
-
-                <div className="stat-card stat-card-opakovanie">
-                  <span className="stat-card-icon">🔄</span>
-                  <div className="stat-card-value">{stats.opakovaniePlays}</div>
-                  <div className="stat-card-label">Odohraných opakovaní</div>
-                </div>
-              </div>
-
-              <div className="stats-categories-list">
-                <h3>Prehľad podľa kategórií:</h3>
-                
-                <div className="stats-category-item">
-                  <div className="stats-category-header">
-                    <span>🔤 Vybrané slová (B, M, P, R, S, V, Z)</span>
+          {activeTab === 'vybrane' && (
+            <ul className="vybrane-profile-cards" aria-label="Skupiny vybraných slov">
+              {stats.vybraneGroups.map(group => (
+                <li
+                  key={group.letter}
+                  className="vybrane-profile-card"
+                  aria-current={group === currentVybraneGroup ? 'step' : undefined}
+                >
+                  <div className="vybrane-profile-artwork">
+                    <h3 className="vybrane-profile-letter" aria-label={`Vybrané slová po ${group.letter}`}>
+                      {group.letter}
+                    </h3>
+                    <span className="vybrane-profile-illustration" aria-hidden="true" />
                   </div>
-                  <p className="stats-category-desc">
-                    Trénuj pravopis po jednotlivých písmenách a odomykaj ďalšie úrovne.
-                  </p>
-                </div>
-
-                <div className="stats-category-item">
-                  <div className="stats-category-header">
-                    <span>📚 Slovenčina (Mäkké/Tvrdé, Obojaké, Slová, Cudzie, Doplňovačky)</span>
+                  <span className="vybrane-profile-word">{VYBRANE_ILLUSTRATED_WORDS[group.letter]}</span>
+                  <p>{group.completed} z {group.count} úrovní</p>
+                  <ProfileProgressBar
+                    mastered={group.completed}
+                    total={group.count}
+                    label={`Zvládnutých ${group.completed} z ${group.count} úrovní po ${group.letter}`}
+                  />
+                  {group === currentVybraneGroup && <small>Aktuálne level {group.nextLevel}</small>}
+                  <div className="vybrane-profile-action">
+                    <button
+                      type="button"
+                      className="vybrane-profile-play"
+                      disabled={group !== currentVybraneGroup}
+                      aria-label={`Hrať vybrané slová po ${group.letter}`}
+                      onClick={() => {
+                        onClose();
+                        navigate(`/vybrane-${group.letter.toLowerCase()}`);
+                      }}
+                    >
+                      Hrať
+                    </button>
                   </div>
-                  <p className="stats-category-desc">
-                    Precvičovanie základných pravopisných pravidiel a dopĺňania písmen.
-                  </p>
-                </div>
-
-                <div className="stats-category-item">
-                  <div className="stats-category-header">
-                    <span>🔢 Matematika (Rátanie, Adaptívne rátanie)</span>
-                  </div>
-                  <p className="stats-category-desc">
-                    Hravé precvičovanie počítania a matematických operácií.
-                  </p>
-                </div>
-              </div>
-            </div>
+                </li>
+              ))}
+            </ul>
           )}
 
           {activeTab === 'smileys' && (
@@ -316,19 +353,18 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
               </div>
 
               {nasobilkaOverview.map(tableInfo => (
-                <div key={tableInfo.table} className="nasobilka-table-card">
-                  <div className="nasobilka-table-header">
-                    <h3>Násobilka {tableInfo.table}</h3>
-                    <span className="nasobilka-table-progress">
-                      {tableInfo.mastered} z {tableInfo.total}
-                    </span>
-                  </div>
-                  <div className="smileys-progress-bar-bg">
-                    <div
-                      className="smileys-progress-bar-fill nasobilka-progress-fill"
-                      style={{ width: `${tableInfo.total ? Math.round((tableInfo.mastered / tableInfo.total) * 100) : 0}%` }}
-                    />
-                  </div>
+                <details key={tableInfo.table} className="nasobilka-table-card" open>
+                  <summary className="nasobilka-table-summary">
+                    <h3>
+                      <span className="nasobilka-table-header">
+                        <span>Násobilka {tableInfo.table}</span>
+                        <span className="nasobilka-table-progress">
+                          {tableInfo.mastered} z {tableInfo.total}
+                        </span>
+                      </span>
+                      <ProfileProgressBar {...tableInfo} />
+                    </h3>
+                  </summary>
 
                   {tableInfo.ops.map(opInfo => {
                     const rewardUnlocked = Boolean(opInfo.reward && collectedSmileyIds.has(opInfo.reward.id));
@@ -369,7 +405,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                       </div>
                     );
                   })}
-                </div>
+                </details>
               ))}
             </div>
           )}

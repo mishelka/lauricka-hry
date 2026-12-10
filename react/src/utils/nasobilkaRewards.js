@@ -35,17 +35,20 @@ export function getNasobilkaOverview(progress) {
         return { ...fact, streak: getStreak(stat), state: getFactState(stat) };
       });
       const mastered = facts.filter(fact => fact.state === 'mastered').length;
+      const learning = facts.filter(fact => fact.state === 'learning').length;
       return {
         op,
         label,
         facts,
         mastered,
+        learning,
         total: facts.length,
         reward: NASOBILKA_SMILEYS.find(reward => reward.table === table && reward.op === op) || null
       };
     });
     const total = ops.reduce((sum, item) => sum + item.total, 0);
     const mastered = ops.reduce((sum, item) => sum + item.mastered, 0);
-    return { table, ops, total, mastered };
+    const learning = ops.reduce((sum, item) => sum + item.learning, 0);
+    return { table, ops, total, mastered, learning };
   });
 }

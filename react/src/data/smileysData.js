@@ -40,6 +40,8 @@ export const SMILEYS_CATALOG = [
 // Smajlíky za zvládnutie celej násobilky v hre Adaptívne rátanie.
 // Neudeľujú sa náhodne – každý je pevne priradený k násobilke a operácii.
 export const NASOBILKA_SMILEYS = [
+  { id: 'nas_1_multiply', table: 1, op: 'multiply', emoji: '🐞', name: 'Lienka jednotka', category: 'Násobilka', desc: 'Zvládla si celé násobenie jednotkou!' },
+  { id: 'nas_1_divide', table: 1, op: 'divide', emoji: '🐌', name: 'Slimáčik jednotka', category: 'Násobilka', desc: 'Zvládla si celé delenie jednotkou!' },
   { id: 'nas_2_multiply', table: 2, op: 'multiply', emoji: '🐥', name: 'Kuriatko dvojka', category: 'Násobilka', desc: 'Zvládla si celé násobenie dvojkou!' },
   { id: 'nas_2_divide', table: 2, op: 'divide', emoji: '🐸', name: 'Žabka dvojka', category: 'Násobilka', desc: 'Zvládla si celé delenie dvojkou!' },
   { id: 'nas_3_multiply', table: 3, op: 'multiply', emoji: '🐙', name: 'Chobotnička trojka', category: 'Násobilka', desc: 'Zvládla si celé násobenie trojkou!' },
@@ -47,7 +49,17 @@ export const NASOBILKA_SMILEYS = [
   { id: 'nas_4_multiply', table: 4, op: 'multiply', emoji: '🦜', name: 'Papagáj štvorka', category: 'Násobilka', desc: 'Zvládla si celé násobenie štvorkou!' },
   { id: 'nas_4_divide', table: 4, op: 'divide', emoji: '🐨', name: 'Koala štvorka', category: 'Násobilka', desc: 'Zvládla si celé delenie štvorkou!' },
   { id: 'nas_5_multiply', table: 5, op: 'multiply', emoji: '🧮', name: 'Počítadlo päťka', category: 'Násobilka', desc: 'Zvládla si celé násobenie päťkou!' },
-  { id: 'nas_5_divide', table: 5, op: 'divide', emoji: '🏅', name: 'Medaila päťka', category: 'Násobilka', desc: 'Zvládla si celé delenie päťkou!' }
+  { id: 'nas_5_divide', table: 5, op: 'divide', emoji: '🏅', name: 'Medaila päťka', category: 'Násobilka', desc: 'Zvládla si celé delenie päťkou!' },
+  { id: 'nas_6_multiply', table: 6, op: 'multiply', emoji: '🦒', name: 'Žirafa šestka', category: 'Násobilka', desc: 'Zvládla si celé násobenie šestkou!' },
+  { id: 'nas_6_divide', table: 6, op: 'divide', emoji: '🦩', name: 'Plameniak šestka', category: 'Násobilka', desc: 'Zvládla si celé delenie šestkou!' },
+  { id: 'nas_7_multiply', table: 7, op: 'multiply', emoji: '🦔', name: 'Ježko sedmička', category: 'Násobilka', desc: 'Zvládla si celé násobenie sedmičkou!' },
+  { id: 'nas_7_divide', table: 7, op: 'divide', emoji: '🦦', name: 'Vydra sedmička', category: 'Násobilka', desc: 'Zvládla si celé delenie sedmičkou!' },
+  { id: 'nas_8_multiply', table: 8, op: 'multiply', emoji: '🦀', name: 'Krab osmička', category: 'Násobilka', desc: 'Zvládla si celé násobenie osmičkou!' },
+  { id: 'nas_8_divide', table: 8, op: 'divide', emoji: '🐧', name: 'Tučniak osmička', category: 'Násobilka', desc: 'Zvládla si celé delenie osmičkou!' },
+  { id: 'nas_9_multiply', table: 9, op: 'multiply', emoji: '🐝', name: 'Včielka deviatka', category: 'Násobilka', desc: 'Zvládla si celé násobenie deviatkou!' },
+  { id: 'nas_9_divide', table: 9, op: 'divide', emoji: '🐿️', name: 'Veverička deviatka', category: 'Násobilka', desc: 'Zvládla si celé delenie deviatkou!' },
+  { id: 'nas_10_multiply', table: 10, op: 'multiply', emoji: '🐘', name: 'Slon desiatka', category: 'Násobilka', desc: 'Zvládla si celé násobenie desiatkou!' },
+  { id: 'nas_10_divide', table: 10, op: 'divide', emoji: '🐳', name: 'Veľryba desiatka', category: 'Násobilka', desc: 'Zvládla si celé delenie desiatkou!' }
 ].map(item => ({
   ...item,
   unlockHint: `Získaš ho, keď v hre Adaptívne rátanie zvládneš všetky príklady na ${
