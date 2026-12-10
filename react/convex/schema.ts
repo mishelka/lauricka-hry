@@ -9,5 +9,5 @@ export default defineSchema({
     browserId: v.string(),
     updatedAt: v.number(),
     snapshot: gameSnapshot
-  }).index('by_user_browser', ['userId', 'browserId'])
+  }).index('by_user_browser', ['userId', 'browserId']).index('by_user_updated', ['userId', 'updatedAt'])
 });

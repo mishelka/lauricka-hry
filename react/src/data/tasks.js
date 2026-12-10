@@ -24,7 +24,7 @@ export const OBOJAKE_TASKS = [
 export const SLOVA_YI_GROUPS = [
     [
         { vypis: 'Ľal_a', odpoved: 'makke', cele: 'Ľalia' },
-        { vypis: 'Ch_ba', odpoved: 'tvrde', cele: 'Chyba' },
+        { vypis: 'Ch_bný', odpoved: 'tvrde', cele: 'Chybný' },
         { vypis: 'H_stória', odpoved: 'makke', cele: 'História' },
         { vypis: 'Ch_rurgia', odpoved: 'makke', cele: 'Chirurgia' },
         { vypis: 'K_no', odpoved: 'makke', cele: 'Kino' },

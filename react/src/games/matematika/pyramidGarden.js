@@ -50,10 +50,7 @@ export function setParentPyramidCurrentLevel(garden, nextLevel, practiceProgress
     throw new Error('Neplatná úroveň pyramídy.');
   }
   const current = getPyramidLevel(garden);
-  const mastered = new Set(getMasteredPyramidLevels(garden));
-  for (let level = 1; level < nextLevel; level++) mastered.add(level);
-  mastered.delete(nextLevel);
-  const updated = { ...garden, masteredLevels: [...mastered].sort((a, b) => a - b) };
+  const updated = { ...garden, masteredLevels: Array.from({ length: nextLevel - 1 }, (_, index) => index + 1) };
   // Keep the current board when marking all levels, or when it already matches.
   if (nextLevel > PYRAMID_LEVEL_COUNT || (nextLevel === current && activePyramidRow(garden) !== -1)) return updated;
   // Keep a displaced board so lowering the selected level never loses answers.

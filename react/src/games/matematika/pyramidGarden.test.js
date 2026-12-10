@@ -135,6 +135,7 @@ test('selecting a flower level preserves the old board and opens the chosen leve
   assert.deepEqual(moved.solved, []);
   const returned = setParentPyramidCurrentLevel(moved, 1, {});
   assert.equal(getPyramidLevel(returned), 1);
+  assert.deepEqual(getMasteredPyramidLevels(returned), []);
   assert.deepEqual(returned.rows, inProgress.rows);
   assert.deepEqual(returned.solved, inProgress.solved);
   const complete = solveRound(returned);

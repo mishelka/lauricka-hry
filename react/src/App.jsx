@@ -169,7 +169,7 @@ function MenuPage() {
   return (
     <>
       {parentMode && <p className="parent-menu-hint">
-        Vyber aktuálny level a stlač Uložiť. Predchádzajúce levely sa označia ako zvládnuté.
+        Vyber posledný zvládnutý level a stlač Uložiť. Všetky vyššie levely budú nezvládnuté.
       </p>}
       <Menu>
         <MenuSection categoryId="matematika" title="Matematické hry">

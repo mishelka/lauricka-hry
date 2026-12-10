@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exportGameProgress, importGameProgress, previewGameTransfer, readPreviousGameProgress, PYRAMID_STORAGE_KEY } from './gameStorage.js';
+import { exportGameProgress, importGameProgress, previewGameTransfer, readPreviousGameProgress, serializeGameTransfer, PYRAMID_STORAGE_KEY } from './gameStorage.js';
 
 const PLAYER = 'laurickaPlayerV1';
 const GARDEN = JSON.stringify({ flowers: 5, rows: [], solved: [], missed: [] });
@@ -87,4 +87,12 @@ test('rejects damaged source data and leaves the original browser copy intact', 
   assert.throws(() => importGameProgress(exported, 'same-account'), /poškodené/);
   assert.equal(local.get(PLAYER), '{"name":"Laura"}');
   assert.equal(local.has(PYRAMID_STORAGE_KEY), false);
+});
+
+test('cloud backup transfer excludes device settings and combines with the local save', () => {
+  const local = browser([[PLAYER, '{"games":{"words":{"bestStars":4}}}'], ['laurickaSoundPreferencesV1', '{"muted":true}']]);
+  const raw = serializeGameTransfer('cloud-user', { player: '{"games":{"math":{"bestStars":5}}}', sounds: '{"muted":false}' });
+  assert.equal(importGameProgress(raw, 'cloud-user'), true);
+  assert.deepEqual(JSON.parse(local.get(PLAYER)).games, { words: { bestStars: 4 }, math: { bestStars: 5 } });
+  assert.equal(local.get('laurickaSoundPreferencesV1'), '{"muted":true}');
 });

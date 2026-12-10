@@ -5,6 +5,7 @@ import { ConvexReactClient, useConvexAuth, useMutation, useQuery } from 'convex/
 import { api } from '../../convex/_generated/api';
 import { GAME_STORAGE_EVENT, readGameSnapshot } from '../utils/gameStorage';
 import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_PATTERN } from './devicePin.js';
+import CloudRestore from './CloudRestore';
 import GameProgressTransfer from './GameProgressTransfer';
 import './CloudAccount.css';
 
@@ -12,6 +13,8 @@ const authApi = api.auth;
 const OWNER_KEY = 'laurickaBackupOwnerV1';
 const cloudUrl = import.meta.env.VITE_CONVEX_URL;
 export const isCloudBackupConfigured = import.meta.env.VITE_ENABLE_CONVEX_BACKUP === 'true' && Boolean(cloudUrl);
+// Enable only after the account-scoped restore queries and index are deployed and verified.
+const isCloudRestoreEnabled = isCloudBackupConfigured && import.meta.env.VITE_ENABLE_CONVEX_RESTORE === 'true';
 const client = isCloudBackupConfigured ? new ConvexReactClient(cloudUrl) : null;
 const CloudContext = createContext(null);
 
@@ -263,7 +266,10 @@ function SignedInAccount({ cloud }) {
         <label>Kód na pridanie zariadenia<input value={linkCode} readOnly onFocus={event => event.currentTarget.select()} /></label>
       </div>}
     </div>}
-    {cloud.accountId && <GameProgressTransfer key={cloud.accountId} accountId={cloud.accountId} />}
+    {cloud.accountId && !accountMismatch && <>
+      {isCloudRestoreEnabled && <CloudRestore key={cloud.accountId} accountId={cloud.accountId} browserId={cloud.owner?.browserId} />}
+      <GameProgressTransfer key={'file-' + cloud.accountId} accountId={cloud.accountId} />
+    </>}
     <button type="button" className="cloud-account-secondary" onClick={async () => {
       try { await signOut(); }
       catch { setError('Odhlásenie sa nepodarilo. Skús to znova.'); }

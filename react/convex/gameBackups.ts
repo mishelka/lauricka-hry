@@ -31,3 +31,27 @@ export const save = mutation({
     return updatedAt;
   }
 });
+
+export const listForAccount = query({
+  args: {},
+  returns: v.array(v.object({ id: v.id('gameBackups'), browserId: v.string(), updatedAt: v.number() })),
+  handler: async ctx => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return [];
+    const backups = await ctx.db.query('gameBackups')
+      .withIndex('by_user_updated', q => q.eq('userId', userId)).order('desc').take(20);
+    return backups
+      .map(backup => ({ id: backup._id, browserId: backup.browserId, updatedAt: backup.updatedAt }));
+  }
+});
+
+export const readForAccount = query({
+  args: { backupId: v.id('gameBackups') },
+  returns: v.union(gameSnapshot, v.null()),
+  handler: async (ctx, { backupId }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    const backup = await ctx.db.get(backupId);
+    return backup?.userId === userId ? backup.snapshot : null;
+  }
+});

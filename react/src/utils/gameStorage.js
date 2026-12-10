@@ -64,7 +64,10 @@ const PROGRESS_FIELDS = Object.entries(BACKUP_FIELDS).filter(
 );
 
 export function exportGameProgress(accountId) {
-  const snapshot = readGameSnapshot();
+  return serializeGameTransfer(accountId, readGameSnapshot());
+}
+
+export function serializeGameTransfer(accountId, snapshot) {
   const progress = Object.fromEntries(PROGRESS_FIELDS.filter(([field]) => field in snapshot)
     .map(([field]) => [field, snapshot[field]]));
   return JSON.stringify({ format: TRANSFER_FORMAT, accountId, progress });
