@@ -6,6 +6,7 @@ import { getFactState, getNasobilkaOverview } from '../utils/nasobilkaRewards';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData';
 import { MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
 import { SmileyIcon, ChartIcon, CalculatorIcon } from './Icons';
+import { CloudAccountPage, useCloudAccount } from '../account/CloudAccount';
 
 const VYBRANE_ILLUSTRATED_WORDS = {
   B: 'býk',
@@ -33,10 +34,12 @@ function ProfileProgressBar({ mastered, learning = 0, total, label }) {
 
 export default function PlayerProfileModal({ isOpen, onClose, onNameChange, initialTab = 'nasobilka' }) {
   const navigate = useNavigate();
+  const account = useCloudAccount();
   const dialogRef = useRef(null);
   const contentRef = useRef(null);
   const contentId = useId();
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [accountMode, setAccountMode] = useState(null);
   const [selectedSmiley, setSelectedSmiley] = useState(null);
   const [playerName, setPlayerNameState] = useState(() => getPlayerName());
   const [isEditingName, setIsEditingName] = useState(false);
@@ -73,6 +76,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
       setIsEditingName(false);
       setSelectedSmiley(null);
       setActiveTab(initialTab);
+      setAccountMode(null);
     }
   }, [isOpen, initialTab]);
 
@@ -118,6 +122,12 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
       note: `${completedVybraneGroups} z ${stats.vybraneGroups.length} skupín`
     }
   ];
+
+  function openAccount(mode) {
+    setAccountMode(mode);
+    setSelectedSmiley(null);
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }
 
   const handleStartEdit = () => {
     setNameInput(playerName);
@@ -198,7 +208,17 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
           </button>
         </div>
 
-        <div className="profile-summary-cards" role="group" aria-label="Prehľady profilu">
+        {account && <div className="profile-account-actions" role="group" aria-label="Účet hráča">
+          {account.isAuthenticated
+            ? <button type="button" aria-pressed={accountMode !== null} aria-controls={contentId} onClick={() => openAccount('account')}>Účet a záloha</button>
+            : <>
+              <button type="button" aria-pressed={accountMode === 'login'} aria-controls={contentId} onClick={() => openAccount('login')}>Prihlásiť sa</button>
+              <button type="button" aria-pressed={accountMode === 'register'} aria-controls={contentId} onClick={() => openAccount('register')}>Vytvoriť účet</button>
+            </>}
+          {accountMode && <button type="button" aria-controls={contentId} onClick={() => openAccount(null)}>Späť na profil</button>}
+        </div>}
+
+        {!accountMode && <div className="profile-summary-cards" role="group" aria-label="Prehľady profilu">
           {profileCards.map(({ id, label, value, note, Icon }) => (
             <button
               key={id}
@@ -238,10 +258,11 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
               )}
             </button>
           ))}
-        </div>
+        </div>}
 
-        <div ref={contentRef} id={contentId} className="profile-modal-content">
-          {activeTab === 'stats' && (
+        <div ref={contentRef} id={contentId} className="profile-modal-content" data-scrollable>
+          {accountMode && <CloudAccountPage initialRegister={accountMode === 'register'} showModeSwitch={false} />}
+          {!accountMode && activeTab === 'stats' && (
             <dl className="profile-stat-list">
               <div><dt>Získaných hviezdičiek</dt><dd>{stats.totalStars}</dd></div>
               <div><dt>Dokončených 5★ úrovní</dt><dd>{stats.completed5StarLevels}</dd></div>
@@ -249,7 +270,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
             </dl>
           )}
 
-          {activeTab === 'vybrane' && (
+          {!accountMode && activeTab === 'vybrane' && (
             <ul className="vybrane-profile-cards" aria-label="Skupiny vybraných slov">
               {stats.vybraneGroups.map(group => (
                 <li
@@ -290,7 +311,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
             </ul>
           )}
 
-          {activeTab === 'smileys' && (
+          {!accountMode && activeTab === 'smileys' && (
             <div className="profile-smileys-view">
               <div className="smileys-progress-banner">
                 <div className="smileys-progress-info">
@@ -327,7 +348,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
             </div>
           )}
 
-          {activeTab === 'nasobilka' && (
+          {!accountMode && activeTab === 'nasobilka' && (
             <div className="profile-nasobilka-view">
               <div className="smileys-progress-banner">
                 <div className="smileys-progress-info">

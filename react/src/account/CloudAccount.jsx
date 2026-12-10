@@ -147,8 +147,8 @@ const authErrors = {
   USERNAME_HAS_INVALID_CHARACTERS: 'Použi písmená bez diakritiky, čísla alebo podčiarkovník.'
 };
 
-function CredentialsForm() {
-  const [register, setRegister] = useState(false);
+function CredentialsForm({ initialRegister, showModeSwitch }) {
+  const [register, setRegister] = useState(initialRegister);
   const [linkDevice, setLinkDevice] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -200,13 +200,13 @@ function CredentialsForm() {
       <button type="submit" disabled={submitting}>{register ? 'Vytvoriť účet' : 'Prihlásiť sa'}</button>
     </form>
     {error && <p role="alert">{error}</p>}
-    <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
+    {showModeSwitch && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
       setError('');
       setLinkDevice(false);
       setRegister(!register);
     }}>
       {register ? 'Už mám účet' : 'Chcem vytvoriť účet'}
-    </button>
+    </button>}
     {!register && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
       setError('');
       setLinkDevice(!linkDevice);
@@ -249,11 +249,15 @@ function SignedInAccount({ cloud }) {
   </>;
 }
 
-export function CloudAccountPage() {
-  const cloud = useContext(CloudContext);
+export function useCloudAccount() {
+  return useContext(CloudContext);
+}
+
+export function CloudAccountPage({ initialRegister = false, showModeSwitch = true } = {}) {
+  const cloud = useCloudAccount();
   return <section className="cloud-account">
     {!cloud ? <p>Záloha na tejto adrese zatiaľ nie je pripojená.</p>
       : cloud.isLoading ? <p role="status">Načítavam účet…</p>
-        : cloud.isAuthenticated ? <SignedInAccount cloud={cloud} /> : <CredentialsForm />}
+        : cloud.isAuthenticated ? <SignedInAccount cloud={cloud} /> : <CredentialsForm key={initialRegister} initialRegister={initialRegister} showModeSwitch={showModeSwitch} />}
   </section>;
 }

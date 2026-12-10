@@ -1172,6 +1172,28 @@ button:disabled {
   background: #f8fafc;
 }
 
+/* Keep account actions with the player's name, above all progress views. */
+.profile-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px clamp(12px, 4vw, 24px);
+  border-bottom: 1px solid #e2e8f0;
+}
+.profile-account-actions button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #cfe0d3;
+  border-radius: 10px;
+  background: #e8f3eb;
+  color: #245c40;
+  font-size: 15px;
+}
+.profile-account-actions button[aria-pressed='true'] {
+  background: #245c40;
+  color: #fff;
+}
+
 .profile-modal-title {
   display: flex;
   align-items: center;

@@ -1,6 +1,6 @@
 import GameLayout, { GameLayoutContext } from './atomic/GameLayout';
 import SoundPreview from './atomic/SoundPreview';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { CloudAccountPage, isCloudBackupConfigured } from './account/CloudAccount';
 import { DOPLNOVACKY_DTNL_GROUPS, DOPLNOVACKY_B_GROUPS } from './data/tasks';
 import { VYBRANE_B_GROUPS } from './data/vybraneBSlova';
@@ -259,7 +259,6 @@ function MenuPage() {
           })}
         </MenuSection>
       </Menu>
-      {isCloudBackupConfigured && <Link to="/ucet" className="cloud-account-link">Účet a záloha</Link>}
     </>
   );
 }
