@@ -36,6 +36,7 @@ jobs:
         env:
           VITE_CONVEX_URL: https://glad-viper-9.eu-west-1.convex.cloud
           VITE_ENABLE_CONVEX_BACKUP: "true"
+          VITE_ENABLE_CONVEX_RESTORE: "true"
         run: |
           npm ci
           npm run build
