@@ -6,7 +6,7 @@ import { getFactState, getNasobilkaOverview } from '../utils/nasobilkaRewards';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData';
 import { MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
 import { SmileyIcon, ChartIcon, CalculatorIcon } from './Icons';
-import { CloudAccountPage, useCloudAccount } from '../account/CloudAccount';
+import { CloudAccountPage, ProfileSignOut, useCloudAccount } from '../account/CloudAccount';
 
 const VYBRANE_ILLUSTRATED_WORDS = {
   B: 'býk',
@@ -39,7 +39,8 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
   const contentRef = useRef(null);
   const contentId = useId();
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [accountMode, setAccountMode] = useState(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const showLogin = loginOpen && !account?.isAuthenticated;
   const [selectedSmiley, setSelectedSmiley] = useState(null);
   const [playerName, setPlayerNameState] = useState(() => getPlayerName());
   const [isEditingName, setIsEditingName] = useState(false);
@@ -76,9 +77,13 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
       setIsEditingName(false);
       setSelectedSmiley(null);
       setActiveTab(initialTab);
-      setAccountMode(null);
+      setLoginOpen(false);
     }
   }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (account?.isAuthenticated) setLoginOpen(false);
+  }, [account?.isAuthenticated]);
 
   const smileys = useMemo(() => (isOpen ? getSmileyCollection() : []), [isOpen]);
   const stats = useMemo(() => (isOpen ? getPlayerStats() : null), [isOpen]);
@@ -123,8 +128,8 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
     }
   ];
 
-  function openAccount(mode) {
-    setAccountMode(mode);
+  function toggleLogin() {
+    setLoginOpen(open => !open);
     setSelectedSmiley(null);
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }
@@ -157,6 +162,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
           <div className="profile-modal-title">
             <span className="profile-header-avatar">👧</span>
             <div className="profile-title-text-wrap">
+              <div className="profile-identity-controls">
               {!isEditingName ? (
                 <div className="profile-modal-name-row">
                   <h2>{playerName || 'Profil hráča'}</h2>
@@ -200,6 +206,13 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                   </button>
                 </form>
               )}
+                {account && !account.isLoading && !account.isAuthenticated && (
+                  <button type="button" className="profile-sign-in" aria-expanded={showLogin} aria-controls={contentId} onClick={toggleLogin}>
+                    {showLogin ? 'Späť na profil' : 'Prihlásiť sa'}
+                  </button>
+                )}
+              </div>
+              {account?.isAuthenticated && <ProfileSignOut />}
               <p className="profile-subtitle">Tvoja zbierka smajlíkov a herné štatistiky</p>
             </div>
           </div>
@@ -208,17 +221,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
           </button>
         </div>
 
-        {account && <div className="profile-account-actions" role="group" aria-label="Účet hráča">
-          {account.isAuthenticated
-            ? <button type="button" aria-pressed={accountMode !== null} aria-controls={contentId} onClick={() => openAccount('account')}>Účet a záloha</button>
-            : <>
-              <button type="button" aria-pressed={accountMode === 'login'} aria-controls={contentId} onClick={() => openAccount('login')}>Prihlásiť sa</button>
-              <button type="button" aria-pressed={accountMode === 'register'} aria-controls={contentId} onClick={() => openAccount('register')}>Vytvoriť účet</button>
-            </>}
-          {accountMode && <button type="button" aria-controls={contentId} onClick={() => openAccount(null)}>Späť na profil</button>}
-        </div>}
-
-        {!accountMode && <div className="profile-summary-cards" role="group" aria-label="Prehľady profilu">
+        {!showLogin && <div className="profile-summary-cards" role="group" aria-label="Prehľady profilu">
           {profileCards.map(({ id, label, value, note, Icon }) => (
             <button
               key={id}
@@ -261,8 +264,8 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
         </div>}
 
         <div ref={contentRef} id={contentId} className="profile-modal-content" data-scrollable>
-          {accountMode && <CloudAccountPage initialRegister={accountMode === 'register'} showModeSwitch={false} />}
-          {!accountMode && activeTab === 'stats' && (
+          {showLogin && <CloudAccountPage />}
+          {!showLogin && activeTab === 'stats' && (
             <dl className="profile-stat-list">
               <div><dt>Získaných hviezdičiek</dt><dd>{stats.totalStars}</dd></div>
               <div><dt>Dokončených 5★ úrovní</dt><dd>{stats.completed5StarLevels}</dd></div>
@@ -270,7 +273,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
             </dl>
           )}
 
-          {!accountMode && activeTab === 'vybrane' && (
+          {!showLogin && activeTab === 'vybrane' && (
             <ul className="vybrane-profile-cards" aria-label="Skupiny vybraných slov">
               {stats.vybraneGroups.map(group => (
                 <li
@@ -311,7 +314,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
             </ul>
           )}
 
-          {!accountMode && activeTab === 'smileys' && (
+          {!showLogin && activeTab === 'smileys' && (
             <div className="profile-smileys-view">
               <div className="smileys-progress-banner">
                 <div className="smileys-progress-info">
@@ -348,7 +351,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
             </div>
           )}
 
-          {!accountMode && activeTab === 'nasobilka' && (
+          {!showLogin && activeTab === 'nasobilka' && (
             <div className="profile-nasobilka-view">
               <div className="smileys-progress-banner">
                 <div className="smileys-progress-info">

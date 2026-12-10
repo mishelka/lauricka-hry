@@ -1172,26 +1172,35 @@ button:disabled {
   background: #f8fafc;
 }
 
-/* Keep account actions with the player's name, above all progress views. */
-.profile-account-actions {
+/* Keep sign-in beside the name editor; keep sign-out visually secondary. */
+.profile-identity-controls {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px clamp(12px, 4vw, 24px);
-  border-bottom: 1px solid #e2e8f0;
+  gap: 6px 10px;
 }
-.profile-account-actions button {
-  min-height: 44px;
-  padding: 6px 12px;
+.profile-identity-controls .profile-sign-in {
+  min-height: 36px;
+  padding: 5px 10px;
   border: 1px solid #cfe0d3;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #e8f3eb;
   color: #245c40;
-  font-size: 15px;
+  font-size: 14px;
 }
-.profile-account-actions button[aria-pressed='true'] {
-  background: #245c40;
-  color: #fff;
+.profile-sign-out {
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  text-decoration: underline;
+}
+.profile-sign-out-error {
+  color: #9c2929;
+  font-size: 12px;
 }
 
 .profile-modal-title {

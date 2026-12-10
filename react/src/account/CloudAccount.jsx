@@ -251,6 +251,25 @@ function SignedInAccount({ cloud }) {
   </>;
 }
 
+export function ProfileSignOut() {
+  const { signOut } = useAuthActions();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function handleSignOut() {
+    setPending(true);
+    setError(false);
+    try { await signOut(); }
+    catch { setError(true); }
+    finally { setPending(false); }
+  }
+
+  return <>
+    <button type="button" className="profile-sign-out" disabled={pending} onClick={handleSignOut}>Odhlásiť sa</button>
+    {error && <span className="profile-sign-out-error" role="alert">Odhlásenie sa nepodarilo.</span>}
+  </>;
+}
+
 export function useCloudAccount() {
   return useContext(CloudContext);
 }
