@@ -34,7 +34,8 @@ export function writeGameStorageBatch(entries) {
   let written = 0;
   try {
     for (const { key, next } of edits) {
-      localStorage.setItem(key, next);
+      if (next === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, next);
       written++;
     }
   } catch (error) {
@@ -89,6 +90,24 @@ export function previewGameTransfer(raw, accountId) {
   }));
   if (!Object.keys(progress).length) throw new Error('V zálohe nie je uložený žiadny herný pokrok.');
   return progress;
+}
+
+// Use an authenticated account snapshot as the authoritative save, rather than
+// merging historical scores (which could undo deliberate parent changes).
+export function replaceProgressFromAccount({ accountId, snapshot, previousAccountId, ownerKey, owner }) {
+  const serialized = snapshot ? serializeGameTransfer(accountId, snapshot) : null;
+  const incoming = serialized ? previewGameTransfer(serialized, accountId) : {};
+  const entries = PROGRESS_FIELDS.map(([field, key]) => [
+    key, Object.hasOwn(incoming, field) ? mergeProgressField(field, null, incoming[field]) : null
+  ]);
+  const changed = entries.some(([key, next]) => localStorage.getItem(key) !== next);
+  if (changed) {
+    const recoveryId = previousAccountId || 'unbound';
+    entries.unshift([`${PREVIOUS_PROGRESS_KEY}:before-account:${recoveryId}`,
+      exportGameProgress(recoveryId)]);
+  }
+  entries.push([ownerKey, JSON.stringify(owner)]);
+  writeGameStorageBatch(entries);
 }
 
 export function importGameProgress(raw, accountId) {

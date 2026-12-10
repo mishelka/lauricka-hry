@@ -33,10 +33,11 @@ export const save = mutation({
 });
 
 export const listForAccount = query({
-  args: {},
+  args: { accountId: v.optional(v.id('users')) },
   returns: v.array(v.object({ id: v.id('gameBackups'), browserId: v.string(), updatedAt: v.number() })),
-  handler: async ctx => {
+  handler: async (ctx, { accountId }) => {
     const userId = await getAuthUserId(ctx);
+    if (accountId && userId !== accountId) throw new Error('Účet sa zmenil.');
     if (!userId) return [];
     const backups = await ctx.db.query('gameBackups')
       .withIndex('by_user_updated', q => q.eq('userId', userId)).order('desc').take(20);
@@ -46,10 +47,11 @@ export const listForAccount = query({
 });
 
 export const readForAccount = query({
-  args: { backupId: v.id('gameBackups') },
+  args: { backupId: v.id('gameBackups'), accountId: v.optional(v.id('users')) },
   returns: v.union(gameSnapshot, v.null()),
-  handler: async (ctx, { backupId }) => {
+  handler: async (ctx, { backupId, accountId }) => {
     const userId = await getAuthUserId(ctx);
+    if (accountId && userId !== accountId) throw new Error('Účet sa zmenil.');
     if (!userId) return null;
     const backup = await ctx.db.get(backupId);
     return backup?.userId === userId ? backup.snapshot : null;

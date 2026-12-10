@@ -58,3 +58,5 @@
   border: 1px solid #668a74;
   border-radius: 8px;
 }
+
+.cloud-activation { padding: clamp(18px, 5vw, 40px); }

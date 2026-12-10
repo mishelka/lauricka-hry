@@ -1,16 +1,18 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react';
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from '@convex-dev/auth/methods/username-password/react';
-import { ConvexReactClient, useConvexAuth, useMutation, useQuery } from 'convex/react';
+import { ConvexReactClient, useConvex, useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { GAME_STORAGE_EVENT, readGameSnapshot } from '../utils/gameStorage';
 import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_PATTERN } from './devicePin.js';
 import CloudRestore from './CloudRestore';
 import GameProgressTransfer from './GameProgressTransfer';
+import { activateProgressAccount } from './automaticProgress';
 import './CloudAccount.css';
 
 const authApi = api.auth;
 const OWNER_KEY = 'laurickaBackupOwnerV1';
+const ACTIVATION_KEY = 'laurickaBackupActiveSessionV1';
 const cloudUrl = import.meta.env.VITE_CONVEX_URL;
 export const isCloudBackupConfigured = import.meta.env.VITE_ENABLE_CONVEX_BACKUP === 'true' && Boolean(cloudUrl);
 // Enable only after the account-scoped restore queries and index are deployed and verified.
@@ -32,10 +34,14 @@ function withBrowserLock(callback) {
 
 function CloudBackup({ children }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
+  const convex = useConvex();
   const accountId = useQuery(api.gameBackups.viewer, isAuthenticated ? {} : 'skip');
   const save = useMutation(api.gameBackups.save);
   const [owner, setOwner] = useState(readOwner);
   const [status, setStatus] = useState('');
+  const [activation, setActivation] = useState(null);
+  const session = useRef(null);
+  session.current = isAuthenticated ? accountId : null;
   const requestBackup = useRef(null);
 
   async function enableBackup() {
@@ -57,6 +63,42 @@ function CloudBackup({ children }) {
   }
 
   useEffect(() => {
+    if (!isCloudRestoreEnabled) return;
+    if (!isAuthenticated || !accountId) {
+      setActivation(null);
+      if (!isLoading && !isAuthenticated) {
+        try { localStorage.removeItem(ACTIVATION_KEY); } catch { /* storage unavailable */ }
+      }
+      return;
+    }
+    let active = true;
+    let retry;
+    const stillSignedIn = () => active && session.current === accountId;
+    async function activate() {
+      if (!stillSignedIn()) return;
+      setStatus('Načítavam pokrok…');
+      try {
+        const result = await withBrowserLock(() => activateProgressAccount({
+          accountId, ownerKey: OWNER_KEY, activationKey: ACTIVATION_KEY, readOwner, stillSignedIn,
+          listBackups: id => convex.query(api.gameBackups.listForAccount, { accountId: id }),
+          readBackup: (backupId, id) => convex.query(api.gameBackups.readForAccount, { backupId, accountId: id })
+        }));
+        if (result && stillSignedIn()) {
+          setOwner(result.owner);
+          setActivation({ ...result, accountId });
+        }
+      } catch {
+        if (stillSignedIn()) {
+          setStatus('Pokrok sa zatiaľ nepodarilo načítať. Skúsim to znova.');
+          retry = setTimeout(activate, 5000);
+        }
+      }
+    }
+    activate();
+    return () => { active = false; clearTimeout(retry); };
+  }, [isAuthenticated, isLoading, accountId, convex]);
+
+  useEffect(() => {
     function updateOwner(event) {
       if (event.key === OWNER_KEY || event.key === null) setOwner(readOwner());
     }
@@ -65,13 +107,14 @@ function CloudBackup({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!accountId || owner?.accountId !== accountId) return;
+    if (!isAuthenticated || !accountId || owner?.accountId !== accountId ||
+        (isCloudRestoreEnabled && activation?.accountId !== accountId)) return;
 
     let active = true;
     let running = false;
     let changed = false;
     let timer;
-    let lastSaved;
+    let lastSaved = isCloudRestoreEnabled && !activation?.seed ? activation?.baseline : undefined;
     setStatus('Pripravujem zálohu…');
 
     function schedule(delay = 800) {
@@ -93,7 +136,11 @@ function CloudBackup({ children }) {
       let failed = false;
       try {
         await withBrowserLock(async () => {
-          if (!active || readOwner()?.browserId !== owner.browserId) return;
+          const stillOwns = () => {
+            const current = readOwner();
+            return active && session.current === accountId && current?.accountId === accountId && current?.browserId === owner.browserId;
+          };
+          if (!stillOwns()) return;
           const snapshot = readGameSnapshot();
           const serialized = JSON.stringify(snapshot);
           if (lastSaved === serialized) {
@@ -138,10 +185,15 @@ function CloudBackup({ children }) {
       window.removeEventListener('pageshow', onOpen);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [accountId, owner, save]);
+  }, [isAuthenticated, accountId, owner, save, activation]);
 
+  const showGames = !isCloudRestoreEnabled || (isAuthenticated && accountId && activation?.accountId === accountId);
   return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), status }}>
-    {children}
+    {showGames ? children : <main className="cloud-activation">
+      {isLoading || isAuthenticated
+        ? <p role="status">{status || 'Načítavam pokrok…'}</p>
+        : <CloudAccountPage />}
+    </main>}
   </CloudContext.Provider>;
 }
 
@@ -248,7 +300,7 @@ function SignedInAccount({ cloud }) {
   return <>
     <h2>Záloha pokroku</h2>
     {accountMismatch && cloud.accountId && <p>Tento prehliadač už zálohuje pod iným účtom.</p>}
-    {canEnable && <>
+    {canEnable && !isCloudRestoreEnabled && <>
       <p>Uložíme všetok doterajší pokrok a nastavenia z tohto prehliadača do tvojho účtu. Ďalšie zmeny uložíme automaticky.</p>
       <button type="button" onClick={cloud.enableBackup}>Zapnúť zálohu</button>
     </>}
@@ -266,10 +318,11 @@ function SignedInAccount({ cloud }) {
         <label>Kód na pridanie zariadenia<input value={linkCode} readOnly onFocus={event => event.currentTarget.select()} /></label>
       </div>}
     </div>}
-    {cloud.accountId && !accountMismatch && <>
-      {isCloudRestoreEnabled && <CloudRestore key={cloud.accountId} accountId={cloud.accountId} browserId={cloud.owner?.browserId} />}
+    {cloud.accountId && !accountMismatch && (isCloudRestoreEnabled ? <details>
+      <summary>Ďalšie možnosti obnovy</summary>
+      <CloudRestore key={cloud.accountId} accountId={cloud.accountId} browserId={cloud.owner?.browserId} />
       <GameProgressTransfer key={'file-' + cloud.accountId} accountId={cloud.accountId} />
-    </>}
+    </details> : <GameProgressTransfer key={'file-' + cloud.accountId} accountId={cloud.accountId} />)}
     <button type="button" className="cloud-account-secondary" onClick={async () => {
       try { await signOut(); }
       catch { setError('Odhlásenie sa nepodarilo. Skús to znova.'); }
