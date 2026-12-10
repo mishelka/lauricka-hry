@@ -48,3 +48,13 @@
   outline: 2px solid #245c40;
   outline-offset: 3px;
 }
+
+.cloud-account select {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 16px;
+  border: 1px solid #668a74;
+  border-radius: 8px;
+}
