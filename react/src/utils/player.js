@@ -93,7 +93,7 @@ function mergeLevelStars(state, gameId, starsArray, levelCount) {
   return changed;
 }
 
-function migrateLegacyIfNeeded(state) {
+function migrateLegacyIfNeeded(state, persist = true) {
   let changed = false;
 
   Object.entries(LEGACY_BEST_STAR_KEYS).forEach(([gameId, keys]) => {
@@ -157,7 +157,7 @@ function migrateLegacyIfNeeded(state) {
 
   const wasMigrated = Boolean(state.migratedLegacyV1);
   state.migratedLegacyV1 = true;
-  if (changed || !wasMigrated) {
+  if (persist && (changed || !wasMigrated)) {
     saveState(state);
   }
 }
@@ -247,9 +247,9 @@ export function initializeSharedNasobilkaProgress() {
   }
 }
 
-export function getAdaptiveProgress(gameId) {
+export function getAdaptiveProgress(gameId, { persistMigration = true } = {}) {
   const state = loadState();
-  migrateLegacyIfNeeded(state);
+  migrateLegacyIfNeeded(state, persistMigration);
   const rec = getRecord(state, gameId);
   return normalizeAdaptiveProgress(rec.adaptive) || {};
 }
@@ -336,29 +336,48 @@ export function setParentLevelMastered(gameId, levelIndex, levelCount, mastered)
 }
 
 // nextLevel is one-based; levelCount + 1 means every level is mastered.
-export function setParentCurrentLevel(gameId, nextLevel, levelCount) {
+export function previewParentCurrentLevel(stars, nextLevel) {
+  return stars.map((value, index) => {
+    if (index + 1 < nextLevel) return MAX_STARS;
+    if (index + 1 === nextLevel && value === MAX_STARS) return 0;
+    return value;
+  });
+}
+
+function updateParentCurrentLevel(state, gameId, nextLevel, levelCount) {
   if (!Number.isInteger(levelCount) || levelCount < 1 || !Number.isInteger(nextLevel) ||
       nextLevel < 1 || nextLevel > levelCount + 1) throw new Error('Neplatný level.');
-  const state = loadState();
-  migrateLegacyIfNeeded(state);
   const rec = getRecord(state, gameId);
   const prior = Array.from({ length: levelCount }, (_, index) => clampStars(rec.levelStars[index]));
   const edited = { ...rec.parentEditedLevels };
-  rec.levelStars = prior.map((stars, index) => {
-    if (index + 1 < nextLevel) {
-      edited[index] = true;
-      return MAX_STARS;
-    }
-    if (index + 1 === nextLevel) {
-      edited[index] = true;
-      return stars === MAX_STARS ? 0 : stars;
-    }
-    return stars;
-  });
+  for (let index = 0; index < Math.min(nextLevel, levelCount); index++) edited[index] = true;
+  rec.levelStars = previewParentCurrentLevel(prior, nextLevel);
   rec.parentEditedLevels = edited;
   rec.bestStars = rec.levelStars.reduce((best, stars) => Math.max(best, stars), 0);
-  saveState(state);
   return rec.levelStars;
+}
+
+export function setParentCurrentLevel(gameId, nextLevel, levelCount) {
+  const state = loadState();
+  migrateLegacyIfNeeded(state);
+  const stars = updateParentCurrentLevel(state, gameId, nextLevel, levelCount);
+  saveState(state);
+  return stars;
+}
+
+export function prepareParentPlayerChanges(changes) {
+  const state = loadState();
+  migrateLegacyIfNeeded(state, false);
+  for (const change of changes) {
+    if (change.kind === 'level') {
+      updateParentCurrentLevel(state, change.gameId, change.nextLevel, change.count);
+    } else if (change.kind === 'single' && typeof change.mastered === 'boolean') {
+      const rec = getRecord(state, change.gameId);
+      rec.parentEditedBest = true;
+      rec.bestStars = change.mastered ? MAX_STARS : 0;
+    } else throw new Error('Neplatná zmena rodiča.');
+  }
+  return [STORAGE_KEY, JSON.stringify(state)];
 }
 
 export function unlockAllLevels(gameId, levelCount) {

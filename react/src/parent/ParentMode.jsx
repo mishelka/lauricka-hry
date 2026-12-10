@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useCloudAccount } from '../account/CloudAccount';
 import { GAME_STORAGE_EVENT } from '../utils/gameStorage';
-import { getPlayerName, setParentLevelMastered } from '../utils/player';
+import { saveParentDraft } from './parentDraft';
+import { getPlayerName } from '../utils/player';
 import { checkParentPin, hasParentPin, isValidParentPin, setupParentPin } from './parentPin';
 
-const ParentContext = createContext({ enabled: false, available: false, toggle: () => {} });
+const ParentContext = createContext({ enabled: false, available: false, drafts: {}, stage: () => {}, save: () => {}, toggle: () => {} });
 export const useParentMode = () => useContext(ParentContext);
 
 export function ParentModeProvider({ children }) {
@@ -16,6 +17,8 @@ export function ParentModeProvider({ children }) {
     : account?.isLoading || account?.owner ? null : `local:${playerName || 'default'}`;
   const [enabledScope, setEnabledScope] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [drafts, setDrafts] = useState({});
+  const [saveError, setSaveError] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [failures, setFailures] = useState(0);
@@ -38,6 +41,8 @@ export function ParentModeProvider({ children }) {
   useEffect(() => {
     setEnabledScope(null);
     setDialog(null);
+    setDrafts({});
+    setSaveError(false);
   }, [scope]);
 
   useEffect(() => {
@@ -46,17 +51,34 @@ export function ParentModeProvider({ children }) {
   }, [dialog]);
 
   function toggle() {
-    if (enabled) {
-      setEnabledScope(null);
-      return;
-    }
-    if (!scope) return;
+    if (enabled || !scope) return;
     setError('');
     try {
       setDialog({ scope, setup: !hasParentPin(scope) });
     } catch {
       setDialog({ scope, unavailable: true });
     }
+  }
+
+  function stage(key, change) {
+    if (!enabled || scopeRef.current !== scope) return;
+    setSaveError(false);
+    setDrafts(current => {
+      const next = { ...current };
+      if (change === null) delete next[key];
+      else next[key] = change;
+      return next;
+    });
+  }
+
+  function save() {
+    if (!enabled || scopeRef.current !== scope) return;
+    try {
+      saveParentDraft(drafts);
+      setDrafts({});
+      setSaveError(false);
+      setEnabledScope(null);
+    } catch { setSaveError(true); }
   }
 
   async function submit(event) {
@@ -98,7 +120,7 @@ export function ParentModeProvider({ children }) {
     }
   }
 
-  return <ParentContext.Provider value={{ enabled, available: Boolean(scope), toggle }}>
+  return <ParentContext.Provider value={{ enabled, available: Boolean(scope), toggle, stage, drafts, save, saveError }}>
     {children}
     {dialog && <dialog ref={dialogRef} className="parent-pin-dialog" aria-labelledby="parent-pin-heading" onClose={() => setDialog(null)}>
       <h2 id="parent-pin-heading">{dialog.setup ? 'Nastaviť rodičovský PIN' : 'Rodičovský mód'}</h2>
@@ -116,21 +138,14 @@ export function ParentModeProvider({ children }) {
   </ParentContext.Provider>;
 }
 
-export function ParentMasteryToggle({ label, mastered, onChange, gameId, levelIndex, levelCount, onUpdate }) {
+export function ParentMasteryToggle({ label, mastered, onChange }) {
   const { enabled } = useParentMode();
-  const [error, setError] = useState(false);
   if (!enabled) return null;
   return <div className="parent-mastery-control">
     <label className="parent-mastery-toggle">
-      <input type="checkbox" checked={mastered} aria-label={`Zvládnuté: ${label}`} onChange={event => {
-        setError(false);
-        try {
-          if (onChange) onChange(event.target.checked);
-          else onUpdate?.(setParentLevelMastered(gameId, levelIndex, levelCount, event.target.checked));
-        } catch { setError(true); }
-      }} />
+      <input type="checkbox" checked={mastered} aria-label={`Zvládnuté: ${label}`}
+        onChange={event => onChange(event.target.checked)} />
       <span>Zvládnuté</span>
     </label>
-    {error && <small role="alert">Zmenu sa nepodarilo uložiť.</small>}
   </div>;
 }

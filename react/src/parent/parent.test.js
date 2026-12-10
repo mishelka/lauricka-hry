@@ -45,3 +45,28 @@ test('selecting a current level completes preceding levels once and preserves la
   assert.deepEqual(setParentCurrentLevel('slovaYi', 2, 8), [5,0,5,5,5,5,5,5]);
   assert.throws(() => setParentCurrentLevel('slovaYi', 10, 8), /Neplatný/);
 });
+
+test('parent save applies all decisions and does not publish a partial save', async () => {
+  const { saveParentDraft } = await import('./parentDraft.js');
+  const { PYRAMID_STORAGE_KEY } = await import('../utils/gameStorage.js');
+  const data = setupStorage();
+  const storage = globalThis.localStorage;
+  storage.removeItem = key => data.delete(key);
+  const drafts = {
+    ratanie: { kind: 'level', gameId: 'ratanie', nextLevel: 3, count: 10 },
+    yi: { kind: 'single', gameId: 'yi', mastered: true },
+    pyramid: { kind: 'pyramid', nextLevel: 4 }
+  };
+  const writes = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (key === PYRAMID_STORAGE_KEY) throw new Error('Storage full');
+    writes(key, value);
+  };
+  assert.throws(() => saveParentDraft(drafts), /Storage full/);
+  assert.equal(data.size, 0);
+  storage.setItem = writes;
+  saveParentDraft(drafts);
+  assert.deepEqual(getLevelStars('ratanie', 10).slice(0, 3), [5, 5, 0]);
+  assert.equal(getBestStars('yi'), 5);
+  assert.equal(JSON.parse(data.get(PYRAMID_STORAGE_KEY)).roundLevel, 4);
+});

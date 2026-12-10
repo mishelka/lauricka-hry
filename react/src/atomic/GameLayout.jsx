@@ -36,7 +36,7 @@ export default function GameLayout({ children }) {
   const menuButtonRef = useRef(null);
   const chromeRef = useRef(null);
   const spacerRef = useRef(null);
-  const title = TITLES[pathname] || (pathname.startsWith('/vybrane-') ? `Vybrané slová po ${pathname.slice(-1).toUpperCase()}` : 'Lauričkine hry');
+  const title = parentMode.enabled ? 'Rodičovský mód' : TITLES[pathname] || (pathname.startsWith('/vybrane-') ? `Vybrané slová po ${pathname.slice(-1).toUpperCase()}` : 'Lauričkine hry');
   const parentPath = pathname.startsWith('/doplnovacky/') ? '/doplnovacky' : null;
   const context = useMemo(() => ({ titleSlot, backSlot, actionSlot, statusSlot, setRightAction }), [titleSlot, backSlot, actionSlot, statusSlot]);
 
@@ -105,17 +105,23 @@ export default function GameLayout({ children }) {
           </div>}
           {!parentMode.enabled && <SoundToggle />}
           <div className="header-profile-controls">
-            {!parentMode.enabled && <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={getPlayerName() || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>}
+            {parentMode.enabled ? (
+              <button type="button" className="header-parent-save" onClick={parentMode.save}>Uložiť</button>
+            ) : <>
+            <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={getPlayerName() || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>
             <button type="button" className="header-parent" onClick={parentMode.toggle}
-                    disabled={!parentMode.available} aria-pressed={parentMode.enabled} aria-label="Rodičovský mód"
-                    title={parentMode.enabled ? 'Vypnúť rodiča' : 'Zapnúť rodiča'}>
+                    disabled={!parentMode.available} aria-label="Rodičovský mód" title="Zapnúť rodiča">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <circle cx="8" cy="6" r="3" /><circle cx="18" cy="10" r="2.5" />
                 <path d="M2 21v-3a6 6 0 0 1 12 0v3M14 21v-2a4 4 0 0 1 8 0v2" strokeLinecap="round" />
               </svg>
             </button>
+            </>}
           </div>
         </header>
+        {parentMode.enabled && parentMode.saveError && <p className="parent-save-error" role="alert">
+          Zmeny sa nepodarilo uložiť. Skús to znova.
+        </p>}
         <div className="game-status-slot" ref={setStatusSlot} />
       </div>
       <div ref={spacerRef} aria-hidden="true" />

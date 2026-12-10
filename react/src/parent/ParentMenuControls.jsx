@@ -1,10 +1,9 @@
 import { useId, useRef, useState } from 'react';
-import { ParentMasteryToggle } from './ParentMode';
+import { ParentMasteryToggle, useParentMode } from './ParentMode';
 import { PYRAMID_PLANTS } from '../games/matematika/pyramidPlants';
-import { getMasteredPyramidLevels, loadGarden, PYRAMID_LEVEL_COUNT, setParentPyramidCurrentLevel } from '../games/matematika/pyramidGarden';
-import { PYRAMID_STORAGE_KEY, writeGameStorage } from '../utils/gameStorage';
+import { getMasteredPyramidLevels, loadGarden, PYRAMID_LEVEL_COUNT } from '../games/matematika/pyramidGarden';
 import { NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
-import { getAdaptiveProgress, getBestStars, getLevelStars, setParentCurrentLevel, setParentGameMastered } from '../utils/player';
+import { getAdaptiveProgress, getBestStars, getLevelStars, previewParentCurrentLevel } from '../utils/player';
 
 function firstUnfinished(stars) {
   const index = stars.findIndex(value => value !== 5);
@@ -12,32 +11,31 @@ function firstUnfinished(stars) {
 }
 
 function LevelPicker({ label, current, count, onChange, caption, stars }) {
-  const [failed, setFailed] = useState(false);
   return <div className="parent-menu-field">
-    <select aria-label={`Aktuálny level: ${label}`} value={current} onChange={event => {
-      setFailed(false);
-      try { onChange(Number(event.target.value)); }
-      catch { setFailed(true); }
-    }}>
+    <select aria-label={`Aktuálny level: ${label}`} value={current} onChange={event => onChange(Number(event.target.value))}>
       {Array.from({ length: count }, (_, index) => <option value={index + 1} key={index}>
         {caption ? `${caption}: ` : ''}Level {index + 1} z {count}{stars[index] === 5 && index + 1 !== current ? ' · zvládnuté' : ''}
       </option>)}
       <option value={count + 1}>{caption ? `${caption}: ` : ''}Hotovo</option>
     </select>
-    {failed && <small role="alert">Zmenu sa nepodarilo uložiť.</small>}
   </div>;
 }
 
 export function ParentLevelPicker({ label, gameId, count, caption }) {
-  const [stars, setStars] = useState(() => getLevelStars(gameId, count));
-  return <LevelPicker label={label} count={count} current={firstUnfinished(stars)} caption={caption} stars={stars}
-    onChange={next => setStars(setParentCurrentLevel(gameId, next, count))} />;
+  const { drafts, stage } = useParentMode();
+  const [savedStars] = useState(() => getLevelStars(gameId, count));
+  const savedLevel = firstUnfinished(savedStars);
+  const current = drafts[gameId]?.nextLevel ?? savedLevel;
+  const stars = current === savedLevel ? savedStars : previewParentCurrentLevel(savedStars, current);
+  return <LevelPicker label={label} count={count} current={current} caption={caption} stars={stars}
+    onChange={nextLevel => stage(gameId, nextLevel === savedLevel ? null : { kind: 'level', gameId, nextLevel, count })} />;
 }
 
 export function ParentSingleGameToggle({ label, gameId }) {
-  const [stars, setStars] = useState(() => getBestStars(gameId));
-  return <ParentMasteryToggle label={label} mastered={stars === 5}
-    onChange={value => setStars(setParentGameMastered(gameId, value))} />;
+  const { drafts, stage } = useParentMode();
+  const [saved] = useState(() => getBestStars(gameId) === 5);
+  return <ParentMasteryToggle label={label} mastered={drafts[gameId]?.mastered ?? saved}
+    onChange={mastered => stage(gameId, mastered === saved ? null : { kind: 'single', gameId, mastered })} />;
 }
 
 function FlowerPicture({ plant }) {
@@ -52,31 +50,27 @@ function FlowerPicture({ plant }) {
 }
 
 export function ParentPyramidPicker() {
-  const progress = () => getAdaptiveProgress(NASOBILKA_PROGRESS_ID);
-  const [garden, setGarden] = useState(() => loadGarden(progress()));
-  const [failed, setFailed] = useState(false);
+  const { drafts, stage } = useParentMode();
+  const [garden] = useState(() => loadGarden(getAdaptiveProgress(NASOBILKA_PROGRESS_ID)));
   const dialog = useRef(null);
   const heading = useId();
   const mastered = new Set(getMasteredPyramidLevels(garden));
-  const index = firstUnfinished(Array.from({ length: PYRAMID_LEVEL_COUNT }, (_, i) => mastered.has(i + 1) ? 5 : 0));
+  const savedIndex = firstUnfinished(Array.from({ length: PYRAMID_LEVEL_COUNT }, (_, i) => mastered.has(i + 1) ? 5 : 0));
+  const index = drafts.pyramid?.nextLevel ?? savedIndex;
+  if (index !== savedIndex) {
+    for (let level = 1; level < index; level++) mastered.add(level);
+    mastered.delete(index);
+  }
   const finished = index > PYRAMID_LEVEL_COUNT;
 
-  function choose(next) {
-    try {
-      if (next !== index) {
-        const practice = progress();
-        const updated = setParentPyramidCurrentLevel(loadGarden(practice), next, practice);
-        writeGameStorage(PYRAMID_STORAGE_KEY, JSON.stringify(updated));
-        setGarden(updated);
-      }
-      dialog.current.close();
-    } catch { setFailed(true); }
+  function choose(nextLevel) {
+    stage('pyramid', nextLevel === savedIndex ? null : { kind: 'pyramid', nextLevel });
+    dialog.current.close();
   }
 
   return <>
     <button className="parent-flower-open" type="button" aria-haspopup="dialog" aria-label="Aktuálny level: Kvietky"
       onClick={() => {
-        setFailed(false);
         dialog.current.showModal();
         dialog.current.querySelector('.parent-flower-options')?.scrollTo(0, 0);
       }}>
@@ -87,7 +81,6 @@ export function ParentPyramidPicker() {
         <h2 id={heading}>Kvietky: vyber aktuálny level</h2>
         <button type="button" onClick={() => dialog.current.close()} autoFocus>Zavrieť</button>
       </div>
-      {failed && <p role="alert">Zmenu sa nepodarilo uložiť.</p>}
       <div className="parent-flower-options">
         {PYRAMID_PLANTS.map((plant, i) => {
           const level = i + 1;

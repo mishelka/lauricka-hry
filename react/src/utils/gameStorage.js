@@ -27,6 +27,26 @@ export function writeGameStorage(key, value) {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(GAME_STORAGE_EVENT));
 }
 
+// Publish the edits together so automatic backup only sees the completed save.
+export function writeGameStorageBatch(entries) {
+  const edits = entries.map(([key, next]) => ({ key, next, previous: localStorage.getItem(key) }))
+    .filter(({ next, previous }) => next !== previous);
+  let written = 0;
+  try {
+    for (const { key, next } of edits) {
+      localStorage.setItem(key, next);
+      written++;
+    }
+  } catch (error) {
+    for (const { key, previous } of edits.slice(0, written).reverse()) {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
+    }
+    throw error;
+  }
+  if (written && typeof window !== 'undefined') window.dispatchEvent(new Event(GAME_STORAGE_EVENT));
+}
+
 export function readGameSnapshot() {
   const snapshot = {};
   for (const [field, key] of Object.entries(BACKUP_FIELDS)) {
