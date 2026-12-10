@@ -30,10 +30,21 @@ html { scroll-padding-top: calc(var(--game-chrome-height, 0px) + 8px); }
 .header-title-slot { min-width: 0; }
 .header-navigation { grid-column: 1; grid-row: 1; }
 .header-title-slot { grid-column: 2; grid-row: 1; }
-.header-action-slot { grid-column: 3; grid-row: 1; justify-self: end; margin-right: 150px; }
+.header-action-slot { grid-column: 3; grid-row: 1; justify-self: end; margin-right: 104px; }
 .header-sound { grid-column: 3; grid-row: 1; justify-self: end; margin-right: 52px !important; }
-.header-parent { grid-column: 3; grid-row: 1; justify-self: end; margin-right: 100px !important; }
-.header-profile { grid-column: 3; grid-row: 1; justify-self: end; }
+.header-profile-controls {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  width: 44px;
+  min-height: 44px;
+}
+.header-profile-controls .header-parent {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 14px;
+  z-index: 1;
+}
 .header-title-slot h1 {
   margin: 0;
   color: #1e293b;
@@ -65,8 +76,6 @@ html { scroll-padding-top: calc(var(--game-chrome-height, 0px) + 8px); }
   box-shadow: 0 2px 5px #1e293b14;
 }
 .main-game-header .header-home, .main-game-header .header-back { background: #111827; }
-.main-game-header .header-parent { background: #475569; }
-.main-game-header .header-parent[aria-pressed="true"] { background: #047857; outline: 2px solid #6ee7b7; }
 .main-game-header .header-profile { background: #7c3aed; }
 .main-game-header .header-sound { background: #8a2be2; }
 .main-game-header button:disabled { opacity: .4; cursor: not-allowed; }
@@ -91,13 +100,14 @@ html { scroll-padding-top: calc(var(--game-chrome-height, 0px) + 8px); }
 .game-status .level-progress-message { margin: 0 0 6px; font-size: 14px; }
 @media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
   .game-chrome { padding: max(4px, env(safe-area-inset-top)) 6px 4px; }
-  .main-game-header { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; gap: 5px; padding: 4px 6px; border-radius: 14px; }
+  .main-game-header { grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 5px; padding: 4px 6px; border-radius: 14px; }
   .main-game-header > button, .header-navigation button, .main-game-header .header-menu-toggle { height: 40px; min-height: 40px; border-radius: 11px; }
   .header-navigation { grid-column: 1; grid-row: 1; gap: 4px; }
   .header-title-slot { grid-column: 2; grid-row: 1; }
   .header-sound { grid-column: 4; grid-row: 1; margin-right: 0 !important; }
-  .header-parent { grid-column: 5; grid-row: 1; margin-right: 0 !important; }
-  .header-profile { grid-column: 6; grid-row: 1; }
+  .header-profile-controls { grid-column: 5; width: auto; min-width: 44px; min-height: 40px; }
+  .header-profile-controls .header-parent { right: 10px; }
+  .main-game-header .header-profile { height: 40px; min-height: 40px; }
   .header-action-slot { grid-column: 3; grid-row: 1; margin-right: 0; }
   .main-game-header .header-menu-toggle { display: inline-flex; }
   .header-menu-content {
@@ -118,6 +128,8 @@ html { scroll-padding-top: calc(var(--game-chrome-height, 0px) + 8px); }
   .main-game-header button { width: 36px; min-width: 36px; height: 40px; min-height: 40px; }
   .header-title-slot h1 { font-size: 14px; }
   .main-game-header svg { width: 20px; height: 20px; }
+  .header-profile-controls { min-width: 36px; }
+  .header-profile-controls .header-parent { right: 6px; }
 }
 .game-status-info { height: 76px; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px; }
 .game-status-info .level-menu-help { margin: 0 0 4px; font-size: 14px; line-height: 18px; }
@@ -182,3 +194,17 @@ html { scroll-padding-top: calc(var(--game-chrome-height, 0px) + 8px); }
   .game-status.game-status-words .prompt-sentence { font-size: 20px !important; }
   .game-status.game-status-words .hint-box { font-size: 14px !important; line-height: 16px; padding: 4px !important; }
 }
+
+/* The parent action has its own hit area but no visible button chrome. */
+.main-game-header .header-parent {
+  width: 36px;
+  min-width: 36px;
+  height: 30px;
+  min-height: 30px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: #64748b;
+}
+.main-game-header .header-parent svg { width: 17px; height: 17px; }
+.main-game-header .header-parent[aria-pressed="true"] { color: #047857; }

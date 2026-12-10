@@ -42,8 +42,9 @@ export default function GameLayout({ children }) {
 
   useLayoutEffect(() => {
     setMenuOpen(false);
+    if (parentMode.enabled) setProfileOpen(false);
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname, parentMode.enabled]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -91,7 +92,7 @@ export default function GameLayout({ children }) {
           <div className="header-title-slot" ref={setTitleSlot}>
             <h1 className="header-default-title">{title}</h1>
           </div>
-          <div className="header-action-slot">
+          {!parentMode.enabled && <div className="header-action-slot">
             <button type="button" className="header-menu-toggle" ref={menuButtonRef} aria-label="Menu hry" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => {
               setMenuOpen(!menuOpen);
               if (!menuOpen) requestAnimationFrame(() => actionSlot?.querySelector('button:not(:disabled)')?.focus());
@@ -101,17 +102,19 @@ export default function GameLayout({ children }) {
             <div className="header-menu-content" ref={setActionSlot} id={menuId} data-open={menuOpen}>
               <div className="header-default-actions">{rightAction}</div>
             </div>
+          </div>}
+          {!parentMode.enabled && <SoundToggle />}
+          <div className="header-profile-controls">
+            {!parentMode.enabled && <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={getPlayerName() || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>}
+            <button type="button" className="header-parent" onClick={parentMode.toggle}
+                    disabled={!parentMode.available} aria-pressed={parentMode.enabled} aria-label="Rodičovský mód"
+                    title={parentMode.enabled ? 'Vypnúť rodiča' : 'Zapnúť rodiča'}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="8" cy="6" r="3" /><circle cx="18" cy="10" r="2.5" />
+                <path d="M2 21v-3a6 6 0 0 1 12 0v3M14 21v-2a4 4 0 0 1 8 0v2" strokeLinecap="round" />
+              </svg>
+            </button>
           </div>
-          <SoundToggle />
-          <button type="button" className="header-icon-button header-parent" onClick={parentMode.toggle}
-                  disabled={!parentMode.available} aria-pressed={parentMode.enabled} aria-label="Rodičovský mód"
-                  title={parentMode.enabled ? 'Vypnúť rodiča' : 'Zapnúť rodiča'}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <circle cx="8" cy="6" r="3" /><circle cx="18" cy="10" r="2.5" />
-              <path d="M2 21v-3a6 6 0 0 1 12 0v3M14 21v-2a4 4 0 0 1 8 0v2" strokeLinecap="round" />
-            </svg>
-          </button>
-          <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={getPlayerName() || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>
         </header>
         <div className="game-status-slot" ref={setStatusSlot} />
       </div>

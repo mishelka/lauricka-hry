@@ -2200,5 +2200,8 @@ button:disabled {
 .parent-pin-dialog form, .parent-pin-dialog label { display: grid; gap: 7px; }
 .parent-pin-dialog input { font-size: 16px; -webkit-text-security: disc; }
 .parent-pin-dialog button { min-height: 42px; margin-top: 8px; }
-.parent-pyramid-levels ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; list-style: none; padding: 0; }
-.parent-pyramid-levels li { padding: 8px; border-radius: 8px; background: #ecfdf5; }
+.parent-progress { padding: 12px 0 24px; }
+.parent-progress p { margin: 0 0 16px; }
+.parent-progress-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; list-style: none; padding: 0; }
+.parent-progress-grid li { padding: 8px 12px; border-radius: 8px; background: #ecfdf5; }
+.parent-progress-grid a { display: flex; align-items: center; min-height: 36px; color: #14532d; font-weight: 700; }

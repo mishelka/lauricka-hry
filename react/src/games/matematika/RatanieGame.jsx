@@ -1,4 +1,3 @@
-import { ParentMasteryToggle } from '../../parent/ParentMode';
 import AnswerProgress from '../../atomic/AnswerProgress';
 import { learningSounds } from '../../utils/learningSounds';
 import NumericKeypad from '../../atomic/NumericKeypad';
@@ -27,6 +26,8 @@ const LEVELS = [
   { max: 80, mode: 'mixed' },
   { max: 99, mode: 'mixed' }
 ];
+
+export const RATANIE_LEVEL_COUNT = LEVELS.length;
 
 function rnd(max) {
   return Math.floor(Math.random() * max);
@@ -236,8 +237,6 @@ export default function RatanieGame() {
                   <small>{`${config.mode === 'add' ? 'Sčítanie' : (config.mode === 'sub' ? 'Odčítanie' : 'Sčítanie a odčítanie')} • 1-${config.max}`}</small>
                   {!unlocked && <small>{`Najprv získaj 5★ v leveli ${level}`}</small>}
                 </button>
-                <ParentMasteryToggle label={`Level ${level + 1}`} mastered={best === MAX_STARS}
-                  gameId={'ratanie'} levelIndex={level} levelCount={LEVELS.length} onUpdate={setLevelStars} />
                 {best === MAX_STARS && (
                   <AudioTalePlayer
                     taleUrl={levelTaleUrl}
