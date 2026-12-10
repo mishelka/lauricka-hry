@@ -37,7 +37,7 @@ export const SMILEYS_CATALOG = [
   { id: 'sm_bear', emoji: '🧸', name: 'Plyšový macík', category: 'Zábava', desc: 'Prítulný plyšák pre dobrú náladu.' }
 ];
 
-// Smajlíky za zvládnutie celej násobilky v hre Adaptívne rátanie.
+// Smajlíky za zvládnutie celej násobilky v matematických hrách.
 // Neudeľujú sa náhodne – každý je pevne priradený k násobilke a operácii.
 export const NASOBILKA_SMILEYS = [
   { id: 'nas_1_multiply', table: 1, op: 'multiply', emoji: '🐞', name: 'Lienka jednotka', category: 'Násobilka', desc: 'Zvládla si celé násobenie jednotkou!' },
@@ -62,7 +62,7 @@ export const NASOBILKA_SMILEYS = [
   { id: 'nas_10_divide', table: 10, op: 'divide', emoji: '🐳', name: 'Veľryba desiatka', category: 'Násobilka', desc: 'Zvládla si celé delenie desiatkou!' }
 ].map(item => ({
   ...item,
-  unlockHint: `Získaš ho, keď v hre Adaptívne rátanie zvládneš všetky príklady na ${
+  unlockHint: `Získaš ho, keď zvládneš všetky príklady na ${
     item.op === 'multiply' ? 'násobenie' : 'delenie'
   } z násobilky ${item.table}.`
 }));

@@ -1,15 +1,18 @@
-import { ALL_SMILEYS, SMILEYS_CATALOG, SMILEYS_MAP } from '../data/smileysData';
-import { VYBRANE_B_GROUPS } from '../data/vybraneBSlova';
-import { VYBRANE_M_GROUPS } from '../data/vybraneMSlova';
-import { VYBRANE_P_GROUPS } from '../data/vybranePSlova';
-import { VYBRANE_R_GROUPS } from '../data/vybraneRSlova';
-import { VYBRANE_S_GROUPS } from '../data/vybraneSSlova';
-import { VYBRANE_V_GROUPS } from '../data/vybraneVSlova';
-import { VYBRANE_Z_GROUPS } from '../data/vybraneZSlova';
+import { ALL_SMILEYS, SMILEYS_CATALOG, SMILEYS_MAP } from '../data/smileysData.js';
+import { VYBRANE_B_GROUPS } from '../data/vybraneBSlova.js';
+import { VYBRANE_M_GROUPS } from '../data/vybraneMSlova.js';
+import { VYBRANE_P_GROUPS } from '../data/vybranePSlova.js';
+import { VYBRANE_R_GROUPS } from '../data/vybraneRSlova.js';
+import { VYBRANE_S_GROUPS } from '../data/vybraneSSlova.js';
+import { VYBRANE_V_GROUPS } from '../data/vybraneVSlova.js';
+import { VYBRANE_Z_GROUPS } from '../data/vybraneZSlova.js';
+import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData.js';
+import { applyAnswer, NASOBILKA_PROGRESS_ID } from './adaptiveRepetition.js';
+import { getNewNasobilkaRewards } from './nasobilkaRewards.js';
 import { initializeLauraMathProgress, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
 import { restoreLauraVybraneProgressOnce } from './lauraVybraneProgress.js';
 
-import { writeGameStorage } from './gameStorage.js';
+import { PYRAMID_STORAGE_KEY, writeGameStorage } from './gameStorage.js';
 
 const STORAGE_KEY = 'laurickaPlayerV1';
 const MAX_STARS = 5;
@@ -203,6 +206,41 @@ function normalizeAdaptiveProgress(progress) {
   return normalized;
 }
 
+export function initializeSharedNasobilkaProgress() {
+  const migration = 'shared_nasobilka_garden_v1';
+  try {
+    const state = loadState();
+    if (state.oneTimeUnlocks?.[migration]) return;
+    const garden = JSON.parse(localStorage.getItem(PYRAMID_STORAGE_KEY));
+    const legacy = normalizeAdaptiveProgress(garden?.progress);
+    if (!legacy || !Object.keys(legacy).length) return;
+
+    const record = getRecord(state, NASOBILKA_PROGRESS_ID);
+    const progress = normalizeAdaptiveProgress(record.adaptive) || {};
+    const previous = { ...progress };
+    for (const { id } of NASOBENIE_DELENIE_FACTS) {
+      const gardenFact = legacy[id];
+      if (!gardenFact) continue;
+      const shared = progress[id];
+      progress[id] = {
+        correct: (shared?.correct ?? 0) + gardenFact.correct,
+        wrong: (shared?.wrong ?? 0) + gardenFact.wrong,
+        streak: (shared?.streak ?? 0) + gardenFact.streak
+      };
+    }
+
+    record.adaptive = progress;
+    const rewardIds = getNewNasobilkaRewards(previous, progress).map(reward => reward.id);
+    if (rewardIds.length) {
+      state.smileys = [...new Set([...(Array.isArray(state.smileys) ? state.smileys : []), ...rewardIds])];
+    }
+    state.oneTimeUnlocks = { ...state.oneTimeUnlocks, [migration]: true };
+    saveState(state);
+  } catch {
+    // The game can start even when browser storage is unavailable or older data is damaged.
+  }
+}
+
 export function getAdaptiveProgress(gameId) {
   const state = loadState();
   migrateLegacyIfNeeded(state);
@@ -217,6 +255,15 @@ export function saveAdaptiveProgress(gameId, progress) {
   rec.adaptive = normalizeAdaptiveProgress(progress) || {};
   saveState(state);
   return rec.adaptive;
+}
+
+export function recordNasobilkaAnswer(factId, correctFirstTry) {
+  const previous = getAdaptiveProgress(NASOBILKA_PROGRESS_ID);
+  const progress = saveAdaptiveProgress(NASOBILKA_PROGRESS_ID, applyAnswer(previous, factId, correctFirstTry));
+  const rewards = correctFirstTry
+    ? getNewNasobilkaRewards(previous, progress).map(reward => awardSmileyById(reward.id)).filter(Boolean)
+    : [];
+  return { progress, rewards };
 }
 
 export function resetAdaptiveProgress(gameId) {

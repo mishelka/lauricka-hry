@@ -4,10 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { getAdaptiveProgress, getCollectedSmileyIds, getPlayerName, getPlayerStats, getSmileyCollection, setPlayerName } from '../utils/player';
 import { getFactState, getNasobilkaOverview } from '../utils/nasobilkaRewards';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData';
-import { MASTERY_STREAK } from '../utils/adaptiveRepetition';
+import { MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
 import { SmileyIcon, ChartIcon, CalculatorIcon } from './Icons';
 
-const ADAPTIVE_GAME_ID = 'adaptivneOpakovanie';
 const VYBRANE_ILLUSTRATED_WORDS = {
   B: 'býk',
   M: 'myš',
@@ -79,7 +78,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
 
   const smileys = useMemo(() => (isOpen ? getSmileyCollection() : []), [isOpen]);
   const stats = useMemo(() => (isOpen ? getPlayerStats() : null), [isOpen]);
-  const adaptiveProgress = useMemo(() => (isOpen ? getAdaptiveProgress(ADAPTIVE_GAME_ID) : {}), [isOpen]);
+  const adaptiveProgress = useMemo(() => (isOpen ? getAdaptiveProgress(NASOBILKA_PROGRESS_ID) : {}), [isOpen]);
   const nasobilkaOverview = useMemo(
     () => (isOpen ? getNasobilkaOverview(adaptiveProgress) : []),
     [isOpen, adaptiveProgress]
@@ -305,7 +304,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                 </div>
                 <p className="smileys-hint">
                   💡 Hraj hru <strong>Opakovanie</strong> pred vybranými slovami a získaj za každé úspešné kolo nového smajlíka do zbierky!
-                  Ďalších smajlíkov získaš v hre <strong>Adaptívne rátanie</strong> za zvládnutie celej násobilky.
+                  Ďalších smajlíkov získaš za zvládnutie celej násobilky v matematických hrách.
                 </p>
               </div>
 
@@ -348,7 +347,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                   </span>
                 </div>
                 <p className="smileys-hint">
-                  💡 Hraj <strong>Adaptívne rátanie</strong>. Keď zvládneš všetky príklady jednej násobilky, získaš smajlíka.
+                  💡 Pokrok sa počíta z <strong>Adaptívneho rátania</strong>, <strong>Kvietkov</strong>, násobenia a delenia. Keď zvládneš všetky príklady jednej násobilky, získaš smajlíka.
                 </p>
               </div>
 

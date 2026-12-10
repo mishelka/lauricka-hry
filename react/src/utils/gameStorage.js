@@ -1,7 +1,8 @@
 export const GAME_STORAGE_EVENT = 'lauricka-game-storage';
+export const PYRAMID_STORAGE_KEY = 'laurickaPyramidGarden:v1';
 const BACKUP_FIELDS = {
   player: 'laurickaPlayerV1',
-  pyramid: 'laurickaPyramidGarden:v1',
+  pyramid: PYRAMID_STORAGE_KEY,
   sounds: 'laurickaSoundPreferencesV1',
   mathMenu: 'laurickaMenuCollapsed:matematika',
   slovakMenu: 'laurickaMenuCollapsed:slovencina',

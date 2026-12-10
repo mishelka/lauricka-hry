@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
-import { initializeLauraMathProgressOnce, initializeLauraTabletProgressOnce } from './utils/player';
+import { initializeLauraMathProgressOnce, initializeLauraTabletProgressOnce, initializeSharedNasobilkaProgress } from './utils/player';
 import { CloudAccountProvider } from './account/CloudAccount';
 import './index.css';
 
@@ -25,6 +25,7 @@ function restorePathFromFallback() {
 }
 
 restorePathFromFallback();
+initializeSharedNasobilkaProgress();
 initializeLauraMathProgressOnce();
 initializeLauraTabletProgressOnce();
 

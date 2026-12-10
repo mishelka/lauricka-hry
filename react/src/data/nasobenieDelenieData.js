@@ -13,6 +13,10 @@ export const NASOBILKA_OPS = [
   { op: 'divide', label: 'Delenie' }
 ];
 
+export function getMathFactId(op, a, b) {
+  return `${op}-${a}-${b}`;
+}
+
 function createFacts() {
   const facts = [];
   const seenTexts = new Set();
@@ -27,7 +31,7 @@ function createFacts() {
     for (let factor = 1; factor <= 10; factor++) {
       const product = table * factor;
       addFact(
-        `multiply-${table}-${factor}`,
+        getMathFactId('multiply', table, factor),
         `${table} · ${factor}`,
         product,
         `${table} · ${factor} = ${product}`,
@@ -36,7 +40,7 @@ function createFacts() {
         factor
       );
       addFact(
-        `multiply-${factor}-${table}`,
+        getMathFactId('multiply', factor, table),
         `${factor} · ${table}`,
         product,
         `${factor} · ${table} = ${product}`,
@@ -45,7 +49,7 @@ function createFacts() {
         table
       );
       addFact(
-        `divide-${product}-${table}`,
+        getMathFactId('divide', product, table),
         `${product} : ${table}`,
         factor,
         `${product} : ${table} = ${factor} (${factor} · ${table} = ${product})`,

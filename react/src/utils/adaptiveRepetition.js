@@ -1,4 +1,5 @@
 export const MASTERY_STREAK = 2;
+export const NASOBILKA_PROGRESS_ID = 'adaptivneOpakovanie';
 
 export function isMastered(stat) {
   return Number(stat?.streak) >= MASTERY_STREAK;

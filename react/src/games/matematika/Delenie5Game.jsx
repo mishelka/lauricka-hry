@@ -5,8 +5,9 @@ import MathGameLayout from '../../atomic/MathGameLayout';
 import { GameToolbar, GameStatus } from '../../atomic/GameLayout';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DELENIE_5_GROUPS, DELENIE_5_RULES } from '../../data/delenie5Data';
+import { getMathFactId } from '../../data/nasobenieDelenieData';
 import { getStarCount, shuffleArray, triggerFireworks } from '../../utils/gameUtils';
-import { getLevelStars, updateLevelBestStars } from '../../utils/player';
+import { getLevelStars, recordNasobilkaAnswer, updateLevelBestStars } from '../../utils/player';
 import useDevUnlock from '../../utils/useDevUnlock';
 import BlockOutGame from '../odmeny/BlockOutGame';
 import { isBlockOutLevelImplemented } from '../odmeny/blockOutLevels';
@@ -140,6 +141,7 @@ export default function Delenie5Game() {
       if (current.hint) setActiveHint(current.hint);
       const isFirstAttempt = mistakesOnCurrent === 0;
       if (isFirstAttempt) setHit(prev => prev + 1);
+        recordNasobilkaAnswer(getMathFactId('divide', current.a, current.b), true);
       triggerFireworks(fireworksRef.current);
 
       setTimeout(() => {
@@ -148,6 +150,7 @@ export default function Delenie5Game() {
       return;
     }
 
+    recordNasobilkaAnswer(getMathFactId('divide', current.a, current.b), false);
     setStatus('wrong');
     const newMiss = miss + 1;
     setMiss(newMiss);
