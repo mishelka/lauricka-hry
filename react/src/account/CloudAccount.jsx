@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react';
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from '@convex-dev/auth/methods/username-password/react';
-import { DEFAULT_MIN_PASSWORD_LENGTH } from '@convex-dev/auth/methods/username-password';
 import { ConvexReactClient, useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { GAME_STORAGE_EVENT, readGameSnapshot } from '../utils/gameStorage';
+import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_PATTERN } from './devicePin.js';
 import './CloudAccount.css';
 
 const authApi = api.auth;
@@ -144,52 +144,96 @@ const authErrors = {
   USERNAME_TAKEN: 'Toto používateľské meno už existuje.',
   USERNAME_TOO_SHORT: 'Používateľské meno je príliš krátke.',
   USERNAME_TOO_LONG: 'Používateľské meno je príliš dlhé.',
-  USERNAME_HAS_INVALID_CHARACTERS: 'Použi písmená bez diakritiky, čísla alebo podčiarkovník.',
-  PASSWORD_TOO_SHORT: `Heslo musí mať aspoň ${DEFAULT_MIN_PASSWORD_LENGTH} znakov.`,
-  PASSWORD_TOO_LONG: 'Heslo je príliš dlhé.',
-  PASSWORD_TOO_COMMON: 'Vyber si menej bežné heslo.'
+  USERNAME_HAS_INVALID_CHARACTERS: 'Použi písmená bez diakritiky, čísla alebo podčiarkovník.'
 };
 
 function CredentialsForm() {
   const [register, setRegister] = useState(false);
+  const [linkDevice, setLinkDevice] = useState(false);
+  const [legacyLogin, setLegacyLogin] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const { signIn, pending: signingIn } = useSignInWithUsernamePassword(authApi);
-  const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(authApi);
-  const pending = signingIn || signingUp;
+  const { signIn } = useSignInWithUsernamePassword(authApi);
+  const { signUp } = useSignUpWithUsernamePassword(authApi);
 
   async function submit(event) {
     event.preventDefault();
-    if (pending) return;
+    if (submitting) return;
     const form = new FormData(event.currentTarget);
-    const credentials = { username: form.get('username').trim().toLowerCase(), password: form.get('password') };
+    const username = form.get('username').trim().toLowerCase();
+    const pin = form.get('pin');
+    const linkCode = linkDevice ? form.get('linkCode').replace(/\s/g, '').toLowerCase() : undefined;
     setError('');
+    setSubmitting(true);
     try {
-      const result = await (register ? signUp : signIn)(credentials);
-      if (result.status === 'complete') return;
-      setError(register ? authErrors[result.userError?.error] ?? 'Účet sa nepodarilo vytvoriť.' : 'Skontroluj používateľské meno a heslo.');
+      const credentials = legacyLogin
+        ? { password: form.get('legacyPassword') }
+        : await getPinCredentials(username, pin, { register, linkCode });
+      if (!credentials) {
+        setError(linkDevice ? 'Skontroluj kód na pridanie zariadenia.'
+          : 'Na novom zariadení použi kód z prehliadača, kde si už prihlásená.');
+        return;
+      }
+
+      const result = await (register ? signUp : signIn)({ username, password: credentials.password });
+      if (result.status === 'complete') {
+        if (!legacyLogin) rememberPinDevice(result.tokens.userId, username, credentials.code);
+        return;
+      }
+      setError(register ? authErrors[result.userError?.error] ?? 'Účet sa nepodarilo vytvoriť.'
+        : legacyLogin ? 'Skontroluj používateľské meno a heslo.'
+        : 'Skontroluj používateľské meno, PIN a prípadný kód zariadenia.');
     } catch {
       setError('Pripojenie k účtu sa nepodarilo. Skús to znova.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
   return <>
     <h2>{register ? 'Vytvoriť účet' : 'Prihlásiť sa'}</h2>
-    <form className="cloud-account-form" key={register} onSubmit={submit}>
+    <form className="cloud-account-form" key={legacyLogin ? 'legacy' : register ? 'register' : 'pin'} onSubmit={submit}>
       <label>Používateľské meno<input name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></label>
-      <label>Heslo<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}
-                         minLength={register ? DEFAULT_MIN_PASSWORD_LENGTH : undefined} required /></label>
-      <button type="submit" disabled={pending}>{register ? 'Vytvoriť účet' : 'Prihlásiť sa'}</button>
+      {legacyLogin ? <label>Heslo<input name="legacyPassword" type="password" autoComplete="current-password" required /></label>
+        : <label>Štvormiestny PIN
+        <input name="pin" type="password" inputMode="numeric" autoComplete="off"
+               pattern={PIN_PATTERN} minLength={PIN_LENGTH} maxLength={PIN_LENGTH} required />
+      </label>}
+      {linkDevice && <label>Kód z prihláseného zariadenia
+        <input name="linkCode" autoComplete="off" autoCapitalize="none" spellCheck={false} required />
+      </label>}
+      <button type="submit" disabled={submitting}>{register ? 'Vytvoriť účet' : 'Prihlásiť sa'}</button>
     </form>
     {error && <p role="alert">{error}</p>}
-    <button type="button" className="cloud-account-secondary" disabled={pending} onClick={() => { setError(''); setRegister(!register); }}>
+    <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
+      setError('');
+      setLinkDevice(false);
+      setLegacyLogin(false);
+      setRegister(!register);
+    }}>
       {register ? 'Už mám účet' : 'Chcem vytvoriť účet'}
     </button>
+    {!register && !legacyLogin && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
+      setError('');
+      setLinkDevice(!linkDevice);
+    }}>
+      {linkDevice ? 'Skryť pole pre kód' : 'Pridávam nové zariadenie'}
+    </button>}
+    {!register && <button type="button" className="cloud-account-secondary" disabled={submitting} onClick={() => {
+      setError('');
+      setLinkDevice(false);
+      setLegacyLogin(!legacyLogin);
+    }}>
+      {legacyLogin ? 'Prihlásiť sa PIN-om' : 'Mám pôvodný účet s heslom'}
+    </button>}
   </>;
 }
 
 function SignedInAccount({ cloud }) {
   const { signOut } = useAuthActions();
   const [error, setError] = useState('');
+  const [showLinkCode, setShowLinkCode] = useState(false);
+  const linkCode = cloud.accountId ? getPinLinkCode(cloud.accountId) : null;
   const accountMismatch = cloud.owner && cloud.owner.accountId !== cloud.accountId;
   const canEnable = cloud.accountId && !cloud.owner;
 
@@ -202,6 +246,15 @@ function SignedInAccount({ cloud }) {
     </>}
     {!accountMismatch && <p role="status">{cloud.status || (cloud.owner ? 'Pripravujem zálohu…' : '')}</p>}
     {error && <p role="alert">{error}</p>}
+    {linkCode && <div>
+      <button type="button" className="cloud-account-secondary" aria-expanded={showLinkCode} onClick={() => setShowLinkCode(!showLinkCode)}>
+        {showLinkCode ? 'Skryť kód zariadenia' : 'Zobraziť kód pre ďalšie zariadenie'}
+      </button>
+      {showLinkCode && <div className="cloud-account-form">
+        <p>Na druhom zariadení vyber „Pridávam nové zariadenie“ a zadaj tento kód spolu s menom a PIN-om. Kód si bezpečne odlož pre prípad, že sa údaje prehliadača vymažú.</p>
+        <label>Kód na pridanie zariadenia<input value={linkCode} readOnly onFocus={event => event.currentTarget.select()} /></label>
+      </div>}
+    </div>}
     <button type="button" className="cloud-account-secondary" onClick={async () => {
       try { await signOut(); }
       catch { setError('Odhlásenie sa nepodarilo. Skús to znova.'); }
