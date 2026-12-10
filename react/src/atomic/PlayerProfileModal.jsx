@@ -78,7 +78,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
 
   const smileys = useMemo(() => (isOpen ? getSmileyCollection() : []), [isOpen]);
   const stats = useMemo(() => (isOpen ? getPlayerStats() : null), [isOpen]);
-  const adaptiveProgress = useMemo(() => (isOpen ? getAdaptiveProgress(NASOBILKA_PROGRESS_ID) : {}), [isOpen]);
+  const adaptiveProgress = useMemo(() => (isOpen ? getAdaptiveProgress(NASOBILKA_PROGRESS_ID) : {}), [isOpen, playerName]);
   const nasobilkaOverview = useMemo(
     () => (isOpen ? getNasobilkaOverview(adaptiveProgress) : []),
     [isOpen, adaptiveProgress]

@@ -9,7 +9,7 @@ import { VYBRANE_Z_GROUPS } from '../data/vybraneZSlova.js';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData.js';
 import { applyAnswer, NASOBILKA_PROGRESS_ID } from './adaptiveRepetition.js';
 import { getNewNasobilkaRewards } from './nasobilkaRewards.js';
-import { initializeLauraMathProgress, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
+import { initializeLauraMathProgress, markLauraMultiplicationByOneOnce, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
 import { restoreLauraVybraneProgressOnce } from './lauraVybraneProgress.js';
 
 import { PYRAMID_STORAGE_KEY, writeGameStorage } from './gameStorage.js';
@@ -54,8 +54,9 @@ export function initializeLauraMathProgressOnce() {
     const state = loadState();
     const initialized = initializeLauraMathProgress(state);
     // Apply the correction after the earlier one-time grant, including on new browsers.
-    const nextState = resetLauraTwosProgressOnce(initialized || state) || initialized;
-    if (nextState) saveState(nextState);
+    const corrected = resetLauraTwosProgressOnce(initialized || state) || initialized;
+    const updated = markLauraMultiplicationByOneOnce(corrected || state) || corrected;
+    if (updated) saveState(updated);
   } catch {
     // Unavailable browser storage must not prevent the app from starting.
     // The marker is saved with progress, so a later load can retry safely.
@@ -559,8 +560,9 @@ export function setPlayerName(name) {
   const state = loadState();
   const trimmed = typeof name === 'string' ? name.trim() : '';
   state.playerName = trimmed;
-  const updated = restoreLauraVybraneProgressOnce(state, globalThis.navigator);
-  saveState(updated || state);
-  if (updated) window.dispatchEvent(new Event('lauricka-player-progress'));
+  const updatedMath = markLauraMultiplicationByOneOnce(state);
+  const updatedWords = restoreLauraVybraneProgressOnce(updatedMath || state, globalThis.navigator);
+  saveState(updatedWords || updatedMath || state);
+  if (updatedWords || updatedMath) window.dispatchEvent(new Event('lauricka-player-progress'));
   return trimmed;
 }

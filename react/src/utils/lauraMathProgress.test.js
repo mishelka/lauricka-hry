@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initializeLauraMathProgress, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
+import { initializeLauraMathProgress, markLauraMultiplicationByOneOnce, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData.js';
 import { isMastered } from './adaptiveRepetition.js';
 
@@ -108,4 +108,31 @@ test('reset runs once and does not clear subsequently earned knowledge after a r
   assert.equal(reloaded.games.adaptivneOpakovanie.adaptive['multiply-2-3'].streak, 1);
   assert.equal(reloaded.games.adaptivneOpakovanie.adaptive['multiply-1-3'].streak, 2);
   assert.equal(reloaded.games.adaptivneOpakovanie.adaptive['multiply-3-10'].streak, 2);
+});
+
+test('refreshes all nineteen multiplication-by-one facts once for Laurička', () => {
+  const state = {
+    playerName: ' Laurička ',
+    oneTimeUnlocks: { laura_math_1_2_10_v1: true, laura_math_2_reset_v1: true },
+    games: { adaptivneOpakovanie: { adaptive: {
+      'multiply-1-2': { correct: 7, wrong: 2, streak: 0 },
+      'multiply-2-3': { correct: 1, wrong: 0, streak: 1 },
+      'divide-3-1': { correct: 1, wrong: 0, streak: 1 }
+    } } }
+  };
+  const before = structuredClone(state);
+  const updated = markLauraMultiplicationByOneOnce(state);
+  const progress = updated.games.adaptivneOpakovanie.adaptive;
+  const mastered = NASOBENIE_DELENIE_FACTS.filter(fact => isMastered(progress[fact.id]));
+  assert.equal(mastered.length, 19);
+  assert.ok(mastered.every(fact => fact.op === 'multiply' && (fact.a === 1 || fact.b === 1)));
+  assert.deepEqual(progress['multiply-1-2'], { correct: 7, wrong: 2, streak: 2 });
+  for (const id of ['multiply-2-3', 'divide-3-1']) {
+    assert.deepEqual(progress[id], before.games.adaptivneOpakovanie.adaptive[id]);
+  }
+  assert.deepEqual(state, before);
+  assert.equal(markLauraMultiplicationByOneOnce({ ...state, playerName: 'Eva' }), null);
+  const reloaded = JSON.parse(JSON.stringify(updated));
+  reloaded.games.adaptivneOpakovanie.adaptive = {};
+  assert.equal(markLauraMultiplicationByOneOnce(reloaded), null);
 });
