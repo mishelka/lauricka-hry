@@ -4,7 +4,8 @@ import { NASOBILKA_PROGRESS_ID } from '../../utils/adaptiveRepetition';
 import { getAdaptiveProgress, recordNasobilkaAnswer } from '../../utils/player';
 import { PYRAMID_PLANTS } from './pyramidPlants';
 import {
-  activePyramidRow, getPyramidFact, getPyramidRoundSize, hasPyramidPractice, loadGarden, plantPyramid, saveGarden, waterPlant
+  activePyramidRow, getPyramidFact, getPyramidRoundSize, hasPyramidPractice, loadGarden, plantPyramid, saveGarden, waterPlant,
+  PYRAMID_MAX_TABLE
 } from './pyramidGarden';
 import styles from './PyramidGardenGame.module.scss';
 
@@ -194,7 +195,7 @@ export default function PyramidGardenGame() {
     <div className={styles.garden}>
       <div className={styles.playArea}>
         <section className={styles.board} aria-labelledby="pyramid-heading">
-          <h2 id="pyramid-heading">Násobenie a delenie do 5</h2>
+          <h2 id="pyramid-heading">Násobenie a delenie do {PYRAMID_MAX_TABLE}</h2>
           {roundSize > 0 && <p>Začni naspodku a vyrieš príklady až po vrchol.</p>}
           <div className={styles.pyramid}>
             {garden.rows.map((ids, index) => ids.length > 0 && (

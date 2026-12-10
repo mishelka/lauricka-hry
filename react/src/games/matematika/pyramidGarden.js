@@ -4,11 +4,12 @@ import { getFactWeight, isMastered } from '../../utils/adaptiveRepetition.js';
 import { PYRAMID_STORAGE_KEY, writeGameStorage } from '../../utils/gameStorage.js';
 
 const ROW_SIZES = [4, 3, 2, 1];
-const PRODUCT_RANGES = [[1, 8], [9, 12], [15, 16], [20, 25]];
+export const PYRAMID_MAX_TABLE = 7;
+const PRODUCT_RANGES = [[1, 8], [9, 20], [21, 40], [41, PYRAMID_MAX_TABLE * 10]];
 
 const FACTS = NASOBENIE_DELENIE_FACTS.filter(fact => {
-  if (fact.op === 'divide') return fact.b >= 2 && fact.b <= 5 && fact.result <= 5;
-  return fact.a <= 5 && fact.b <= 5 && (fact.a >= 2 || fact.b >= 2);
+  if (fact.op === 'divide') return fact.b <= PYRAMID_MAX_TABLE;
+  return Math.min(fact.a, fact.b) <= PYRAMID_MAX_TABLE;
 });
 const FACTS_BY_ID = new Map(FACTS.map(fact => [fact.id, fact]));
 const ROW_POOLS = PRODUCT_RANGES.map(([min, max]) => FACTS.filter(fact => {
@@ -56,8 +57,8 @@ export function plantPyramid(garden, practiceProgress) {
       const eligible = remaining.filter(({ fact }) => !operation || fact.op === operation);
       const ranked = (eligible.length ? eligible : remaining).sort((a, b) => (
         a.repeated - b.repeated
-        || Number(families.has(a.family)) - Number(families.has(b.family))
         || a.appearances - b.appearances
+        || Number(families.has(a.family)) - Number(families.has(b.family))
         || a.priority - b.priority
       ));
       const { fact, family } = ranked[0];

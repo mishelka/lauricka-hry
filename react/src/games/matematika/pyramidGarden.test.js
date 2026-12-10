@@ -12,9 +12,9 @@ test('adjacent flowers use different examples with both operations and increasin
   });
   let garden = plantPyramid({ flowers: 0, progress: {} }, {});
   const familiar = Object.fromEntries(garden.rows.flat().map(id => [id, { streak: MASTERY_STREAK - 1 }]));
-  const topExamples = new Set();
+  const seenExamples = new Set(garden.rows.flat());
 
-  for (let round = 0; round < 40; round++) {
+  for (let round = 0; round < 80; round++) {
     const next = plantPyramid(garden, familiar);
     const previousIds = new Set(garden.rows.flat());
     assert.deepEqual(next.rows.map(row => row.length), [4, 3, 2, 1]);
@@ -32,11 +32,18 @@ test('adjacent flowers use different examples with both operations and increasin
 
     const top = getPyramidFact(next.rows[3][0]);
     assert.notEqual(top.op, getPyramidFact(garden.rows[3][0]).op);
-    topExamples.add(top.id);
+    for (const id of next.rows.flat()) seenExamples.add(id);
     garden = next;
   }
 
-  assert.equal(topExamples.size, 6);
+  const expected = NASOBENIE_DELENIE_FACTS.filter(fact => (
+    fact.op === 'multiply' ? fact.a <= 7 || fact.b <= 7 : fact.b <= 7
+  ));
+  assert.equal(expected.length, 161);
+  assert.deepEqual(seenExamples, new Set(expected.map(fact => fact.id)));
+  assert.equal(getPyramidFact('multiply-7-10').result, 70);
+  assert.equal(getPyramidFact('divide-70-7').result, 10);
+  assert.equal(getPyramidFact('multiply-8-8'), undefined);
 });
 
 test('mastered examples never fill unavailable spaces and a short pyramid still earns a flower', () => {
