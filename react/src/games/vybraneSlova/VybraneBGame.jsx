@@ -1,4 +1,3 @@
-import { ParentMasteryToggle } from '../../parent/ParentMode';
 import AnswerProgress from '../../atomic/AnswerProgress';
 import { learningSounds } from '../../utils/learningSounds';
 import { GameToolbar, GameStatus } from '../../atomic/GameLayout';
@@ -245,8 +244,6 @@ export default function VybraneBGame() {
                   <small>{renderStars(best)}</small>
                   {!unlocked && <small>{`Najprv získaj 5★ v predchádzajúcom leveli`}</small>}
                 </button>
-                <ParentMasteryToggle label={`Level ${level + 1}`} mastered={best === MAX_STARS}
-                  gameId={'vybraneB'} levelIndex={level} levelCount={groups.length} onUpdate={setLevelStars} />
                 {best === MAX_STARS && (
                   <button
                     type="button"

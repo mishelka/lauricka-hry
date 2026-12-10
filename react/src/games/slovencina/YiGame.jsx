@@ -1,7 +1,6 @@
-import { ParentMasteryToggle } from '../../parent/ParentMode';
 import QuizGame from '../../atomic/QuizGame';
 import { YI_TASKS } from '../../data/tasks';
-import { getBestStars, setParentGameMastered, updateBestStars } from '../../utils/player';
+import { getBestStars, updateBestStars } from '../../utils/player';
 import { useState } from 'react';
 import { AUDIO_TALES } from '../../data/audioTales';
 
@@ -13,9 +12,7 @@ const options = [
 export default function YiGame() {
   const [bestStars, setBestStars] = useState(() => getBestStars('yi'));
 
-  return <>
-    <ParentMasteryToggle label="Mäkké a tvrdé" mastered={bestStars === 5}
-      onChange={mastered => setBestStars(setParentGameMastered('yi', mastered))} />
+  return (
     <QuizGame
       title="Mäkká alebo Tvrdá spoluhláska?"
       tasks={YI_TASKS}
@@ -27,5 +24,5 @@ export default function YiGame() {
       onResult={stars => setBestStars(updateBestStars('yi', stars))}
       taleUrl={AUDIO_TALES.yi}
     />
-  </>;
+  );
 }

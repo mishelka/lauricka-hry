@@ -1,4 +1,3 @@
-import { ParentMasteryToggle } from '../../parent/ParentMode';
 import AnswerProgress from '../../atomic/AnswerProgress';
 import { learningSounds } from '../../utils/learningSounds';
 import { GameToolbar, GameStatus } from '../../atomic/GameLayout';
@@ -154,8 +153,6 @@ export default function SlovaYiGame() {
                   </div>
                   {!unlocked && <small>{`Najprv získaj 5★ v leveli ${level}`}</small>}
                 </button>
-                <ParentMasteryToggle label={`Level ${level + 1}`} mastered={best === MAX_STARS}
-                  gameId={'slovaYi'} levelIndex={level} levelCount={groups.length} onUpdate={setLevelStars} />
                 {best === MAX_STARS && (
                   <AudioTalePlayer
                     taleUrl={levelTaleUrl}

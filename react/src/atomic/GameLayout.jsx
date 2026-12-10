@@ -42,8 +42,9 @@ export default function GameLayout({ children }) {
 
   useLayoutEffect(() => {
     setMenuOpen(false);
+    if (parentMode.enabled) setProfileOpen(false);
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname, parentMode.enabled]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -91,7 +92,7 @@ export default function GameLayout({ children }) {
           <div className="header-title-slot" ref={setTitleSlot}>
             <h1 className="header-default-title">{title}</h1>
           </div>
-          <div className="header-action-slot">
+          {!parentMode.enabled && <div className="header-action-slot">
             <button type="button" className="header-menu-toggle" ref={menuButtonRef} aria-label="Menu hry" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => {
               setMenuOpen(!menuOpen);
               if (!menuOpen) requestAnimationFrame(() => actionSlot?.querySelector('button:not(:disabled)')?.focus());
@@ -101,8 +102,8 @@ export default function GameLayout({ children }) {
             <div className="header-menu-content" ref={setActionSlot} id={menuId} data-open={menuOpen}>
               <div className="header-default-actions">{rightAction}</div>
             </div>
-          </div>
-          <SoundToggle />
+          </div>}
+          {!parentMode.enabled && <SoundToggle />}
           <button type="button" className="header-icon-button header-parent" onClick={parentMode.toggle}
                   disabled={!parentMode.available} aria-pressed={parentMode.enabled} aria-label="Rodičovský mód"
                   title={parentMode.enabled ? 'Vypnúť rodiča' : 'Zapnúť rodiča'}>
@@ -111,7 +112,7 @@ export default function GameLayout({ children }) {
               <path d="M2 21v-3a6 6 0 0 1 12 0v3M14 21v-2a4 4 0 0 1 8 0v2" strokeLinecap="round" />
             </svg>
           </button>
-          <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={getPlayerName() || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>
+          {!parentMode.enabled && <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={getPlayerName() || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>}
         </header>
         <div className="game-status-slot" ref={setStatusSlot} />
       </div>

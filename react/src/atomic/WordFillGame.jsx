@@ -1,4 +1,3 @@
-import { ParentMasteryToggle } from '../parent/ParentMode';
 import { learningSounds } from '../utils/learningSounds';
 import { GameToolbar, GameStatus } from './GameLayout';
 import { useMemo, useRef, useState } from 'react';
@@ -285,8 +284,6 @@ export default function WordFillGame({ title, gameId, levelGroups, sourceWords }
                   <span className="level-stars">{renderStars(best)}</span>
                   {!unlocked && <small>Najprv získaj 5★ v predchádzajúcom leveli</small>}
                 </button>
-                <ParentMasteryToggle label={`Level ${level + 1}`} mastered={best === MAX_STARS}
-                  gameId={gameId} levelIndex={level} levelCount={groups.length} onUpdate={setLevelStars} />
                 {best === MAX_STARS && (
                   <AudioTalePlayer
                     taleUrl={levelTaleUrl}

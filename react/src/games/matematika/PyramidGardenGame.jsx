@@ -1,5 +1,3 @@
-import { useParentMode, ParentMasteryToggle } from '../../parent/ParentMode';
-import { PYRAMID_STORAGE_KEY, writeGameStorage } from '../../utils/gameStorage';
 import { useEffect, useRef, useState } from 'react';
 import { GARDEN_GROWTH_START, GARDEN_WATER_START, learningSounds } from '../../utils/learningSounds';
 import { NASOBILKA_PROGRESS_ID } from '../../utils/adaptiveRepetition';
@@ -7,7 +5,7 @@ import { getAdaptiveProgress, recordNasobilkaAnswer } from '../../utils/player';
 import { PYRAMID_PLANTS } from './pyramidPlants';
 import {
   activePyramidRow, getMasteredPyramidLevels, getPyramidFact, getPyramidFlowerCount, getPyramidLevel,
-  getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid, PYRAMID_LEVEL_COUNT, saveGarden, setPyramidLevelMastered, waterPlant
+  getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid, PYRAMID_LEVEL_COUNT, saveGarden, waterPlant
 } from './pyramidGarden';
 import styles from './PyramidGardenGame.module.scss';
 
@@ -111,7 +109,6 @@ function getStage(solved, total) {
 }
 
 export default function PyramidGardenGame() {
-  const { enabled: parentMode } = useParentMode();
   const [garden, setGarden] = useState(() => loadGarden(practiceProgress()));
   const [selected, setSelected] = useState(null);
   const [answer, setAnswer] = useState('');
@@ -134,7 +131,7 @@ export default function PyramidGardenGame() {
   const collectionCount = masteredLevels.length;
   const canPlant = complete && collectionCount < PYRAMID_LEVEL_COUNT;
   const id = selected ?? garden.rows[row]?.find(factId => !garden.solved.includes(factId));
-  const current = getPyramidFact(id);
+  const current = complete ? null : getPyramidFact(id);
   const solved = garden.solved.length;
   const flower = PYRAMID_PLANTS[level - 1];
   const stage = getStage(plantGrowth.solved, roundSize);
@@ -251,20 +248,6 @@ export default function PyramidGardenGame() {
         </section>}
       </div>
 
-      {parentMode && <section className="parent-pyramid-levels" aria-labelledby="parent-pyramid-heading">
-        <h2 id="parent-pyramid-heading">Úrovne pyramídy</h2>
-        <ul>{PYRAMID_PLANTS.map((item, index) => (
-          <li key={item.id}>
-            <strong>Level {index + 1}: {item.name}</strong>
-            <ParentMasteryToggle label={`Kvietková pyramída, level ${index + 1}`}
-              mastered={masteredLevels.includes(index + 1)} onChange={mastered => {
-                const updated = setPyramidLevelMastered(garden, index + 1, mastered);
-                writeGameStorage(PYRAMID_STORAGE_KEY, JSON.stringify(updated));
-                setGarden(updated);
-              }} />
-          </li>
-        ))}</ul>
-      </section>}
       <section className={styles.collection} aria-labelledby="collection-heading">
         <div className={styles.collectionHeading}>
           <h2 id="collection-heading">Moja zbierka</h2>
