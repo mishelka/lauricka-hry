@@ -16,7 +16,6 @@ const authApi = api.auth;
 const portablePinEnabled = import.meta.env.VITE_ENABLE_PORTABLE_PIN === 'true';
 const portableCredentials = { signInWithUsernamePassword: authApi.signInWithPortablePin, signUpWithUsernamePassword: authApi.createPortablePinAccount };
 const OWNER_KEY = 'laurickaBackupOwnerV1';
-const ACTIVATION_KEY = 'laurickaBackupActiveSessionV1';
 const cloudUrl = import.meta.env.VITE_CONVEX_URL;
 export const isCloudBackupConfigured = import.meta.env.VITE_ENABLE_CONVEX_BACKUP === 'true' && Boolean(cloudUrl);
 // Enable only after the account-scoped restore queries and index are deployed and verified.
@@ -75,9 +74,6 @@ function CloudBackup({ children }) {
     if (!isCloudRestoreEnabled) return;
     if (!isAuthenticated || !accountId) {
       setActivation(null);
-      if (!isLoading && !isAuthenticated) {
-        try { localStorage.removeItem(ACTIVATION_KEY); } catch { /* storage unavailable */ }
-      }
       return;
     }
     let active = true;
@@ -88,7 +84,7 @@ function CloudBackup({ children }) {
       setStatus('Načítavam pokrok…');
       try {
         const result = await withBrowserLock(() => activateProgressAccount({
-          accountId, ownerKey: OWNER_KEY, activationKey: ACTIVATION_KEY, readOwner, stillSignedIn,
+          accountId, ownerKey: OWNER_KEY, readOwner, stillSignedIn,
           listBackups: id => convex.query(api.gameBackups.listForAccount, { accountId: id }),
           readBackup: (backupId, id) => convex.query(api.gameBackups.readForAccount, { backupId, accountId: id })
         }));

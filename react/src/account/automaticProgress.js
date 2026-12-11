@@ -36,13 +36,8 @@ export function hasLocalGameProgress(snapshot, { protectUnknown = true } = {}) {
 
 // Called before the first upload in an authenticated session. If the read fails,
 // callers must keep uploads disabled rather than seed over an existing backup.
-export async function activateProgressAccount({ accountId, ownerKey, activationKey, readOwner, stillSignedIn, listBackups, readBackup }) {
+export async function activateProgressAccount({ accountId, ownerKey, readOwner, stillSignedIn, listBackups, readBackup }) {
   if (!stillSignedIn()) return null;
-  const priorOwner = readOwner();
-  if (priorOwner?.accountId === accountId &&
-      localStorage.getItem(activationKey) === priorOwner.browserId) {
-    return { owner: priorOwner, seed: true };
-  }
   const backups = await listBackups(accountId);
   let snapshot = null;
   for (const backup of backups) {
@@ -66,6 +61,5 @@ export async function activateProgressAccount({ accountId, ownerKey, activationK
     // First device with no server backup: keep the current local progress.
     localStorage.setItem(ownerKey, JSON.stringify(owner));
   }
-  localStorage.setItem(activationKey, owner.browserId);
   return { owner, seed: !snapshot, baseline: JSON.stringify(readGameSnapshot()) };
 }
