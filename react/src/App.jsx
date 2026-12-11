@@ -27,6 +27,8 @@ import { AudioTalePlayer, PlayIcon, PauseIcon, SmileyIcon } from './atomic';
 import { AUDIO_TALES } from './data/audioTales';
 import { useEffect, useMemo, useState } from "react";
 import { renderStars } from './utils/renderUtils.jsx';
+import { GAME_STORAGE_EVENT } from './utils/gameStorage';
+import { PYRAMID_LEVEL_COUNT, readSavedPyramidFlowerCount } from './games/matematika/pyramidGarden';
 
 export const TopActionsContext = GameLayoutContext;
 const VYBRANE_LETTERS = ['b', 'm', 'p', 'r', 's', 'v', 'z'];
@@ -38,6 +40,7 @@ function MenuPage() {
   const noLevels = parentMode ? <span className="parent-menu-note">Bez pevných levelov</span> : undefined;
   const navigate = useNavigate();
   const location = useLocation();
+  const [collectedFlowers, setCollectedFlowers] = useState(readSavedPyramidFlowerCount);
   const [menuStars, setMenuStars] = useState(() => ({
     yi: getBestStars('yi'),
     obojake: getBestStars('obojake'),
@@ -58,6 +61,7 @@ function MenuPage() {
   }));
 
   function refreshMenuStars() {
+    setCollectedFlowers(readSavedPyramidFlowerCount());
     setMenuStars({
       yi: getBestStars('yi'),
       obojake: getBestStars('obojake'),
@@ -96,10 +100,12 @@ function MenuPage() {
     window.addEventListener('focus', onFocus);
     window.addEventListener('storage', onStorage);
     window.addEventListener('lauricka-player-progress', onStorage);
+    window.addEventListener(GAME_STORAGE_EVENT, onStorage);
     return () => {
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('lauricka-player-progress', onStorage);
+      window.removeEventListener(GAME_STORAGE_EVENT, onStorage);
     };
   }, []);
 
@@ -189,7 +195,7 @@ function MenuPage() {
           <MenuItem title="Kvietky"
                     url="/kvietkova-pyramida"
                     type="text"
-                    data="🌼"
+                    data={`🌼 ${collectedFlowers} z ${PYRAMID_LEVEL_COUNT}`}
                     className="btn-menu-pyramid"
                     control={parentMode ? <ParentPyramidPicker /> : undefined}
           />

@@ -35,6 +35,22 @@ export function getCompletedPyramidLevels(garden) {
   return getMasteredPyramidLevels(garden).length;
 }
 
+export function readSavedPyramidFlowerCount() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PYRAMID_STORAGE_KEY));
+    if (Array.isArray(saved?.masteredLevels)) return getCompletedPyramidLevels(saved);
+    const flowers = saved?.flowers;
+    if (!Number.isSafeInteger(flowers) || flowers < 0) return 0;
+    const legacy = saved.legacyFlowers;
+    return getCompletedPyramidLevels({
+      flowers,
+      legacyFlowers: Number.isSafeInteger(legacy) && legacy >= 0 && legacy <= flowers ? legacy : flowers
+    });
+  } catch {
+    return 0;
+  }
+}
+
 export function setPyramidLevelMastered(garden, level, mastered) {
   if (!Number.isInteger(level) || level < 1 || level > PYRAMID_LEVEL_COUNT || typeof mastered !== 'boolean') {
     throw new Error('Neplatná úroveň pyramídy.');

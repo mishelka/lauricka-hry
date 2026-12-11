@@ -5,7 +5,7 @@ import { MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
 import {
   activePyramidRow, getCompletedPyramidLevels, getPyramidFact, getPyramidFlowerCount,
   getMasteredPyramidLevels, setPyramidLevelMastered, setParentPyramidCurrentLevel, getPyramidLevel, getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid,
-  saveGarden, waterPlant
+  readSavedPyramidFlowerCount, saveGarden, waterPlant
 } from './pyramidGarden.js';
 
 function solveRound(garden) {
@@ -142,4 +142,23 @@ test('selecting a flower level preserves the old board and opens the chosen leve
   const replay = setParentPyramidCurrentLevel(complete, 1, {});
   assert.equal(getPyramidLevel(replay), 1);
   assert.ok(activePyramidRow(replay) >= 0);
+});
+
+
+test('the menu counts the same unique collected flowers as the garden', () => {
+  const prior = globalThis.localStorage;
+  let stored = null;
+  try {
+    globalThis.localStorage = { getItem: () => stored };
+    assert.equal(readSavedPyramidFlowerCount(), 0);
+    stored = '{"flowers":10,"legacyFlowers":8}';
+    assert.equal(readSavedPyramidFlowerCount(), 8);
+    stored = '{"flowers":10,"masteredLevels":[1,2,2,30,31,0]}';
+    assert.equal(readSavedPyramidFlowerCount(), 3);
+    stored = '{';
+    assert.equal(readSavedPyramidFlowerCount(), 0);
+  } finally {
+    if (prior === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prior;
+  }
 });
