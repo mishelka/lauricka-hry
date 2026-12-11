@@ -6,5 +6,6 @@ import username from '@convex-dev/auth/components/username/convex.config.js';
 const app = defineApp();
 app.use(auth);
 app.use(password);
+app.use(password, { name: "portablePinPassword" });
 app.use(username);
 export default app;

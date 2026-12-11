@@ -6,7 +6,7 @@ import { getFactState, getNasobilkaOverview } from '../utils/nasobilkaRewards';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData';
 import { MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
 import { SmileyIcon, ChartIcon, CalculatorIcon } from './Icons';
-import { CloudAccountPage, ProfileSignOut, useCloudAccount } from '../account/CloudAccount';
+import { CloudAccountPage, ProfilePinSettings, ProfileSignOut, useCloudAccount } from '../account/CloudAccount';
 
 const VYBRANE_ILLUSTRATED_WORDS = {
   B: 'býk',
@@ -212,7 +212,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                   </button>
                 )}
               </div>
-              {account?.isAuthenticated && <ProfileSignOut />}
+              {account?.isAuthenticated && <><ProfileSignOut /><ProfilePinSettings /></>}
               <p className="profile-subtitle">Tvoja zbierka smajlíkov a herné štatistiky</p>
             </div>
           </div>

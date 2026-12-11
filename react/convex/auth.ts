@@ -8,3 +8,140 @@ export const { signUpWithUsernamePassword, signInWithUsernamePassword } = setupU
   component: components.authPassword,
   usernameComponent: components.authUsername
 }).attachUserCallbacks({ createUser: internal.users.createUser });
+
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { v, type ObjectType, type PropertyValidators } from 'convex/values';
+import type { RegisteredMutation } from 'convex/server';
+import { query, type MutationCtx } from './_generated/server';
+
+declare const process: { env: Record<string, string | undefined> };
+type Tokens = { accessToken: string; refreshToken: string; refreshTokenExpiresAt: number; userId: string };
+type PortableCtx = MutationCtx & { convexAuth: {
+  completeSignUp(args: { profile: Record<string, never>; authenticatedBy: typeof components.portablePinPassword }): Promise<Tokens>;
+  completeSignIn(args: { userId: string; profile: Record<string, never>; authenticatedBy: typeof components.portablePinPassword }): Promise<Tokens>;
+  revokeOtherSessions(): Promise<number>;
+}};
+type BindPortable = (config: { name: 'portablePin'; createUser: typeof internal.users.createUser }) => {
+  authMutation<Args extends PropertyValidators, Result>(spec: {
+    args: Args; handler: (ctx: PortableCtx, args: ObjectType<Args>) => Promise<Result>;
+  }): RegisteredMutation<'public', ObjectType<Args>, Promise<Result>>;
+};
+
+// The installed Auth 2.1 runtime supports this builder; its declaration
+// intentionally does not promise stability. Fail closed if it ever changes.
+const bind = (auth as typeof auth & { bindMethod?: BindPortable }).bindMethod;
+if (typeof bind !== 'function') throw new Error('Unsupported auth package version.');
+const portable = bind({ name: 'portablePin', createUser: internal.users.createUser });
+const portableStore = components.portablePinPassword;
+const usernames = components.authUsername;
+const credentials = { username: v.string(), password: v.string() };
+const day = 24 * 60 * 60 * 1000;
+const maxAttempts = 5;
+
+function isPin(pin: string) { return /^[0-9]{4}$/.test(pin); }
+function weak(pin: string) { return /^(\d)\1{3}$/.test(pin) || ['1234', '4321', '0123', '9876', '1212', '1112', '2580', '1010'].includes(pin); }
+function isUsername(name: string) { return name === name.trim() && /^[\p{L}\p{N}_ -]{1,60}$/u.test(name); }
+const error = <T extends string>(code: T) => ({ status: 'error' as const, userError: { error: code } });
+
+async function pinDigest(userId: string, pin: string) {
+  const pepper = process.env.PORTABLE_PIN_PEPPER;
+  if (!pepper || !/^[0-9a-f]{64}$/i.test(pepper)) throw new Error('PIN service is not configured.');
+  const bytes = Uint8Array.from(pepper.match(/../g)!, pair => parseInt(pair, 16));
+  const key = await crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(JSON.stringify(['portable-pin-v1', userId, pin])));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export const createPortablePinAccount = portable.authMutation({
+  args: credentials,
+  handler: async (ctx, { username, password: pin }) => {
+    if (!isUsername(username)) return error('INVALID_USERNAME');
+    if (!isPin(pin) || weak(pin)) return error('WEAK_PIN');
+    if (await ctx.runQuery(usernames.public.getUserIdByUsername, { username }) !== null) return error('USERNAME_TAKEN');
+    const tokens = await ctx.convexAuth.completeSignUp({ profile: {}, authenticatedBy: portableStore });
+    const userId = ctx.db.normalizeId('users', tokens.userId);
+    if (!userId) throw new Error('Could not create game profile.');
+    const name = await ctx.runMutation(usernames.public.setUsername, { userId, username });
+    if (!name.success) throw new Error('Could not reserve username.');
+    const result = await ctx.runMutation(portableStore.public._internal_dangerous_setPassword, {
+      userId, password: await pinDigest(userId, pin), minimumLength: 10
+    });
+    if (!result.success) throw new Error('Could not set PIN.');
+    await ctx.db.insert('portablePins', { userId, attempts: [] });
+    return { status: 'complete' as const, tokens };
+  }
+});
+
+export const signInWithPortablePin = portable.authMutation({
+  args: credentials,
+  handler: async (ctx, { username, password: pin }) => {
+    const invalid = () => error('INVALID_CREDENTIALS');
+    if (!isUsername(username) || !isPin(pin)) return invalid();
+    const found = await ctx.runQuery(usernames.public.getUserIdByUsername, { username });
+    const userId = found && ctx.db.normalizeId('users', found);
+    if (!userId) return invalid();
+    const row = await ctx.db.query('portablePins').withIndex('by_user', q => q.eq('userId', userId)).unique();
+    if (!row) return invalid();
+    const now = Date.now();
+    const attempts = row.attempts.filter(time => time > now - day);
+    if (attempts.length >= maxAttempts) return invalid();
+    const result = await ctx.runMutation(portableStore.public.verifyPassword, { userId, password: await pinDigest(userId, pin) });
+    if (!result.success) {
+      await ctx.db.patch(row._id, { attempts: [...attempts, now] });
+      return invalid();
+    }
+    await ctx.db.patch(row._id, { attempts: [] });
+    const tokens = await ctx.convexAuth.completeSignIn({ userId, profile: {}, authenticatedBy: portableStore });
+    return { status: 'complete' as const, tokens };
+  }
+});
+
+export const setMyPortablePin = portable.authMutation({
+  args: { pin: v.string(), currentPin: v.optional(v.string()) },
+  handler: async (ctx, { pin, currentPin }) => {
+    const id = await getAuthUserId(ctx, components.auth);
+    const userId = id && ctx.db.normalizeId('users', id);
+    if (!userId) return error('NOT_LOGGED_IN');
+    if (!isPin(pin) || weak(pin)) return error('WEAK_PIN');
+    const username = await ctx.runQuery(usernames.public.getUsername, { userId });
+    if (!username) return error('INVALID_USERNAME');
+    const row = await ctx.db.query('portablePins').withIndex('by_user', q => q.eq('userId', userId)).unique();
+    if (row) {
+      if (!currentPin || !isPin(currentPin)) return error('INVALID_CREDENTIALS');
+      const now = Date.now();
+      const attempts = row.attempts.filter(time => time > now - day);
+      if (attempts.length >= maxAttempts) return error('INVALID_CREDENTIALS');
+      const result = await ctx.runMutation(portableStore.public.verifyPassword, { userId, password: await pinDigest(userId, currentPin) });
+      if (!result.success) {
+        await ctx.db.patch(row._id, { attempts: [...attempts, now] });
+        return error('INVALID_CREDENTIALS');
+      }
+    }
+    const result = await ctx.runMutation(portableStore.public._internal_dangerous_setPassword, { userId, password: await pinDigest(userId, pin), minimumLength: 10 });
+    if (!result.success) throw new Error('Could not set PIN.');
+    if (row) {
+      await ctx.db.patch(row._id, { attempts: [] });
+      // A linked browser must not be able to sign in again using a superseded
+      // legacy PIN. The library does not expose a credential-delete function.
+      const retired = await ctx.runMutation(components.authPassword.public._internal_dangerous_setPassword, {
+        userId, password: crypto.randomUUID() + crypto.randomUUID(), minimumLength: 10
+      });
+      if (!retired.success) throw new Error('Could not retire the previous credential.');
+      await ctx.convexAuth.revokeOtherSessions();
+    } else await ctx.db.insert('portablePins', { userId, attempts: [] });
+    return { status: 'saved' as const };
+  }
+});
+
+export const myPinProfile = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ username: v.string(), hasPin: v.boolean() })),
+  handler: async ctx => {
+    const id = await getAuthUserId(ctx, components.auth);
+    const userId = id && ctx.db.normalizeId('users', id);
+    if (!userId) return null;
+    const username = await ctx.runQuery(usernames.public.getUsername, { userId });
+    const row = await ctx.db.query('portablePins').withIndex('by_user', q => q.eq('userId', userId)).unique();
+    return typeof username === 'string' ? { username, hasPin: row !== null } : null;
+  }
+});

@@ -49,11 +49,14 @@ export async function activateProgressAccount({ accountId, ownerKey, activationK
     if (!stillSignedIn()) return null;
     const candidate = await readBackup(backup.id, accountId);
     if (!stillSignedIn()) return null;
-    if (!hasLocalGameProgress(candidate, { protectUnknown: false })) continue;
+    if (candidate == null) continue;
+    // The latest server snapshot is authoritative even when it legitimately
+    // contains no progress. Never seed unrelated local data over a stored save.
     snapshot = candidate;
     break;
   }
   if (!stillSignedIn()) return null;
+  if (!snapshot && backups.length) throw new Error('Server backup changed before it could be read.');
   const existing = readOwner();
   const switching = Boolean(existing && existing.accountId !== accountId);
   const owner = !existing || switching ? { accountId, browserId: crypto.randomUUID() } : existing;

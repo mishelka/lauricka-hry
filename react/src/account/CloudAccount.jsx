@@ -8,9 +8,13 @@ import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_P
 import CloudRestore from './CloudRestore';
 import GameProgressTransfer from './GameProgressTransfer';
 import { activateProgressAccount } from './automaticProgress';
+import LocalProgressPinSetup from './LocalProgressPinSetup';
+import { getLocalMigrationOffer, validatePinSetup } from './localProgressMigration';
 import './CloudAccount.css';
 
 const authApi = api.auth;
+const portablePinEnabled = import.meta.env.VITE_ENABLE_PORTABLE_PIN === 'true';
+const portableCredentials = { signInWithUsernamePassword: authApi.signInWithPortablePin, signUpWithUsernamePassword: authApi.createPortablePinAccount };
 const OWNER_KEY = 'laurickaBackupOwnerV1';
 const ACTIVATION_KEY = 'laurickaBackupActiveSessionV1';
 const cloudUrl = import.meta.env.VITE_CONVEX_URL;
@@ -40,6 +44,11 @@ function CloudBackup({ children }) {
   const [owner, setOwner] = useState(readOwner);
   const [status, setStatus] = useState('');
   const [activation, setActivation] = useState(null);
+  const [localOnly, setLocalOnly] = useState(false);
+  const [skipOffer, setSkipOffer] = useState(false);
+  const [offer] = useState(() => portablePinEnabled ? getLocalMigrationOffer({
+    snapshot: readGameSnapshot(), hasAccountOwner: Boolean(readOwner())
+  }) : null);
   const session = useRef(null);
   session.current = isAuthenticated ? accountId : null;
   const requestBackup = useRef(null);
@@ -187,12 +196,14 @@ function CloudBackup({ children }) {
     };
   }, [isAuthenticated, accountId, owner, save, activation]);
 
-  const showGames = !isCloudRestoreEnabled || (isAuthenticated && accountId && activation?.accountId === accountId);
+  const showGames = !isCloudRestoreEnabled || (localOnly && !isAuthenticated && !isLoading) || (isAuthenticated && accountId && activation?.accountId === accountId);
   return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), status }}>
     {showGames ? children : <main className="cloud-activation">
       {isLoading || isAuthenticated
         ? <p role="status">{status || 'Načítavam pokrok…'}</p>
-        : <CloudAccountPage />}
+        : offer && !skipOffer ? <LocalPinOffer playerName={offer.playerName}
+          onDefer={() => setLocalOnly(true)} onSignIn={() => setSkipOffer(true)} />
+          : <CloudAccountPage />}
     </main>}
   </CloudContext.Provider>;
 }
@@ -210,6 +221,116 @@ const authErrors = {
   USERNAME_TOO_LONG: 'Používateľské meno je príliš dlhé.',
   USERNAME_HAS_INVALID_CHARACTERS: 'Použi písmená bez diakritiky, čísla alebo podčiarkovník.'
 };
+
+function LocalPinOffer({ playerName, onDefer, onSignIn }) {
+  const { signUp } = useSignUpWithUsernamePassword(portableCredentials);
+  return <LocalProgressPinSetup playerName={playerName} onDefer={onDefer} onSignIn={onSignIn}
+    createAccount={async ({ name, pin }) => {
+      const result = await signUp({ username: name, password: pin });
+      if (result.status === 'complete') return result;
+      if (result.userError?.error === 'USERNAME_TAKEN') return { status: 'name-taken' };
+      if (result.userError?.error === 'WEAK_PIN') return { status: 'weak-pin' };
+      if (result.userError?.error === 'INVALID_USERNAME') return { status: 'invalid-name' };
+      return { status: 'error' };
+    }} />;
+}
+
+function PortableCredentialsForm({ initialRegister, showModeSwitch }) {
+  const [register, setRegister] = useState(initialRegister);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const { signIn } = useSignInWithUsernamePassword(portableCredentials);
+  const { signUp } = useSignUpWithUsernamePassword(portableCredentials);
+  const { signIn: signInLegacy } = useSignInWithUsernamePassword(authApi);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (pending) return;
+    const fields = new FormData(event.currentTarget);
+    const username = String(fields.get('username')).trim();
+    const pin = String(fields.get('pin'));
+    setPending(true);
+    setError('');
+    try {
+      const result = await (register ? signUp : signIn)({ username, password: pin });
+      if (result.status === 'complete') return;
+      if (!register && result.userError?.error === 'INVALID_CREDENTIALS') {
+        // Keep access on a previously linked device, without asking for a device code.
+        // The fallback never submits a bare PIN to the legacy password endpoint.
+        const legacyName = username.toLowerCase();
+        const legacy = await getPinCredentials(legacyName, pin);
+        if (legacy && (await signInLegacy({ username: legacyName, password: legacy.password })).status === 'complete') return;
+      }
+      const code = result.userError?.error;
+      setError(code === 'WEAK_PIN' ? 'Vyber PIN, ktorý sa nedá ľahko uhádnuť.'
+        : code === 'INVALID_USERNAME' ? 'Použi meno s písmenami alebo číslicami.'
+        : code === 'USERNAME_TAKEN' ? 'Toto meno už niekto používa.'
+        : code === 'OTHER_ERROR' ? 'Pripojenie sa nepodarilo. Skús to znova.'
+        : 'Skontroluj meno a PIN. Ak je to starší účet, nastav PIN v profile na pôvodnom zariadení.');
+    } finally { setPending(false); }
+  }
+
+  return <>
+    <h2>{register ? 'Vytvoriť účet' : 'Prihlásiť sa'}</h2>
+    <form className="cloud-account-form" onSubmit={submit} key={register}>
+      <label>Meno hráča<input name="username" autoComplete="username" required maxLength={60} disabled={pending} /></label>
+      <label>Štvormiestny PIN<input name="pin" type="password" autoComplete={register ? 'new-password' : 'current-password'}
+        inputMode="numeric" pattern={PIN_PATTERN} maxLength={PIN_LENGTH} minLength={PIN_LENGTH} required disabled={pending} /></label>
+      <button type="submit" disabled={pending}>{register ? 'Vytvoriť účet' : 'Prihlásiť sa'}</button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+    {showModeSwitch && <button type="button" className="cloud-account-secondary" disabled={pending}
+      onClick={() => {setRegister(!register); setError('');}}>{register ? 'Už mám účet' : 'Vytvoriť účet'}</button>}
+  </>;
+}
+
+export function ProfilePinSettings() {
+  const account = useCloudAccount();
+  const status = useQuery(authApi.myPinProfile, portablePinEnabled && account?.isAuthenticated ? {} : 'skip');
+  const save = useMutation(authApi.setMyPortablePin);
+  const [opened, setOpened] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState('');
+  if (!portablePinEnabled || !status) return null;
+
+  async function submit(event) {
+    event.preventDefault();
+    if (pending) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const pin = values.get('pin');
+    const invalid = validatePinSetup({ pin, confirmation: values.get('confirmation') });
+    if (invalid) return setMessage(invalid);
+    setPending(true);
+    setMessage('');
+    try {
+      const result = await save({ pin, ...(status.hasPin ? { currentPin: values.get('current') } : {}) });
+      if (result.status === 'saved') {
+        form.reset();
+        setOpened(false);
+        setMessage('PIN je uložený.');
+      } else setMessage(result.userError?.error === 'WEAK_PIN'
+        ? 'Vyber PIN, ktorý sa nedá ľahko uhádnuť.' : 'PIN sa nepodarilo zmeniť. Skontroluj doterajší PIN a skús to neskôr.');
+    } catch { setMessage('PIN sa nepodarilo uložiť. Skús to znova.'); }
+    finally { setPending(false); }
+  }
+
+  const field = (name, label, autocomplete) => <label>{label}<input name={name} type="password" autoComplete={autocomplete}
+    inputMode="numeric" pattern={PIN_PATTERN} minLength={PIN_LENGTH} maxLength={PIN_LENGTH} required disabled={pending} /></label>;
+
+  return <div>
+    <button type="button" className="profile-sign-out" aria-expanded={opened} disabled={pending}
+      onClick={() => { setMessage(''); setOpened(!opened); }}>{status.hasPin ? 'Zmeniť PIN' : 'Nastaviť PIN'}</button>
+    {opened && <form className="cloud-account-form" onSubmit={submit}>
+      <p>Prihlasovacie meno: <strong>{status.username}</strong></p>
+      {status.hasPin && field('current', 'Doterajší PIN', 'current-password')}
+      {field('pin', 'Nový PIN', 'new-password')}
+      {field('confirmation', 'Zopakuj PIN', 'new-password')}
+      <button type="submit" disabled={pending}>Uložiť PIN</button>
+    </form>}
+    {message && <p role="status">{message}</p>}
+  </div>;
+}
 
 function CredentialsForm({ initialRegister, showModeSwitch }) {
   const [register, setRegister] = useState(initialRegister);
@@ -358,6 +479,8 @@ export function CloudAccountPage({ initialRegister = false, showModeSwitch = tru
   return <section className="cloud-account">
     {!cloud ? <p>Záloha na tejto adrese zatiaľ nie je pripojená.</p>
       : cloud.isLoading ? <p role="status">Načítavam účet…</p>
-        : cloud.isAuthenticated ? <SignedInAccount cloud={cloud} /> : <CredentialsForm key={initialRegister} initialRegister={initialRegister} showModeSwitch={showModeSwitch} />}
+        : cloud.isAuthenticated ? <SignedInAccount cloud={cloud} /> : portablePinEnabled
+          ? <PortableCredentialsForm key={initialRegister} initialRegister={initialRegister} showModeSwitch={showModeSwitch} />
+          : <CredentialsForm key={initialRegister} initialRegister={initialRegister} showModeSwitch={showModeSwitch} />}
   </section>;
 }

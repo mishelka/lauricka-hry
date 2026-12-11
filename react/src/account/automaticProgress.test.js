@@ -32,10 +32,10 @@ test('second device uses the authenticated server save exactly and keeps a local
   const { values, options } = setup({ laurickaPlayerV1: previous, ratanieBestStarsV1: '5', laurickaSoundPreferencesV1: '{}',
     owner: JSON.stringify({ accountId: 'different-account', browserId: 'browser' }) });
   const result = await activateProgressAccount({ ...options,
-    listBackups: async id => { assert.equal(id, options.accountId); return [{ id: 'empty' }, { id: 'good' }]; },
+    listBackups: async id => { assert.equal(id, options.accountId); return [{ id: 'gone' }, { id: 'good' }]; },
     readBackup: async (id, accountId) => {
       assert.equal(accountId, options.accountId);
-      return id === 'empty' ? { player: '{"games":{"ratanie":{"levelStars":[0]}}}' } : { player: cloud };
+      return id === 'gone' ? null : { player: cloud };
     } });
   assert.equal(result.seed, false);
   assert.equal(readGameSnapshot().player, cloud);
@@ -64,5 +64,29 @@ test('refreshing a device that is already signed in does not replace newer local
   const { options } = setup({ owner: JSON.stringify({ accountId: 'authenticated-account', browserId: 'browser' }),
     activation: 'browser', laurickaPlayerV1: local });
   await activateProgressAccount({ ...options, listBackups: async () => { throw new Error('Unexpected fetch'); } });
+  assert.equal(readGameSnapshot().player, local);
+});
+
+
+test('an intentionally empty server save beats progress on a different device', async () => {
+  const local = JSON.stringify({ playerName: 'Guest', games: { yi: { bestStars: 5 } } });
+  const cloud = JSON.stringify({ playerName: 'Server', games: {} });
+  const { options } = setup({ laurickaPlayerV1: local });
+  const result = await activateProgressAccount({ ...options,
+    listBackups: async () => [{ id: 'latest-empty' }],
+    readBackup: async () => ({ player: cloud })
+  });
+  assert.equal(result.seed, false);
+  assert.equal(readGameSnapshot().player, cloud);
+});
+
+test('if an existing backup cannot be read, keep the device disconnected and local data intact', async () => {
+  const local = JSON.stringify({ games: { yi: { bestStars: 5 } } });
+  const { options, values } = setup({ laurickaPlayerV1: local });
+  await assert.rejects(activateProgressAccount({ ...options,
+    listBackups: async () => [{ id: 'listed' }],
+    readBackup: async () => null
+  }), /Server backup changed/);
+  assert.equal(values.has(ownerKey), false);
   assert.equal(readGameSnapshot().player, local);
 });

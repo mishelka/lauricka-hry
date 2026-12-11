@@ -22,7 +22,8 @@ export default function LocalProgressPinSetup({ playerName, createAccount, onDef
     setPending(true);
     try {
       const result = await createAccount({ name, pin });
-      if (result?.status === 'name-taken') setError('Toto meno už niekto používa. Vyber iné meno alebo sa prihlás.');
+      if (result?.status === 'invalid-name') setError('Použi meno s písmenami alebo číslicami.');
+      else if (result?.status === 'name-taken') setError('Toto meno už niekto používa. Vyber iné meno alebo sa prihlás.');
       else if (result?.status === 'weak-pin') setError('Vyber PIN, ktorý sa nedá ľahko uhádnuť.');
       else if (result?.status !== 'complete') setError('Účet sa zatiaľ nepodarilo vytvoriť. Pokrok ostal na tomto zariadení.');
     } catch {

@@ -12,7 +12,8 @@
     "pages:serve-local": "cd ../public && python3 -m http.server 8080",
     "pages:local": "npm run pages:prepare-local && npm run pages:serve-local",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "deploy": "gh-pages -d dist",
+    "test:pin": "vitest run --config vitest.pin.config.mjs"
   },
   "dependencies": {
     "@convex-dev/auth": "2.1.0",
@@ -23,10 +24,12 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",
+    "convex-test": "0.0.76",
     "gh-pages": "^6.2.0",
     "sass": "^1.77.8",
     "typescript": "5.9.3",
-    "vite": "^5.4.10"
+    "vite": "^5.4.10",
+    "vitest": "2.1.9"
   },
   "overrides": {
     "convex": {

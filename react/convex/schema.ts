@@ -4,6 +4,10 @@ import { gameSnapshot } from './snapshotFields';
 
 export default defineSchema({
   users: defineTable({}),
+  portablePins: defineTable({
+    userId: v.id('users'),
+    attempts: v.array(v.number())
+  }).index('by_user', ['userId']),
   gameBackups: defineTable({
     userId: v.id('users'),
     browserId: v.string(),
