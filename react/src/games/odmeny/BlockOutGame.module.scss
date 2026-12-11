@@ -33,6 +33,17 @@
   }
 }
 
+.playArea {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-start;
+  justify-content: center;
+  align-self: stretch;
+  min-height: 0;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
 :global(.particle) {
   position: fixed;
   width: 10px;

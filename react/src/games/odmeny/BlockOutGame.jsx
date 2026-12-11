@@ -86,11 +86,12 @@ export default function BlockOutGame({
   
   const fireworksRef = useRef(null);
   const dragRef = useRef(null);
+  const playAreaRef = useRef(null);
 
   const level = BLOCK_OUT_LEVELS[currentLevelIndex] || BLOCK_OUT_LEVELS[0];
   const levelWalls = useMemo(() => getLevelWalls(level), [level]);
   useViewportLock();
-  const boardLayout = useBoardLayout(level);
+  const boardLayout = useBoardLayout(level, playAreaRef, gameState !== 'levels');
   const { cellSize, gap, padding, doorDepth } = boardLayout;
 
   // Level je odomknutý, kým nebol odohratý maximálne 3-krát
@@ -822,7 +823,9 @@ export default function BlockOutGame({
 
           <StatusBarComponent moves={moves} message={message} />
 
-          <GameBoardComponent level={level} levelWalls={levelWalls} doors={doors} blocks={blocks} dragInfo={dragInfo} cellSize={cellSize} gap={gap} padding={padding} doorDepth={doorDepth} onPointerDown={handlePointerDown} />
+          <div className={styles.playArea} ref={playAreaRef}>
+            <GameBoardComponent level={level} levelWalls={levelWalls} doors={doors} blocks={blocks} dragInfo={dragInfo} cellSize={cellSize} gap={gap} padding={padding} doorDepth={doorDepth} onPointerDown={handlePointerDown} />
+          </div>
 
           {gameState === 'win' && (
             <VictoryModalComponent
