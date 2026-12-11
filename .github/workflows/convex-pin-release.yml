@@ -1,0 +1,49 @@
+name: Deploy Laurička Convex backend
+on:
+  push:
+    branches: [codex/pin-only-sign-in]
+    paths: [.github/workflows/convex-pin-release.yml]
+permissions:
+  contents: read
+concurrency: lauricka-convex-glad-viper-9
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: react
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run test:pin
+      - run: npx --no-install tsc -p convex/tsconfig.json --noEmit
+      - name: Verify the deployment-specific key
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          case "$CONVEX_DEPLOY_KEY" in
+            "dev:glad-viper-9|"*) ;;
+            *) echo "Missing key scoped to glad-viper-9"; exit 1 ;;
+          esac
+          printf 'Confirmed deployment: glad-viper-9\n'
+      - name: Set the server-only PIN secret if needed
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          existing="$(npx --no-install convex env list)"
+          if ! grep -Eq '^PORTABLE_PIN_PEPPER=' <<< "$existing"; then
+            pepper="$(openssl rand -hex 32)"
+            echo "::add-mask::$pepper"
+            npx --no-install convex env set PORTABLE_PIN_PEPPER "$pepper" >/dev/null
+          fi
+          unset existing pepper
+      - name: Deploy backend without changing the public website
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: npx --no-install convex dev --once --typecheck enable
