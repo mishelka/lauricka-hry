@@ -35,10 +35,10 @@ jobs:
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: npx --no-install convex dev --once --typecheck enable
-      - name: Register two expiring private sign-in invitations
+      - name: Extend the existing family sign-in invitation
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
-          FAMILY_GAME_INVITES: '[{"username":"laura","tokenDigest":"b75950cba92f07c986a6e50dae8d8535e628c8147a92b91b1777222fe9abc514","proofDigest":"d761c922dbf4a8db1151b0a8f7d774af2005c498575823e52be09617cff6e467","expiresAt":1797027601451},{"username":"laura","tokenDigest":"fca8dac7cf1465ac36b12b4ff01d90bcc874efe217e69e0a858ad26e86eafbf8","proofDigest":"1433d6eda2a2321c07919043b0d7442af72386be01a87a16578493614567a5bd","expiresAt":1797027601451}]'
+          FAMILY_GAME_INVITES: '[{"username":"laura","tokenDigest":"b75950cba92f07c986a6e50dae8d8535e628c8147a92b91b1777222fe9abc514","proofDigest":"d761c922dbf4a8db1151b0a8f7d774af2005c498575823e52be09617cff6e467","expiresAt":1797027601451},{"username":"laura","tokenDigest":"fca8dac7cf1465ac36b12b4ff01d90bcc874efe217e69e0a858ad26e86eafbf8","proofDigest":"1433d6eda2a2321c07919043b0d7442af72386be01a87a16578493614567a5bd","expiresAt":1797116400000}]'
         run: |
           set -euo pipefail
           npx --no-install convex env set FAMILY_GAME_INVITES "$FAMILY_GAME_INVITES" >/dev/null
