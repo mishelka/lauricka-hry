@@ -89,3 +89,13 @@ Potom v GitHub repozitari nastav:
 4. `Folder`: `/ (root)`
 
 Po ulozeni bude aplikacia dostupna na URL tvojho repozitara GitHub Pages.
+
+### Player-name rollout
+For a production deployment of the player-name feature, deploy the Convex
+backend first, to the exact instance configured in GitHub Pages. Before releasing
+the new frontend, run `convex run --prod playerNames:indexLegacy '{}'` from this
+folder until it reports `remaining: false`. Use the deployment URL (or existing
+project selection) and normal privileged CLI login; never put a deploy key in
+the repository. The command is idempotent and only reserves normalized names
+already in the latest account backups. It does not update backups or assign a
+new display name to an existing account.

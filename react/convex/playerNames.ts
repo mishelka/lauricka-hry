@@ -1,6 +1,6 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
-import { mutation, query } from './_generated/server';
+import { internalMutation, mutation, query } from './_generated/server';
 import { nameFromSnapshot, normalizePlayerName } from './playerNameRules.js';
 
 export const current = query({
@@ -32,24 +32,32 @@ export const rename = mutation({
       .filter(q => q.neq(q.field('_id'), userId)).first();
     if (existing) return { status: 'duplicate' as const };
 
-    // Existing accounts still have names in their latest backup, not the index.
-    // Keep this compatibility scan bounded below Convex's transaction read limit.
-    // Registered names only need the indexed check above.
-    const MAX_LEGACY_ACCOUNTS = 16;
-    const legacy = await ctx.db.query('users')
-      .withIndex('by_player_name', q => q.eq('playerNameKey', undefined))
-      .take(MAX_LEGACY_ACCOUNTS + 1);
-    if (legacy.length > MAX_LEGACY_ACCOUNTS) return { status: 'unavailable' as const };
-    const oldNames = await Promise.all(legacy.filter(row => row._id !== userId).map(async row => {
-      const latest = await ctx.db.query('gameBackups')
-        .withIndex('by_user_updated', q => q.eq('userId', row._id)).order('desc').first();
-      return nameFromSnapshot(latest?.snapshot.player)?.key;
-    }));
-    if (oldNames.includes(next.key)) return { status: 'duplicate' as const };
+    // Fail closed only before the one-time index migration has finished.
+    const unmigrated = await ctx.db.query('users')
+      .withIndex('by_player_name', q => q.eq('playerNameKey', undefined)).first();
+    if (unmigrated) return { status: 'unavailable' as const };
 
     // The indexed read and patch share a Convex transaction. Concurrent attempts
     // are serialized; one successfully committed name is seen by the next attempt.
     await ctx.db.patch(userId, { playerName: next.name, playerNameKey: next.key });
     return { status: 'saved' as const, name: next.name };
+  }
+});
+
+// Run in small batches before releasing the UI. Index legacy names without
+// touching game snapshots or changing what existing players currently see.
+export const indexLegacy = internalMutation({
+  args: {},
+  returns: v.object({ processed: v.number(), remaining: v.boolean() }),
+  handler: async ctx => {
+    const batchSize = 8;
+    const pending = await ctx.db.query('users')
+      .withIndex('by_player_name', q => q.eq('playerNameKey', undefined)).take(batchSize + 1);
+    await Promise.all(pending.slice(0, batchSize).map(async user => {
+      const latest = await ctx.db.query('gameBackups')
+        .withIndex('by_user_updated', q => q.eq('userId', user._id)).order('desc').first();
+      await ctx.db.patch(user._id, { playerNameKey: nameFromSnapshot(latest?.snapshot.player)?.key ?? '' });
+    }));
+    return { processed: Math.min(batchSize, pending.length), remaining: pending.length > batchSize };
   }
 });
