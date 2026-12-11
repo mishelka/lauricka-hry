@@ -18,16 +18,27 @@ const VYBRANE_ILLUSTRATED_WORDS = {
   Z: 'pozývať'
 };
 
-function ProfileProgressBar({ mastered, learning = 0, total, label }) {
+const NASOBILKA_LEVELS = [
+  { state: 'fresh', label: 'Učím sa', detail: 'ešte ani raz správne na prvý pokus' },
+  { state: 'learning', label: 'Už skoro viem', detail: '1× správne na prvý pokus' },
+  { state: 'mastered', label: 'Viem dobre', detail: `${MASTERY_STREAK}× správne na prvý pokus` }
+];
+const NASOBILKA_LEVEL_LABELS = Object.fromEntries(NASOBILKA_LEVELS.map(({ state, label }) => [state, label]));
+
+function ProfileProgressBar({ mastered, learning = 0, total, label, showMastery = false }) {
+  const remaining = total - mastered - learning;
+  const summary = showMastery
+    ? `Viem dobre: ${mastered}, Už skoro viem: ${learning}, Učím sa: ${remaining}, spolu: ${total}`
+    : `Zvládnuté: ${mastered}, rozpracované: ${learning}, spolu: ${total}`;
   return (
     <span
       className="smileys-progress-bar-bg nasobilka-progress-track"
       role="img"
-      aria-label={label || `Zvládnuté: ${mastered}, rozpracované: ${learning}, spolu: ${total}`}
+      aria-label={label || summary}
     >
       <span className="nasobilka-progress-mastered" style={{ flexGrow: mastered }} />
       <span className="nasobilka-progress-learning" style={{ flexGrow: learning }} />
-      <span style={{ flexGrow: total - mastered - learning }} />
+      <span className={showMastery ? 'nasobilka-progress-fresh' : undefined} style={{ flexGrow: remaining }} />
     </span>
   );
 }
@@ -243,7 +254,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
               <strong className="profile-summary-value">{value}</strong>
               {note && <span className="profile-summary-note">{note}</span>}
               {id === 'nasobilka' && (
-                <ProfileProgressBar {...nasobilkaTotals} total={NASOBENIE_DELENIE_FACTS.length} />
+                <ProfileProgressBar {...nasobilkaTotals} total={NASOBENIE_DELENIE_FACTS.length} showMastery />
               )}
               {id === 'smileys' && (
                 <ProfileProgressBar
@@ -360,15 +371,11 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                   </span>
                 </div>
                 <div className="nasobilka-legend">
-                  <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact fresh nasobilka-legend-swatch" /> ešte neprecvičený
-                  </span>
-                  <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact learning nasobilka-legend-swatch" /> učím sa (1× správne)
-                  </span>
-                  <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact mastered nasobilka-legend-swatch" /> zvládnutý ({MASTERY_STREAK}× správne)
-                  </span>
+                  {NASOBILKA_LEVELS.map(({ state, label, detail }) => (
+                    <span key={state} className="nasobilka-legend-item" title={detail}>
+                      <span className={`nasobilka-fact ${state} nasobilka-legend-swatch`} aria-hidden="true" /> {label}
+                    </span>
+                  ))}
                 </div>
                 <p className="smileys-hint">
                   💡 Pokrok sa počíta z <strong>Adaptívneho rátania</strong>, <strong>Kvietkov</strong>, násobenia a delenia. Keď zvládneš všetky príklady jednej násobilky, získaš smajlíka.
@@ -385,7 +392,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                           {tableInfo.mastered} z {tableInfo.total}
                         </span>
                       </span>
-                      <ProfileProgressBar {...tableInfo} />
+                      <ProfileProgressBar {...tableInfo} showMastery />
                     </h3>
                   </summary>
 
@@ -414,10 +421,10 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                             <div
                               key={fact.id}
                               className={`nasobilka-fact ${fact.state}`}
-                              title={`${fact.text} = ${fact.result}`}
+                              title={`${fact.text} = ${fact.result} · ${NASOBILKA_LEVEL_LABELS[fact.state]}`}
                             >
                               <span className="nasobilka-fact-text">{fact.text}</span>
-                              <span className="nasobilka-fact-dots" aria-label={`${fact.streak} z ${MASTERY_STREAK} správne`}>
+                              <span className="nasobilka-fact-dots" role="img" aria-label={`${NASOBILKA_LEVEL_LABELS[fact.state]}: ${fact.streak} z ${MASTERY_STREAK} správne na prvý pokus`}>
                                 {Array.from({ length: MASTERY_STREAK }).map((_, dotIndex) => (
                                   <span key={dotIndex} className={dotIndex < fact.streak ? 'dot on' : 'dot'} />
                                 ))}

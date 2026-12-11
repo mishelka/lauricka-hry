@@ -1903,6 +1903,10 @@ button:disabled {
   background: #10b981;
 }
 
+.nasobilka-progress-fresh {
+  background: #f97316;
+}
+
 .nasobilka-progress-learning {
   background: #facc15;
 }
@@ -1982,6 +1986,12 @@ button:disabled {
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.nasobilka-fact.fresh {
+  background: #ffedd5;
+  border-color: #f97316;
+  color: #9a3412;
 }
 
 .nasobilka-fact.learning {
