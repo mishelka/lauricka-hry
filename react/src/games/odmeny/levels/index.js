@@ -100,9 +100,9 @@ export const COLOR_CONFIG = {
   teal: {
     id: 'teal',
     name: 'Tyrkysová',
-    bg: '#0dbb95',
-    border: '#077f72',
-    glow: 'rgba(13, 187, 149, 0.4)',
+    bg: '#14c8c9',
+    border: '#087b86',
+    glow: 'rgba(20, 200, 201, 0.4)',
     text: '#ffffff',
     label: '🟩'
   },
