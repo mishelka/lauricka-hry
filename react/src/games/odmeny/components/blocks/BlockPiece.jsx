@@ -28,6 +28,7 @@ export default function BlockPiece({ block, dragInfo, cellSize, gap, padding, on
   const exitSide = block.exitSide ? block.exitSide[0].toUpperCase() + block.exitSide.slice(1) : '';
   const pieceClasses = [
     styles.piece,
+    !isRectangular && styles.irregular,
     block.exiting && styles.exiting,
     block.exiting && styles[`exit${exitSide}`],
     isFrozen && styles.frozen,

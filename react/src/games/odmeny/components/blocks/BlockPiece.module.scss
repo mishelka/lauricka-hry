@@ -16,6 +16,13 @@
   }
 }
 
+// Do not let the empty corners of L/T shapes intercept a neighboring block.
+.irregular {
+  pointer-events: none;
+
+  &:not(.exiting) [data-block-hit] { pointer-events: auto; }
+}
+
 .dragging {
   cursor: grabbing !important;
   transition: none !important;
