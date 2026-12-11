@@ -3,7 +3,10 @@ import { v } from 'convex/values';
 import { gameSnapshot } from './snapshotFields';
 
 export default defineSchema({
-  users: defineTable({}),
+  users: defineTable({
+    playerName: v.optional(v.string()),
+    playerNameKey: v.optional(v.string())
+  }).index('by_player_name', ['playerNameKey']),
   gameBackups: defineTable({
     userId: v.id('users'),
     browserId: v.string(),

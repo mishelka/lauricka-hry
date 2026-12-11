@@ -1259,6 +1259,18 @@ button:disabled {
   gap: 6px;
   margin: 0;
 }
+.profile-name-edit-form {
+  flex-wrap: wrap;
+}
+.profile-name-message {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.profile-name-message-error {
+  color: #a82626;
+}
+
 
 .profile-name-input {
   font-size: 18px;
