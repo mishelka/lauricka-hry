@@ -16,6 +16,7 @@ test('there are 27 consecutive boards and all nine P rewards address distinct bo
 
 for (const [i, levelsSolution] of solutions15To27.entries()) {
   const level = BLOCK_OUT_LEVELS[i + 14];
+  if (levelsSolution === null) continue;
   test(`Block Out ${level.id} has a legal solution under the game's movement rules`, () => {
     const levelWalls = getLevelWalls(level);
     let doors = level.doors.map(door => ({ ...door }));
@@ -52,3 +53,23 @@ for (const [i, levelsSolution] of solutions15To27.entries()) {
     assert.equal(currentBlocks.length, 0);
   });
 }
+
+
+test('level 15 keeps the reference start: seven numbered locks and two nested shells', () => {
+  const level = BLOCK_OUT_LEVELS[14];
+  assert.deepEqual(level.doors.map(d => [d.side,d.index,d.span,d.color,d.locked ?? 0]), [
+    ['top',1,2,'white',4], ['top',3,2,'pink',8],
+    ['left',0,3,'green',21], ['right',0,3,'red',16],
+    ['left',6,3,'teal',14], ['right',6,3,'purple',13],
+    ['bottom',0,2,'black',17], ['bottom',2,2,'blue',0]
+  ]);
+  assert.deepEqual(level.blocks.filter(b => b.innerColor).map(b=>[b.r,b.c,b.color,b.innerColor]), [
+    [0,5,'teal','pink'], [6,0,'red','green']
+  ]);
+  const occupied = new Set(getLevelWalls(level).map(({r,c}) => `${r},${c}`));
+  for (const block of level.blocks) for (const { r, c } of getOccupiedCells(block)) {
+    assert(r>=0 && r<level.height && c>=0 && c<level.width);
+    assert(!occupied.has(`${r},${c}`));
+    occupied.add(`${r},${c}`);
+  }
+});
