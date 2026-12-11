@@ -1,11 +1,13 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { getAdaptiveProgress, getCollectedSmileyIds, getPlayerName, getPlayerStats, getSmileyCollection, setPlayerName } from '../utils/player';
+import { getAdaptiveProgress, getCollectedSmileyIds, getPlayerStats, getSmileyCollection, setPlayerName } from '../utils/player';
 import { getFactState, getNasobilkaOverview } from '../utils/nasobilkaRewards';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData';
 import { MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
 import { SmileyIcon, ChartIcon, CalculatorIcon } from './Icons';
+import { usePlayerName } from '../utils/usePlayerName';
+import { normalizePlayerName } from '../../convex/playerNameRules.js';
 import { CloudAccountPage, ProfileSignOut, useCloudAccount } from '../account/CloudAccount';
 
 const VYBRANE_ILLUSTRATED_WORDS = {
@@ -42,9 +44,13 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
   const [loginOpen, setLoginOpen] = useState(false);
   const showLogin = loginOpen && !account?.isAuthenticated;
   const [selectedSmiley, setSelectedSmiley] = useState(null);
-  const [playerName, setPlayerNameState] = useState(() => getPlayerName());
+  const playerName = usePlayerName();
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [isSavingName, setIsSavingName] = useState(false);
+  const nameSaveInFlight = useRef(false);
+  const nameErrorId = useId();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,7 +79,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
 
   useEffect(() => {
     if (isOpen) {
-      setPlayerNameState(getPlayerName());
+      setNameError('');
       setIsEditingName(false);
       setSelectedSmiley(null);
       setActiveTab(initialTab);
@@ -136,23 +142,47 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
 
   const handleStartEdit = () => {
     setNameInput(playerName);
+    setNameError('');
     setIsEditingName(true);
   };
 
-  const handleSaveName = (e) => {
-    if (e) e.preventDefault();
-    const trimmed = nameInput.trim();
-    setPlayerName(trimmed);
-    setPlayerNameState(trimmed);
-    setIsEditingName(false);
-    if (onNameChange) {
-      onNameChange(trimmed);
+  const handleSaveName = async (e) => {
+    e.preventDefault();
+    if (nameSaveInFlight.current) return;
+    const candidate = normalizePlayerName(nameInput);
+    if (!candidate) {
+      setNameError('Zadaj meno s najviac 24 znakmi.');
+      return;
+    }
+    nameSaveInFlight.current = true;
+    setIsSavingName(true);
+    setNameError('');
+    try {
+      if (account?.isAuthenticated) {
+        const result = await account.renamePlayer(candidate.name);
+        if (result.status !== 'saved') {
+          setNameError(result.status === 'duplicate'
+            ? 'Toto meno už používa iný hráč. Skús iné.'
+            : 'Meno sa nepodarilo uložiť. Skús to znova.');
+          return;
+        }
+      } else {
+        setPlayerName(candidate.name);
+      }
+      setIsEditingName(false);
+      onNameChange?.(candidate.name);
+    } catch {
+      setNameError('Meno sa nepodarilo uložiť. Skontroluj pripojenie a skús to znova.');
+    } finally {
+      nameSaveInFlight.current = false;
+      setIsSavingName(false);
     }
   };
 
   const handleCancelEdit = () => {
     setIsEditingName(false);
     setNameInput(playerName);
+    setNameError('');
   };
 
   return createPortal(
@@ -182,7 +212,10 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                     type="text"
                     className="profile-name-input"
                     value={nameInput}
-                    onChange={e => setNameInput(e.target.value)}
+                    onChange={e => { setNameInput(e.target.value); setNameError(''); }}
+                    disabled={isSavingName}
+                    aria-invalid={Boolean(nameError)}
+                    aria-describedby={nameError ? nameErrorId : undefined}
                     placeholder="Tvoje meno..."
                     maxLength={24}
                     autoFocus
@@ -192,6 +225,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                     className="profile-name-save-btn"
                     title="Uložiť meno"
                     aria-label="Uložiť meno"
+                    disabled={isSavingName}
                   >
                     ✓
                   </button>
@@ -201,9 +235,12 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                     onClick={handleCancelEdit}
                     title="Zrušiť"
                     aria-label="Zrušiť"
+                    disabled={isSavingName}
                   >
                     ✕
                   </button>
+                  {isSavingName && <span role="status" className="profile-name-message">Ukladám meno…</span>}
+                  {nameError && <span id={nameErrorId} role="alert" className="profile-name-message profile-name-message-error">{nameError}</span>}
                 </form>
               )}
                 {account && !account.isLoading && !account.isAuthenticated && (

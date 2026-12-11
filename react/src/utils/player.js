@@ -633,10 +633,15 @@ export function getPlayerName() {
   return typeof state.playerName === 'string' ? state.playerName.trim() : '';
 }
 
-export function setPlayerName(name) {
+export function setPlayerName(name, { restoreLegacyProgress = true } = {}) {
   const state = loadState();
   const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (state.playerName === trimmed) return trimmed;
   state.playerName = trimmed;
+  if (!restoreLegacyProgress) {
+    saveState(state);
+    return trimmed;
+  }
   const updatedMath = markLauraMultiplicationByOneOnce(state);
   const updatedWords = restoreLauraVybraneProgressOnce(updatedMath || state, globalThis.navigator);
   saveState(updatedWords || updatedMath || state);

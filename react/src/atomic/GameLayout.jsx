@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { BackIcon, HomeIcon, UserIcon, RestartIcon } from './Icons';
 import PlayerProfileModal from './PlayerProfileModal';
 import SoundToggle from './SoundToggle';
-import { getPlayerName } from '../utils/player';
+import { usePlayerName } from '../utils/usePlayerName';
 import { useParentMode } from '../parent/ParentMode';
 import './GameLayout.css';
 
@@ -25,6 +25,7 @@ export default function GameLayout({ children }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const parentMode = useParentMode();
+  const playerName = usePlayerName();
   const [titleSlot, setTitleSlot] = useState(null);
   const [backSlot, setBackSlot] = useState(null);
   const [actionSlot, setActionSlot] = useState(null);
@@ -108,7 +109,7 @@ export default function GameLayout({ children }) {
             {parentMode.enabled ? (
               <button type="button" className="header-parent-save" onClick={parentMode.save}>Uložiť</button>
             ) : <>
-            <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={getPlayerName() || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>
+            <button type="button" className="header-icon-button header-profile" onClick={() => setProfileOpen(true)} title={playerName || 'Profil hráča'} aria-label="Profil hráča"><UserIcon /></button>
             <button type="button" className="header-parent" onClick={parentMode.toggle}
                     disabled={!parentMode.available} aria-label="Rodičovský mód" title="Zapnúť rodiča">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

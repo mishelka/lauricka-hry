@@ -4,6 +4,7 @@ import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from '@c
 import { ConvexReactClient, useConvex, useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { GAME_STORAGE_EVENT, readGameSnapshot } from '../utils/gameStorage';
+import { getPlayerName, setPlayerName } from '../utils/player';
 import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_PATTERN } from './devicePin.js';
 import CloudRestore from './CloudRestore';
 import GameProgressTransfer from './GameProgressTransfer';
@@ -37,6 +38,8 @@ function CloudBackup({ children }) {
   const convex = useConvex();
   const accountId = useQuery(api.gameBackups.viewer, isAuthenticated ? {} : 'skip');
   const save = useMutation(api.gameBackups.save);
+  const rename = useMutation(api.playerNames.rename);
+  const cloudPlayerName = useQuery(api.playerNames.current, isAuthenticated && accountId ? { accountId } : 'skip');
   const [owner, setOwner] = useState(readOwner);
   const [status, setStatus] = useState('');
   const [activation, setActivation] = useState(null);
@@ -188,7 +191,27 @@ function CloudBackup({ children }) {
   }, [isAuthenticated, accountId, owner, save, activation]);
 
   const showGames = !isCloudRestoreEnabled || (isAuthenticated && accountId && activation?.accountId === accountId);
-  return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), status }}>
+  // A snapshot restore or a returning device must not undo the current name.
+  // Mirror the same name to game storage rather than keeping a separate UI name.
+  useEffect(() => {
+    if (!showGames || !accountId || typeof cloudPlayerName !== 'string') return;
+    const syncName = () => {
+      if (session.current !== accountId) return;
+      if (getPlayerName() !== cloudPlayerName) setPlayerName(cloudPlayerName, { restoreLegacyProgress: false });
+    };
+    syncName();
+    window.addEventListener(GAME_STORAGE_EVENT, syncName);
+    window.addEventListener('storage', syncName);
+    return () => {
+      window.removeEventListener(GAME_STORAGE_EVENT, syncName);
+      window.removeEventListener('storage', syncName);
+    };
+  }, [showGames, accountId, cloudPlayerName]);
+
+  const renamePlayer = name => accountId && session.current === accountId
+    ? rename({ accountId, name })
+    : Promise.resolve({ status: 'unavailable' });
+  return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), status, renamePlayer }}>
     {showGames ? children : <main className="cloud-activation">
       {isLoading || isAuthenticated
         ? <p role="status">{status || 'Načítavam pokrok…'}</p>
