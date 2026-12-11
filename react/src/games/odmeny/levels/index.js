@@ -97,6 +97,15 @@ export const COLOR_CONFIG = {
     text: '#ffffff',
     label: '🟢'
   },
+  teal: {
+    id: 'teal',
+    name: 'Tyrkysová',
+    bg: '#0dbb95',
+    border: '#077f72',
+    glow: 'rgba(13, 187, 149, 0.4)',
+    text: '#ffffff',
+    label: '🟩'
+  },
   lime: {
     id: 'lime',
     name: 'Svetlozelená',
