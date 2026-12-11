@@ -1,27 +1,43 @@
 // Fixed boards for the second half of M and all of P.
 export const levels15To27 = [
   {
-    id: 15, name: "Level 15", revision: 1, width: 6, height: 9,
+    id: 15, name: "Level 15", revision: 2, width: 6, height: 9,
+    // Board and pieces follow the opening image of the supplied walkthrough.
+    // Exit colors and locks are adapted to the local game and tested for solvability.
     walls: [{"r":3,"c":0},{"r":3,"c":1},{"r":3,"c":4},{"r":3,"c":5},{"r":4,"c":0},{"r":4,"c":1},{"r":4,"c":4},{"r":4,"c":5},{"r":5,"c":0},{"r":5,"c":1},{"r":5,"c":4},{"r":5,"c":5}],
     doors: [
-      {"side":"top","index":1,"span":2,"color":"red"},
-      {"side":"right","index":1,"span":2,"color":"blue"},
-      {"side":"bottom","index":3,"span":2,"color":"green"},
-      {"side":"left","index":6,"span":2,"color":"purple"},
-      {"side":"top","index":3,"span":2,"color":"pink"},
-      {"side":"bottom","index":1,"span":2,"color":"yellow"}
+      {"side":"top","index":1,"span":2,"color":"white","locked":4},
+      {"side":"top","index":3,"span":2,"color":"black","locked":3},
+      {"side":"left","index":0,"span":3,"color":"purple","locked":1},
+      {"side":"right","index":0,"span":3,"color":"green"},
+      {"side":"left","index":6,"span":3,"color":"red"},
+      {"side":"right","index":6,"span":3,"color":"green"},
+      {"side":"bottom","index":0,"span":2,"color":"pink","locked":1},
+      {"side":"bottom","index":2,"span":2,"color":"blue"}
     ],
     blocks: [
-      {"id":"1","color":"red","r":1,"c":2,"cells":[[0,0],[0,1]]},
-      {"id":"2","color":"pink","r":0,"c":1,"cells":[[0,0]]},
-      {"id":"3","color":"red","r":2,"c":4,"cells":[[0,0]]},
-      {"id":"4","color":"green","r":7,"c":1,"cells":[[0,0]]},
-      {"id":"5","color":"yellow","r":8,"c":4,"cells":[[0,0]]},
-      {"id":"6","color":"pink","r":2,"c":5,"cells":[[0,0]]},
-      {"id":"7","color":"purple","r":5,"c":2,"cells":[[0,0],[0,1]]},
-      {"id":"8","color":"yellow","r":7,"c":2,"cells":[[0,0],[0,1]]},
-      {"id":"9","color":"pink","r":1,"c":4,"cells":[[0,0],[0,1]]},
-      {"id":"10","color":"green","r":7,"c":0,"cells":[[0,0]]}
+      {"id":"1","r":0,"c":0,"color":"purple","cells":[[0,0],[1,0],[2,0]]},
+      {"id":"2","r":0,"c":1,"color":"black","cells":[[0,0],[1,0]]},
+      {"id":"3","r":2,"c":1,"color":"white","cells":[[0,0]]},
+      {"id":"4","r":0,"c":2,"color":"white","cells":[[0,0],[1,0]]},
+      {"id":"5","r":2,"c":2,"color":"black","cells":[[0,0],[1,0]]},
+      {"id":"6","r":4,"c":2,"color":"pink","cells":[[0,0]]},
+      {"id":"7","r":0,"c":3,"color":"black","cells":[[0,0],[1,0]]},
+      {"id":"8","r":2,"c":3,"color":"white","cells":[[0,0],[1,0]]},
+      {"id":"9","r":4,"c":3,"color":"black","cells":[[0,0]]},
+      {"id":"10","r":0,"c":4,"color":"white","cells":[[0,0],[1,0]]},
+      {"id":"11","r":2,"c":4,"color":"black","cells":[[0,0]]},
+      {"id":"12","r":0,"c":5,"color":"green","cells":[[0,0],[1,0],[2,0]],"innerColor":"pink"},
+      {"id":"13","r":5,"c":2,"color":"blue","cells":[[0,0],[1,0]]},
+      {"id":"14","r":7,"c":2,"color":"pink","cells":[[0,0],[1,0]]},
+      {"id":"15","r":5,"c":3,"color":"pink","cells":[[0,0],[1,0]]},
+      {"id":"16","r":7,"c":3,"color":"blue","cells":[[0,0],[1,0]]},
+      {"id":"17","r":6,"c":0,"color":"red","cells":[[0,0],[1,0],[2,0]],"innerColor":"green"},
+      {"id":"18","r":6,"c":1,"color":"pink","cells":[[0,0]]},
+      {"id":"19","r":7,"c":1,"color":"blue","cells":[[0,0],[1,0]]},
+      {"id":"20","r":6,"c":4,"color":"blue","cells":[[0,0]]},
+      {"id":"21","r":7,"c":4,"color":"pink","cells":[[0,0],[1,0]]},
+      {"id":"22","r":6,"c":5,"color":"green","cells":[[0,0],[1,0],[2,0]]}
     ]
   },
   {
