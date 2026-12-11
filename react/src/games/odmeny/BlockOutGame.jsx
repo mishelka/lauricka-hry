@@ -212,6 +212,7 @@ export default function BlockOutGame({
           side: d.side,
           index: d.index,
           span: d.span,
+          ...(Number.isInteger(d.edge) ? { edge: d.edge } : {}),
           color: d.color,
           locked: d.locked ?? 0
         })),

@@ -7,6 +7,8 @@ export default function Door({ door, blocks, dragInfo, levelWidth, levelHeight, 
   const span = door.span || 1;
   const isLocked = isDoorLocked(door);
   const depth = doorDepth;
+  const inset = Number.isInteger(door.edge);
+  const step = cellSize + gap;
   const doorWidth = door.side === 'top' || door.side === 'bottom' ? span * cellSize + (span - 1) * gap : depth;
   const doorHeight = door.side === 'left' || door.side === 'right' ? span * cellSize + (span - 1) * gap : depth;
   const isWhiteDoor = door.color === 'white';
@@ -16,19 +18,19 @@ export default function Door({ door, blocks, dragInfo, levelWidth, levelHeight, 
     boxShadow: isLocked ? undefined : isWhiteDoor ? '0 3px 8px rgba(0, 0, 0, 0.25)' : `0 0 10px ${conf.glow}`
   };
 
-  if (door.side === 'top') Object.assign(doorStyle, { left: padding + door.index * (cellSize + gap), width: doorWidth, top: -depth, height: depth });
-  else if (door.side === 'bottom') Object.assign(doorStyle, { left: padding + door.index * (cellSize + gap), width: doorWidth, bottom: -depth, height: depth });
-  else if (door.side === 'left') Object.assign(doorStyle, { top: padding + door.index * (cellSize + gap), height: doorHeight, left: -depth, width: depth });
-  else if (door.side === 'right') Object.assign(doorStyle, { top: padding + door.index * (cellSize + gap), height: doorHeight, right: -depth, width: depth });
+  if (door.side === 'top') Object.assign(doorStyle, { left: padding + door.index * (cellSize + gap), width: doorWidth, top: inset ? padding + door.edge * step - depth : -depth, height: depth });
+  else if (door.side === 'bottom') Object.assign(doorStyle, { left: padding + door.index * (cellSize + gap), width: doorWidth, bottom: inset ? padding + (levelHeight - 1 - door.edge) * step - depth : -depth, height: depth });
+  else if (door.side === 'left') Object.assign(doorStyle, { top: padding + door.index * (cellSize + gap), height: doorHeight, left: inset ? padding + door.edge * step - depth : -depth, width: depth });
+  else if (door.side === 'right') Object.assign(doorStyle, { top: padding + door.index * (cellSize + gap), height: doorHeight, right: inset ? padding + (levelWidth - 1 - door.edge) * step - depth : -depth, width: depth });
 
   const isMatchingBlockAdjacent = !isLocked && blocks.some(b => {
     if (b.exiting || b.color !== door.color) return false;
     const effectiveBlock = dragInfo && dragInfo.blockId === b.id ? { ...b, r: dragInfo.currentR, c: dragInfo.currentC } : b;
     return getOccupiedCells(effectiveBlock).some(cell => {
-      if (door.side === 'top') return cell.r === 0 && cell.c >= door.index && cell.c < door.index + span;
-      if (door.side === 'bottom') return cell.r === levelHeight - 1 && cell.c >= door.index && cell.c < door.index + span;
-      if (door.side === 'left') return cell.c === 0 && cell.r >= door.index && cell.r < door.index + span;
-      if (door.side === 'right') return cell.c === levelWidth - 1 && cell.r >= door.index && cell.r < door.index + span;
+      if (door.side === 'top') return cell.r === (door.edge ?? (0)) && cell.c >= door.index && cell.c < door.index + span;
+      if (door.side === 'bottom') return cell.r === (door.edge ?? (levelHeight - 1)) && cell.c >= door.index && cell.c < door.index + span;
+      if (door.side === 'left') return cell.c === (door.edge ?? (0)) && cell.r >= door.index && cell.r < door.index + span;
+      if (door.side === 'right') return cell.c === (door.edge ?? (levelWidth - 1)) && cell.r >= door.index && cell.r < door.index + span;
       return false;
     });
   });
