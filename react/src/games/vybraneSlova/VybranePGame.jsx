@@ -1,3 +1,4 @@
+import { getVybranePBlockOutIndex } from "./vybranePRewards.js";
 import AnswerProgress from '../../atomic/AnswerProgress';
 import { learningSounds } from '../../utils/learningSounds';
 import { GameToolbar, GameStatus } from '../../atomic/GameLayout';
@@ -203,7 +204,7 @@ export default function VybranePGame() {
     return (
       <div className="reward-game-view">
         <BlockOutGame
-          rewardLevel={playingRewardLevel}
+          rewardLevel={getVybranePBlockOutIndex(playingRewardLevel)}
           onBack={() => setPlayingRewardLevel(null)}
           onNextVybraneLevel={
             hasNextVybraneLevel
@@ -232,7 +233,7 @@ export default function VybranePGame() {
           {groups.map((_, level) => {
             const best = levelStars[level] || 0;
             const unlocked = isLevelUnlocked(level);
-            const isRewardImplemented = isBlockOutLevelImplemented(level);
+            const isRewardImplemented = isBlockOutLevelImplemented(getVybranePBlockOutIndex(level));
             const classes = ['level-btn'];
             if (best === MAX_STARS) classes.push('completed');
             if (!unlocked && best < MAX_STARS) classes.push('locked');
@@ -256,8 +257,8 @@ export default function VybranePGame() {
                     disabled={!isRewardImplemented}
                     title={
                       isRewardImplemented
-                        ? `Hrať odmenu: Block Out - Level ${level + 1}`
-                        : `Odmena (Block Out - Level ${level + 1}) zatiaľ nie je implementovaná`
+                        ? `Hrať odmenu: Block Out - Level ${getVybranePBlockOutIndex(level) + 1}`
+                        : `Odmena (Block Out - Level ${getVybranePBlockOutIndex(level) + 1}) zatiaľ nie je implementovaná`
                     }
                     style={{ background: isRewardImplemented ? '#2563eb' : '#94a3b8' }}
                   >
@@ -274,7 +275,7 @@ export default function VybranePGame() {
 
   if (resultVisible) {
     const stars = getStarCount(miss);
-    const isRewardImplemented = selectedLevel !== null && isBlockOutLevelImplemented(selectedLevel);
+    const isRewardImplemented = selectedLevel !== null && isBlockOutLevelImplemented(getVybranePBlockOutIndex(selectedLevel));
     return (
       <div className="result-box">
         <GameToolbar onBack={() => setSelectedLevel(null)} onRestart={() => startLevel(selectedLevel)} />
@@ -310,8 +311,8 @@ export default function VybranePGame() {
                 disabled={!isRewardImplemented}
                 title={
                   isRewardImplemented
-                    ? `Hrať odmenu: Block Out (${selectedLevel + 1}. level)`
-                    : `Odmena (Block Out - Level ${selectedLevel + 1}) zatiaľ nie je implementovaná`
+                    ? `Hrať odmenu: Block Out (${getVybranePBlockOutIndex(selectedLevel) + 1}. level)`
+                    : `Odmena (Block Out - Level ${getVybranePBlockOutIndex(selectedLevel) + 1}) zatiaľ nie je implementovaná`
                 }
               >
                 <GameIcon size={26} />

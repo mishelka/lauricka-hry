@@ -1,64 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { DEFAULT_CELL_SIZE, DEFAULT_DOOR_DEPTH, DEFAULT_GAP, DEFAULT_PADDING } from '../constants';
+import { fitBlockOutBoard } from '../boardLayout.js';
 
-export default function useBoardLayout(level) {
+const px = value => Number.parseFloat(value) || 0;
+
+export default function useBoardLayout(level, playAreaRef, isPlaying) {
   const [boardLayout, setBoardLayout] = useState({
-    cellSize: DEFAULT_CELL_SIZE,
-    gap: DEFAULT_GAP,
-    padding: DEFAULT_PADDING,
-    doorDepth: DEFAULT_DOOR_DEPTH
+    cellSize: DEFAULT_CELL_SIZE, gap: DEFAULT_GAP, padding: DEFAULT_PADDING, doorDepth: DEFAULT_DOOR_DEPTH
   });
 
-  useEffect(() => {
-    const chrome = document.querySelector('.game-chrome');
+  useLayoutEffect(() => {
+    const area = playAreaRef.current;
+    const frame = area?.firstElementChild;
+    if (!isPlaying || !area || !frame) return;
     const viewport = window.visualViewport;
     const compactLayout = window.matchMedia('(max-width: 760px), (max-width: 950px) and (max-height: 500px)');
 
     function handleResize() {
-      const winW = window.innerWidth;
-      const winH = Math.min(window.innerHeight, viewport?.height ?? window.innerHeight);
-      const isSmallMobile = winW < 380 || winH < 620;
-      const isMobile = winW < 540 || winH < 720;
-      const currentGap = isSmallMobile ? 4 : isMobile ? 5 : 7;
-      const currentPadding = isSmallMobile ? 6 : isMobile ? 8 : 10;
-      const currentDoorDepth = isSmallMobile ? 18 : isMobile ? 20 : 24;
-      const screenPadding = isSmallMobile ? 8 : isMobile ? 12 : 20;
-      const wrapperPadding = isSmallMobile ? 12 : isMobile ? 16 : 24;
-      const compact = compactLayout.matches;
-      const overheadW = compact ? 2 * (currentDoorDepth + 6) : screenPadding + wrapperPadding + currentDoorDepth * 2;
-      const maxAvailableWidth = Math.min(winW, 580) - overheadW;
-      const cellFromWidth = Math.floor(
-        (maxAvailableWidth - currentPadding * 2 - (level.width - 1) * currentGap) / level.width
-      );
-      const chromeHeight = chrome?.getBoundingClientRect().height ?? 80;
-      // Compact layout leaves 20px for the board frame and its vertical margins.
-      const overheadH = chromeHeight + (compact ? 20 : 48) + currentDoorDepth * 2 + currentPadding * 2;
-      const maxAvailableHeight = winH - overheadH;
-      const cellFromHeight = Math.floor(
-        (Math.max(100, maxAvailableHeight) - (level.height - 1) * currentGap) / level.height
-      );
-      const calculated = Math.min(cellFromWidth, cellFromHeight);
-      const safeCellSize = compact ? Math.max(12, Math.min(72, calculated)) : Math.max(18, Math.min(60, calculated));
+      const areaStyle = getComputedStyle(area);
+      const frameStyle = getComputedStyle(frame);
+      const bounds = area.getBoundingClientRect();
+      const visualBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const availableHeight = Math.min(bounds.bottom, visualBottom) - bounds.top -
+        px(areaStyle.paddingTop) - px(areaStyle.paddingBottom);
 
-      setBoardLayout({
-        cellSize: safeCellSize,
-        gap: currentGap,
-        padding: currentPadding,
-        doorDepth: currentDoorDepth
+      const next = fitBlockOutBoard({
+        width: level.width, height: level.height,
+        availableWidth: bounds.width - px(areaStyle.paddingLeft) - px(areaStyle.paddingRight),
+        availableHeight,
+        wrapperWidth: px(frameStyle.paddingLeft) + px(frameStyle.paddingRight),
+        wrapperHeight: px(frameStyle.paddingTop) + px(frameStyle.paddingBottom) + px(frameStyle.marginTop) + px(frameStyle.marginBottom),
+        windowWidth: window.innerWidth, windowHeight: Math.min(window.innerHeight, viewport?.height ?? window.innerHeight),
+        compact: compactLayout.matches
       });
+      setBoardLayout(previous => Object.keys(next).every(key => previous[key] === next[key]) ? previous : next);
     }
 
     handleResize();
     window.addEventListener('resize', handleResize);
     viewport?.addEventListener('resize', handleResize);
+    viewport?.addEventListener('scroll', handleResize);
     const observer = new ResizeObserver(handleResize);
-    if (chrome) observer.observe(chrome);
+    observer.observe(area);
     return () => {
       window.removeEventListener('resize', handleResize);
       viewport?.removeEventListener('resize', handleResize);
+      viewport?.removeEventListener('scroll', handleResize);
       observer.disconnect();
     };
-  }, [level.width, level.height]);
+  }, [level.width, level.height, playAreaRef, isPlaying]);
 
   return boardLayout;
 }

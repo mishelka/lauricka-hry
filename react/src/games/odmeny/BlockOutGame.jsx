@@ -1,6 +1,8 @@
+import { captureBoardPointer, releaseBoardPointer, isDragReleaseClick } from './pointerGesture.js';
+import { checkBlockOutStep } from './blockOutStep';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BLOCK_OUT_LEVELS, getBlockCells, getOccupiedCells, isDirAllowedForBlock, isBlockFrozen, isDoorLocked, getLevelWalls, revealUnfrozenGroups } from './levels';
+import { BLOCK_OUT_LEVELS, getOccupiedCells, isBlockFrozen, getLevelWalls, revealUnfrozenGroups } from './levels';
 import { sounds } from './soundEffects';
 import { triggerFireworks } from '../../utils/gameUtils';
 import { getLevelStars, updateLevelBestStars, getLevelPlays, incrementLevelPlays, saveBlockOutSavedState, clearBlockOutSavedState, getBlockOutSavedStates } from '../../utils/player';
@@ -85,11 +87,13 @@ export default function BlockOutGame({
   
   const fireworksRef = useRef(null);
   const dragRef = useRef(null);
+  const lastDragRelease = useRef(null);
+  const playAreaRef = useRef(null);
 
   const level = BLOCK_OUT_LEVELS[currentLevelIndex] || BLOCK_OUT_LEVELS[0];
   const levelWalls = useMemo(() => getLevelWalls(level), [level]);
   useViewportLock();
-  const boardLayout = useBoardLayout(level);
+  const boardLayout = useBoardLayout(level, playAreaRef, gameState !== 'levels');
   const { cellSize, gap, padding, doorDepth } = boardLayout;
 
   // Level je odomknutý, kým nebol odohratý maximálne 3-krát
@@ -211,6 +215,7 @@ export default function BlockOutGame({
           side: d.side,
           index: d.index,
           span: d.span,
+          ...(Number.isInteger(d.edge) ? { edge: d.edge } : {}),
           color: d.color,
           locked: d.locked ?? 0
         })),
@@ -236,78 +241,9 @@ export default function BlockOutGame({
     startLevel(currentLevelIndex, { forceReset: true, countPlay: false });
   };
 
-  const findDoorAt = useCallback((side, index) => {
-    return doors.find(d => {
-      if (d.side !== side) return false;
-      const span = d.span || 1;
-      return index >= d.index && index < d.index + span;
-    }) || null;
-  }, [doors]);
-
-  const checkBlockStep = useCallback((block, fromR, fromC, toR, toC, currentBlocks) => {
-    if (isBlockFrozen(block)) {
-      return { valid: false, exit: false, exitSide: null };
-    }
-
-    const dr = toR - fromR;
-    const dc = toC - fromC;
-    let dirName = null;
-    if (dr === -1 && dc === 0) dirName = 'up';
-    else if (dr === 1 && dc === 0) dirName = 'down';
-    else if (dr === 0 && dc === -1) dirName = 'left';
-    else if (dr === 0 && dc === 1) dirName = 'right';
-
-    if (!dirName || !isDirAllowedForBlock(block, dirName)) {
-      return { valid: false, exit: false, exitSide: null };
-    }
-
-    const blockCells = getBlockCells(block);
-    const nextCells = blockCells.map(([rOff, cOff]) => ({
-      r: toR + rOff,
-      c: toC + cOff
-    }));
-
-    const exitingCells = nextCells.filter(
-      c => c.r < 0 || c.r >= level.height || c.c < 0 || c.c >= level.width
-    );
-
-    if (exitingCells.length > 0) {
-      for (const cell of exitingCells) {
-        let door = null;
-        if (dr === -1 && cell.r === -1 && cell.c >= 0 && cell.c < level.width) {
-          door = findDoorAt('top', cell.c);
-        } else if (dr === 1 && cell.r === level.height && cell.c >= 0 && cell.c < level.width) {
-          door = findDoorAt('bottom', cell.c);
-        } else if (dc === -1 && cell.c === -1 && cell.r >= 0 && cell.r < level.height) {
-          door = findDoorAt('left', cell.r);
-        } else if (dc === 1 && cell.c === level.width && cell.r >= 0 && cell.r < level.height) {
-          door = findDoorAt('right', cell.r);
-        }
-
-        if (!door || door.color !== block.color || isDoorLocked(door)) {
-          return { valid: false, exit: false, exitSide: null };
-        }
-      }
-      const exitSide = dirName === 'up' ? 'top' : dirName === 'down' ? 'bottom' : dirName;
-      return { valid: true, exit: true, exitSide };
-    }
-
-    if (nextCells.some(nc => levelWalls.some(w => w.r === nc.r && w.c === nc.c))) {
-      return { valid: false, exit: false, exitSide: null };
-    }
-
-    const collidesWithOther = currentBlocks.some(other => {
-      if (other.exiting || other.id === block.id) return false;
-      const otherCells = getOccupiedCells(other);
-      return nextCells.some(nc => otherCells.some(oc => oc.r === nc.r && oc.c === nc.c));
-    });
-
-    if (collidesWithOther) {
-      return { valid: false, exit: false, exitSide: null };
-    }
-
-    return { valid: true, exit: false, exitSide: null };
-  }, [findDoorAt, level.height, level.width, levelWalls]);
+  const checkBlockStep = useCallback((block, fromR, fromC, toR, toC, currentBlocks) =>
+    checkBlockOutStep({ level, levelWalls, doors, block, fromR, fromC, toR, toC, currentBlocks }),
+  [doors, level, levelWalls]);
 
   const canBlockMoveInDir = useCallback((block, dr, dc, currentBlocks) => {
     return checkBlockStep(block, block.r, block.c, block.r + dr, block.c + dc, currentBlocks).valid;
@@ -371,7 +307,7 @@ export default function BlockOutGame({
   // Keyboard shortcut for Undo (Ctrl+Z / Cmd+Z)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (gameState !== 'playing') return;
+      if (gameState !== 'playing' || dragRef.current) return;
       if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         undoMove();
@@ -384,7 +320,7 @@ export default function BlockOutGame({
 
   // Touch and mouse drag handlers using Pointer Events
   const handlePointerDown = (block, e) => {
-    if (gameState !== 'playing' || block.exiting) return;
+    if (gameState !== 'playing' || block.exiting || dragRef.current) return;
     if (e.button !== undefined && e.button !== 0) return; // Only primary button
     e.preventDefault();
 
@@ -393,7 +329,10 @@ export default function BlockOutGame({
       return;
     }
 
+    const targetEl = playAreaRef.current ?? e.currentTarget;
+    captureBoardPointer(targetEl, e.pointerId);
     dragRef.current = {
+      targetEl,
       pointerId: e.pointerId,
       block,
       blockId: block.id,
@@ -599,6 +538,7 @@ export default function BlockOutGame({
 
     const {
       blockId,
+      targetEl,
       startR,
       startC,
       currentR,
@@ -609,6 +549,7 @@ export default function BlockOutGame({
     } = dragRef.current;
 
     dragRef.current = null;
+    releaseBoardPointer(targetEl, e.pointerId);
     setDragInfo(null);
 
     if (!isDragging) {
@@ -789,49 +730,72 @@ export default function BlockOutGame({
   }, [blocks, doors, moves, currentLevelIndex, scheduleClearUnfrozenFlags]);
 
   const handlePointerCancel = useCallback((e) => {
-    if (dragRef.current && dragRef.current.pointerId === e.pointerId) {
-      const { targetEl } = dragRef.current;
-      if (targetEl && targetEl.releasePointerCapture) {
-        try {
-          targetEl.releasePointerCapture(e.pointerId);
-        } catch {}
-      }
-      dragRef.current = null;
-      setDragInfo(null);
-    }
+    const drag = dragRef.current;
+    if (!drag || (e && drag.pointerId !== e.pointerId)) return;
+    dragRef.current = null;
+    releaseBoardPointer(drag.targetEl, drag.pointerId);
+    setDragInfo(null);
   }, []);
 
-  // Global window listeners for drag & drop to guarantee zero lost pointer events
-  const pointerHandlersRef = useRef({
-    handlePointerMove,
-    handlePointerUp,
-    handlePointerCancel
-  });
-  pointerHandlersRef.current = {
-    handlePointerMove,
-    handlePointerUp,
-    handlePointerCancel
-  };
+  const pointerHandlersRef = useRef(null);
+  pointerHandlersRef.current = { handlePointerMove, handlePointerUp, handlePointerCancel };
 
   useEffect(() => {
+    const handlers = () => pointerHandlersRef.current;
+    const onWindowPointerDown = () => {
+      if (!dragRef.current) lastDragRelease.current = null;
+    };
     const onWindowPointerMove = (e) => {
-      pointerHandlersRef.current.handlePointerMove(e);
+      if (dragRef.current?.pointerId !== e.pointerId) return;
+      if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+        handlers().handlePointerCancel(e);
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      handlers().handlePointerMove(e);
     };
     const onWindowPointerUp = (e) => {
-      pointerHandlersRef.current.handlePointerUp(e);
+      if (dragRef.current?.pointerId !== e.pointerId) return;
+      handlers().handlePointerMove(e); // Use the release coordinates if no last move arrived.
+      if (dragRef.current?.isDragging) {
+        lastDragRelease.current = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, at: performance.now() };
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+      }
+      handlers().handlePointerUp(e);
     };
-    const onWindowPointerCancel = (e) => {
-      pointerHandlersRef.current.handlePointerCancel(e);
+    const onWindowPointerCancel = (e) => handlers().handlePointerCancel(e);
+    const onBlur = () => handlers().handlePointerCancel();
+    const onVisibilityChange = () => { if (document.hidden) onBlur(); };
+    const onClick = (e) => {
+      if (!isDragReleaseClick(e, lastDragRelease.current, performance.now())) return;
+      lastDragRelease.current = null;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const listeners = {
+      pointerdown: onWindowPointerDown,
+      pointermove: onWindowPointerMove,
+      pointerup: onWindowPointerUp,
+      pointercancel: onWindowPointerCancel,
+      lostpointercapture: onWindowPointerCancel,
+      click: onClick
     };
 
-    window.addEventListener('pointermove', onWindowPointerMove, { passive: false });
-    window.addEventListener('pointerup', onWindowPointerUp, { passive: false });
-    window.addEventListener('pointercancel', onWindowPointerCancel, { passive: false });
+    for (const [type, handler] of Object.entries(listeners)) {
+      window.addEventListener(type, handler, { capture: true, passive: false });
+    }
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
-      window.removeEventListener('pointermove', onWindowPointerMove);
-      window.removeEventListener('pointerup', onWindowPointerUp);
-      window.removeEventListener('pointercancel', onWindowPointerCancel);
+      const drag = dragRef.current;
+      dragRef.current = null;
+      if (drag) releaseBoardPointer(drag.targetEl, drag.pointerId);
+      for (const [type, handler] of Object.entries(listeners)) window.removeEventListener(type, handler, true);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
@@ -889,7 +853,9 @@ export default function BlockOutGame({
 
           <StatusBarComponent moves={moves} message={message} />
 
-          <GameBoardComponent level={level} levelWalls={levelWalls} doors={doors} blocks={blocks} dragInfo={dragInfo} cellSize={cellSize} gap={gap} padding={padding} doorDepth={doorDepth} onPointerDown={handlePointerDown} />
+          <div className={styles.playArea} ref={playAreaRef}>
+            <GameBoardComponent level={level} levelWalls={levelWalls} doors={doors} blocks={blocks} dragInfo={dragInfo} cellSize={cellSize} gap={gap} padding={padding} doorDepth={doorDepth} onPointerDown={handlePointerDown} />
+          </div>
 
           {gameState === 'win' && (
             <VictoryModalComponent
