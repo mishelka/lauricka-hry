@@ -145,3 +145,56 @@ export const myPinProfile = query({
     return typeof username === 'string' ? { username, hasPin: row !== null } : null;
   }
 });
+
+async function inviteHash(value: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function sameDigest(left: string, right: string) {
+  if (!/^[0-9a-f]{64}$/.test(right)) return false;
+  let diff = 0;
+  for (let i = 0; i < 64; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return diff === 0;
+}
+
+type FamilyInvite = { tokenDigest: string; proofDigest: string; username: string; expiresAt: number };
+
+export const signInWithFamilyInvite = portable.authMutation({
+  args: credentials,
+  handler: async (ctx, { username, password }) => {
+    const invalid = () => error('INVALID_CREDENTIALS');
+    const parts = /^([0-9a-f]{64}):([0-9]{4})$/.exec(password);
+    if (!parts) return invalid();
+    const [, token, pin] = parts;
+    let invitations: FamilyInvite[];
+    try {
+      const parsed = JSON.parse(process.env.FAMILY_GAME_INVITES ?? '[]');
+      if (!Array.isArray(parsed) || parsed.length > 10) return invalid();
+      invitations = parsed.filter(x => x && typeof x.tokenDigest === 'string' &&
+        typeof x.proofDigest === 'string' && typeof x.username === 'string' &&
+        typeof x.expiresAt === 'number' && Number.isFinite(x.expiresAt));
+    } catch { return invalid(); }
+    const now = Date.now();
+    const digest = await inviteHash(JSON.stringify(['lauricka-family-token-v1', token]));
+    const invitation = invitations.find(item => sameDigest(digest, item.tokenDigest));
+    if (!invitation || now >= invitation.expiresAt) return invalid();
+
+    const record = await ctx.db.query('familyInvites').withIndex('by_digest', q => q.eq('digest', digest)).unique();
+    if (record?.used || (record?.failures ?? 0) >= maxAttempts) return invalid();
+    const normalized = username.trim().toLowerCase();
+    const expected = await inviteHash(JSON.stringify(['lauricka-family-proof-v1', token, normalized, pin]));
+    if (normalized !== invitation.username || !sameDigest(expected, invitation.proofDigest)) {
+      if (record) await ctx.db.patch(record._id, { failures: record.failures + 1 });
+      else await ctx.db.insert('familyInvites', { digest, failures: 1, used: false });
+      return invalid();
+    }
+    const found = await ctx.runQuery(usernames.public.getUserIdByUsername, { username: normalized });
+    const userId = found && ctx.db.normalizeId('users', found);
+    if (!userId || !(await ctx.db.get(userId))) return invalid();
+    if (record) await ctx.db.patch(record._id, { used: true });
+    else await ctx.db.insert('familyInvites', { digest, failures: 0, used: true });
+    const tokens = await ctx.convexAuth.completeSignIn({ userId, profile: {}, authenticatedBy: portableStore });
+    return { status: 'complete' as const, tokens };
+  }
+});

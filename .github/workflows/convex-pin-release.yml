@@ -31,19 +31,23 @@ jobs:
             *) echo "Missing key scoped to glad-viper-9"; exit 1 ;;
           esac
           printf 'Confirmed deployment: glad-viper-9\n'
-      - name: Set the server-only PIN secret if needed
-        env:
-          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
-        run: |
-          set -euo pipefail
-          existing="$(npx --no-install convex env list)"
-          if ! grep -Eq '^PORTABLE_PIN_PEPPER=' <<< "$existing"; then
-            pepper="$(openssl rand -hex 32)"
-            echo "::add-mask::$pepper"
-            npx --no-install convex env set PORTABLE_PIN_PEPPER "$pepper" >/dev/null
-          fi
-          unset existing pepper
       - name: Deploy backend without changing the public website
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: npx --no-install convex dev --once --typecheck enable
+      - name: Register two expiring private sign-in invitations
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          FAMILY_GAME_INVITES: '[{"username":"laura","tokenDigest":"b75950cba92f07c986a6e50dae8d8535e628c8147a92b91b1777222fe9abc514","proofDigest":"d761c922dbf4a8db1151b0a8f7d774af2005c498575823e52be09617cff6e467","expiresAt":1797027601451},{"username":"laura","tokenDigest":"fca8dac7cf1465ac36b12b4ff01d90bcc874efe217e69e0a858ad26e86eafbf8","proofDigest":"1433d6eda2a2321c07919043b0d7442af72386be01a87a16578493614567a5bd","expiresAt":1797027601451}]'
+        run: |
+          set -euo pipefail
+          npx --no-install convex env set FAMILY_GAME_INVITES "$FAMILY_GAME_INVITES" >/dev/null
+      - name: Verify the deployed sign-in function rejects missing invitations
+        run: |
+          node --input-type=module - <<'NODE'
+          import { ConvexHttpClient } from 'convex/browser';
+          import { makeFunctionReference } from 'convex/server';
+          const client = new ConvexHttpClient('https://glad-viper-9.eu-west-1.convex.cloud');
+          const result = await client.mutation(makeFunctionReference('auth:signInWithFamilyInvite'), {username:'',password:''});
+          if (result?.status !== 'error') throw Error('Unexpected public sign-in response');
+          NODE

@@ -4,6 +4,7 @@ import { gameSnapshot } from './snapshotFields';
 
 export default defineSchema({
   users: defineTable({}),
+  familyInvites: defineTable({ digest: v.string(), failures: v.number(), used: v.boolean() }).index('by_digest', ['digest']),
   portablePins: defineTable({
     userId: v.id('users'),
     attempts: v.array(v.number())

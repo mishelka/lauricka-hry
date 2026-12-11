@@ -235,6 +235,37 @@ function LocalPinOffer({ playerName, onDefer, onSignIn }) {
     }} />;
 }
 
+function FamilyInviteForm({ token }) {
+  const { signIn } = useSignInWithUsernamePassword({ signInWithUsernamePassword: authApi.signInWithFamilyInvite });
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    if (pending) return;
+    const values = new FormData(event.currentTarget);
+    setPending(true);
+    setError('');
+    try {
+      const result = await signIn({ username: String(values.get('username')).trim(), password: token + ':' + values.get('pin') });
+      if (result.status !== 'complete') {
+        setError(result.userError?.error === 'OTHER_ERROR' ? 'Nepodarilo sa pripojiť. Skús to znova.' : 'Skontroluj meno a PIN. Ak je odkaz už použitý, obráť sa na mamku.');
+        return;
+      }
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    } finally { setPending(false); }
+  }
+  return <>
+    <h2>Prihlásiť sa</h2>
+    <form className="cloud-account-form" onSubmit={submit}>
+      <label>Meno hráča<input name="username" autoComplete="username" maxLength={60} required disabled={pending} /></label>
+      <label>PIN<input name="pin" type="password" autoComplete="current-password" inputMode="numeric"
+        pattern={PIN_PATTERN} minLength={PIN_LENGTH} maxLength={PIN_LENGTH} required disabled={pending} /></label>
+      <button type="submit" disabled={pending}>{pending ? 'Prihlasujem…' : 'Prihlásiť sa'}</button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+  </>;
+}
+
 function PortableCredentialsForm({ initialRegister, showModeSwitch }) {
   const [register, setRegister] = useState(initialRegister);
   const [pending, setPending] = useState(false);
@@ -476,10 +507,11 @@ export function useCloudAccount() {
 
 export function CloudAccountPage({ initialRegister = false, showModeSwitch = true } = {}) {
   const cloud = useCloudAccount();
+  const familyToken = /^#rodina=([0-9a-f]{64})$/.exec(window.location.hash)?.[1];
   return <section className="cloud-account">
     {!cloud ? <p>Záloha na tejto adrese zatiaľ nie je pripojená.</p>
       : cloud.isLoading ? <p role="status">Načítavam účet…</p>
-        : cloud.isAuthenticated ? <SignedInAccount cloud={cloud} /> : portablePinEnabled
+        : cloud.isAuthenticated ? <SignedInAccount cloud={cloud} /> : familyToken ? <FamilyInviteForm token={familyToken} /> : portablePinEnabled
           ? <PortableCredentialsForm key={initialRegister} initialRegister={initialRegister} showModeSwitch={showModeSwitch} />
           : <CredentialsForm key={initialRegister} initialRegister={initialRegister} showModeSwitch={showModeSwitch} />}
   </section>;

@@ -74,4 +74,41 @@ describe('portable PIN on an isolated Convex database', () => {
     expect(await t.mutation(api.auth.signInWithPortablePin, good)).toMatchObject({ status: 'error' });
   });
 
+  it('lets a family member sign in twice using separate private links, without replacing the existing account', async () => {
+    const t = fixture();
+    const username = 'fixture-family';
+    const old = await t.mutation(api.auth.signUpWithUsernamePassword, { username, password: 'legacy fixture credential only' });
+    if (old.status !== 'complete') throw new Error('test profile was not created');
+    const first = t.withIdentity(sessionIdentity(old.tokens));
+    const accountId = await first.query(api.gameBackups.viewer, {});
+    if (!accountId) throw new Error('no game profile');
+    const snapshot = { player: '{"games":{"yi":{"bestStars":5}}}' };
+    await first.mutation(api.gameBackups.save, { accountId, browserId: crypto.randomUUID(), snapshot });
+    async function hash(value: unknown) {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
+      return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('');
+    }
+    const testPin = '0752';
+    const tokens = ['a7'.repeat(32), 'b2'.repeat(32), 'c3'.repeat(32)];
+    const records = await Promise.all(tokens.map(async (token, i) => ({
+      username, expiresAt: Date.now() + (i === 2 ? -10000 : 60000),
+      tokenDigest: await hash(['lauricka-family-token-v1', token]),
+      proofDigest: await hash(['lauricka-family-proof-v1', token, username, testPin])
+    })));
+    vi.stubEnv('FAMILY_GAME_INVITES', JSON.stringify(records));
+    expect(await t.mutation(api.auth.signInWithFamilyInvite, { username, password: testPin })).toMatchObject({ status: 'error' });
+    expect(await t.mutation(api.auth.signInWithFamilyInvite, { username, password: tokens[2] + ':' + testPin })).toMatchObject({ status: 'error' });
+    expect(await t.mutation(api.auth.signInWithFamilyInvite, { username, password: tokens[0] + ':2345' })).toMatchObject({ status: 'error' });
+    for (const token of tokens.slice(0, 2)) {
+      const input = { username, password: token + ':' + testPin };
+      const result = await t.mutation(api.auth.signInWithFamilyInvite, input);
+      if (result.status !== 'complete') throw new Error('family sign in failed');
+      expect(result.tokens.userId).toBe(old.tokens.userId);
+      const phone = t.withIdentity(sessionIdentity(result.tokens));
+      const [saved] = await phone.query(api.gameBackups.listForAccount, { accountId });
+      expect(await phone.query(api.gameBackups.readForAccount, { accountId, backupId: saved.id })).toEqual(snapshot);
+      expect(await t.mutation(api.auth.signInWithFamilyInvite, input)).toMatchObject({ status: 'error' });
+    }
+  });
+
 });
