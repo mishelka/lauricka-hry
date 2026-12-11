@@ -1,3 +1,4 @@
+import { captureBoardPointer, releaseBoardPointer, isDragReleaseClick } from './pointerGesture.js';
 import { checkBlockOutStep } from './blockOutStep';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -86,6 +87,7 @@ export default function BlockOutGame({
   
   const fireworksRef = useRef(null);
   const dragRef = useRef(null);
+  const lastDragRelease = useRef(null);
   const playAreaRef = useRef(null);
 
   const level = BLOCK_OUT_LEVELS[currentLevelIndex] || BLOCK_OUT_LEVELS[0];
@@ -305,7 +307,7 @@ export default function BlockOutGame({
   // Keyboard shortcut for Undo (Ctrl+Z / Cmd+Z)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (gameState !== 'playing') return;
+      if (gameState !== 'playing' || dragRef.current) return;
       if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         undoMove();
@@ -318,7 +320,7 @@ export default function BlockOutGame({
 
   // Touch and mouse drag handlers using Pointer Events
   const handlePointerDown = (block, e) => {
-    if (gameState !== 'playing' || block.exiting) return;
+    if (gameState !== 'playing' || block.exiting || dragRef.current) return;
     if (e.button !== undefined && e.button !== 0) return; // Only primary button
     e.preventDefault();
 
@@ -327,7 +329,10 @@ export default function BlockOutGame({
       return;
     }
 
+    const targetEl = playAreaRef.current ?? e.currentTarget;
+    captureBoardPointer(targetEl, e.pointerId);
     dragRef.current = {
+      targetEl,
       pointerId: e.pointerId,
       block,
       blockId: block.id,
@@ -533,6 +538,7 @@ export default function BlockOutGame({
 
     const {
       blockId,
+      targetEl,
       startR,
       startC,
       currentR,
@@ -543,6 +549,7 @@ export default function BlockOutGame({
     } = dragRef.current;
 
     dragRef.current = null;
+    releaseBoardPointer(targetEl, e.pointerId);
     setDragInfo(null);
 
     if (!isDragging) {
@@ -723,49 +730,72 @@ export default function BlockOutGame({
   }, [blocks, doors, moves, currentLevelIndex, scheduleClearUnfrozenFlags]);
 
   const handlePointerCancel = useCallback((e) => {
-    if (dragRef.current && dragRef.current.pointerId === e.pointerId) {
-      const { targetEl } = dragRef.current;
-      if (targetEl && targetEl.releasePointerCapture) {
-        try {
-          targetEl.releasePointerCapture(e.pointerId);
-        } catch {}
-      }
-      dragRef.current = null;
-      setDragInfo(null);
-    }
+    const drag = dragRef.current;
+    if (!drag || (e && drag.pointerId !== e.pointerId)) return;
+    dragRef.current = null;
+    releaseBoardPointer(drag.targetEl, drag.pointerId);
+    setDragInfo(null);
   }, []);
 
-  // Global window listeners for drag & drop to guarantee zero lost pointer events
-  const pointerHandlersRef = useRef({
-    handlePointerMove,
-    handlePointerUp,
-    handlePointerCancel
-  });
-  pointerHandlersRef.current = {
-    handlePointerMove,
-    handlePointerUp,
-    handlePointerCancel
-  };
+  const pointerHandlersRef = useRef(null);
+  pointerHandlersRef.current = { handlePointerMove, handlePointerUp, handlePointerCancel };
 
   useEffect(() => {
+    const handlers = () => pointerHandlersRef.current;
+    const onWindowPointerDown = () => {
+      if (!dragRef.current) lastDragRelease.current = null;
+    };
     const onWindowPointerMove = (e) => {
-      pointerHandlersRef.current.handlePointerMove(e);
+      if (dragRef.current?.pointerId !== e.pointerId) return;
+      if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+        handlers().handlePointerCancel(e);
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      handlers().handlePointerMove(e);
     };
     const onWindowPointerUp = (e) => {
-      pointerHandlersRef.current.handlePointerUp(e);
+      if (dragRef.current?.pointerId !== e.pointerId) return;
+      handlers().handlePointerMove(e); // Use the release coordinates if no last move arrived.
+      if (dragRef.current?.isDragging) {
+        lastDragRelease.current = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, at: performance.now() };
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+      }
+      handlers().handlePointerUp(e);
     };
-    const onWindowPointerCancel = (e) => {
-      pointerHandlersRef.current.handlePointerCancel(e);
+    const onWindowPointerCancel = (e) => handlers().handlePointerCancel(e);
+    const onBlur = () => handlers().handlePointerCancel();
+    const onVisibilityChange = () => { if (document.hidden) onBlur(); };
+    const onClick = (e) => {
+      if (!isDragReleaseClick(e, lastDragRelease.current, performance.now())) return;
+      lastDragRelease.current = null;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const listeners = {
+      pointerdown: onWindowPointerDown,
+      pointermove: onWindowPointerMove,
+      pointerup: onWindowPointerUp,
+      pointercancel: onWindowPointerCancel,
+      lostpointercapture: onWindowPointerCancel,
+      click: onClick
     };
 
-    window.addEventListener('pointermove', onWindowPointerMove, { passive: false });
-    window.addEventListener('pointerup', onWindowPointerUp, { passive: false });
-    window.addEventListener('pointercancel', onWindowPointerCancel, { passive: false });
+    for (const [type, handler] of Object.entries(listeners)) {
+      window.addEventListener(type, handler, { capture: true, passive: false });
+    }
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
-      window.removeEventListener('pointermove', onWindowPointerMove);
-      window.removeEventListener('pointerup', onWindowPointerUp);
-      window.removeEventListener('pointercancel', onWindowPointerCancel);
+      const drag = dragRef.current;
+      dragRef.current = null;
+      if (drag) releaseBoardPointer(drag.targetEl, drag.pointerId);
+      for (const [type, handler] of Object.entries(listeners)) window.removeEventListener(type, handler, true);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
