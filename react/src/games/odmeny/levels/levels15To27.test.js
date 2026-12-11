@@ -30,15 +30,24 @@ for (const [i, levelsSolution] of solutions15To27.entries()) {
       const block = currentBlocks.find(item => item.id === id);
       assert(block);
       assert.deepEqual(path[0], [block.r, block.c]);
+      let exited = false;
       for (const [j, [toR, toC]] of path.slice(1).entries()) {
         const step = checkBlockOutStep({ level, levelWalls, doors, block, fromR: block.r, fromC: block.c, toR, toC, currentBlocks });
         assert(step.valid, `block ${id} from ${block.r},${block.c} to ${toR},${toC}`);
-        assert.equal(step.exit, j === path.length - 2);
-        block.r = toR;
-        block.c = toC;
+        if (step.exit) {
+          assert.equal(j, path.length - 2);
+          exited = true;
+        } else {
+          block.r = toR;
+          block.c = toC;
+        }
       }
+      if (!exited) continue;
       doors = doors.map(door => ({ ...door, locked: Math.max(0, (door.locked ?? 0) - 1) }));
-      currentBlocks = currentBlocks.filter(item => item.id !== id).map(item => ({ ...item, frozen: Math.max(0, (item.frozen ?? 0) - 1) }));
+      currentBlocks = currentBlocks.flatMap(item => {
+        if (item.id === id) return item.innerColor ? [{ ...item, color: item.innerColor, innerColor: undefined }] : [];
+        return [{ ...item, frozen: Math.max(0, (item.frozen ?? 0) - 1) }];
+      });
     }
     assert.equal(currentBlocks.length, 0);
   });
