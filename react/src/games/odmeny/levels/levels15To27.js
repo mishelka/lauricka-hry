@@ -1,18 +1,17 @@
 // Fixed boards for the second half of M and all of P.
 export const levels15To27 = [
   {
-    id: 15, name: "Level 15", revision: 2, width: 6, height: 9,
-    // Board and pieces follow the opening image of the supplied walkthrough.
-    // Exit colors and locks are adapted to the local game and tested for solvability.
+    id: 15, name: "Level 15", revision: 3, width: 6, height: 9,
+    // Start-state counters from the reference; colors from later unlocking frames.
     walls: [{"r":3,"c":0},{"r":3,"c":1},{"r":3,"c":4},{"r":3,"c":5},{"r":4,"c":0},{"r":4,"c":1},{"r":4,"c":4},{"r":4,"c":5},{"r":5,"c":0},{"r":5,"c":1},{"r":5,"c":4},{"r":5,"c":5}],
     doors: [
       {"side":"top","index":1,"span":2,"color":"white","locked":4},
-      {"side":"top","index":3,"span":2,"color":"black","locked":3},
-      {"side":"left","index":0,"span":3,"color":"purple","locked":1},
-      {"side":"right","index":0,"span":3,"color":"green"},
-      {"side":"left","index":6,"span":3,"color":"red"},
-      {"side":"right","index":6,"span":3,"color":"green"},
-      {"side":"bottom","index":0,"span":2,"color":"pink","locked":1},
+      {"side":"top","index":3,"span":2,"color":"pink","locked":8},
+      {"side":"left","index":0,"span":3,"color":"green","locked":21},
+      {"side":"right","index":0,"span":3,"color":"red","locked":16},
+      {"side":"left","index":6,"span":3,"color":"teal","locked":14},
+      {"side":"right","index":6,"span":3,"color":"purple","locked":13},
+      {"side":"bottom","index":0,"span":2,"color":"black","locked":17},
       {"side":"bottom","index":2,"span":2,"color":"blue"}
     ],
     blocks: [
@@ -27,7 +26,7 @@ export const levels15To27 = [
       {"id":"9","r":4,"c":3,"color":"black","cells":[[0,0]]},
       {"id":"10","r":0,"c":4,"color":"white","cells":[[0,0],[1,0]]},
       {"id":"11","r":2,"c":4,"color":"black","cells":[[0,0]]},
-      {"id":"12","r":0,"c":5,"color":"green","cells":[[0,0],[1,0],[2,0]],"innerColor":"pink"},
+      {"id":"12","r":0,"c":5,"color":"teal","cells":[[0,0],[1,0],[2,0]],"innerColor":"pink"},
       {"id":"13","r":5,"c":2,"color":"blue","cells":[[0,0],[1,0]]},
       {"id":"14","r":7,"c":2,"color":"pink","cells":[[0,0],[1,0]]},
       {"id":"15","r":5,"c":3,"color":"pink","cells":[[0,0],[1,0]]},
