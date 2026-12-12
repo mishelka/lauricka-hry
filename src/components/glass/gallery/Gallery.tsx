@@ -16,24 +16,39 @@ const visualState = (v: string) => ({
   "Pri prejdení kurzorom": "hover", Fokus: "focus", Stlačený: "pressed",
 })[v];
 
-function Sample<V extends string>({ id, name, note, options, children }: {
-  id: string; name: string; note: string; options: readonly V[]; children: (value: V) => ReactNode;
+function MiniMenu<V extends string>({ label, name, options, value, onChange }: {
+  label: string; name: string; options: readonly V[]; value: V; onChange: (value: V) => void;
+}) {
+  return <label className={s.control}><span>{label}</span>
+    <select className={s.select} aria-label={name} value={value}
+      onChange={event => {
+        const option = options.find(item => item === event.target.value);
+        if (option !== undefined) onChange(option);
+      }}>
+      {options.map(option => <option key={option}>{option}</option>)}
+    </select>
+  </label>;
+}
+
+type State = typeof states[number];
+
+function Sample<V extends string>({ id, name, note, options, showStates = false, children }: {
+  id: string; name: string; note: string; options: readonly V[]; showStates?: boolean;
+  children: (value: V, state: State) => ReactNode;
 }) {
   const [selected, setSelected] = useState(options[0]);
+  const [state, setState] = useState<State>("Bežný");
   return <Card id={id} className={s.sample} aria-labelledby={id + "-title"}>
     <div className={s.titleRow}><h2 id={id + "-title"} className={s.title}>{name}</h2>
-      <label className={s.control}><span>Ukážka</span>
-        <select className={s.select} aria-label={name + ": variant alebo stav"}
-          value={selected} onChange={event => {
-            const option = options.find(item => item === event.target.value);
-            if (option !== undefined) setSelected(option);
-          }}>
-          {options.map(option => <option key={option}>{option}</option>)}
-        </select>
-      </label>
+      <div className={s.controls}>
+        <MiniMenu label={showStates ? "Variant" : "Ukážka"} name={name + ": variant alebo stav"}
+          options={options} value={selected} onChange={setSelected} />
+        {showStates && <MiniMenu label="Stav" name={name + ": stav"} options={states}
+          value={state} onChange={setState} />}
+      </div>
     </div>
     <Typography>{note}</Typography>
-    <div className={s.stage}>{children(selected)}</div>
+    <div className={s.stage}>{children(selected, state)}</div>
   </Card>;
 }
 
@@ -45,9 +60,15 @@ function SubjectDemo({ mode }: { mode: string }) {
   </div>;
 }
 
+function SoundExample({ initialMuted, state }: { initialMuted: boolean; state: State }) {
+  const [muted, setMuted] = useState(initialMuted);
+  return <FloatingButton label="Stlmiť zvuk" icon={<Icon name={muted ? "mute" : "volume"} />}
+    aria-pressed={muted} disabled={state === "Neaktívny"} data-demo-state={visualState(state)}
+    onClick={() => setMuted(value => !value)} />;
+}
+
 export function Gallery() {
   const [theme, setTheme] = useState<typeof themes[number][0]>("lavender");
-  const [muted, setMuted] = useState(false);
   const [clicks, setClicks] = useState(0);
   return <div className={s.shell} data-theme={theme}>
     <main className={s.page} id="top">
@@ -66,20 +87,18 @@ export function Gallery() {
       </header>
       <div className={s.list}>
         <Sample id="button" name="Tlačidlo" note="Hlavná, vedľajšia alebo nenápadná akcia. Stav sa dá navoliť aj bez myši."
-          options={["Hlavné · bežné", "Vedľajšie", "Nenápadné", ...states.slice(1)] as const}>
-          {mode => <div className={s.row}>
+          options={["Hlavné", "Vedľajšie", "Nenápadné"] as const} showStates>
+          {(mode, state) => <div className={s.row}>
             <Button variant={mode === "Vedľajšie" ? "secondary" : mode === "Nenápadné" ? "quiet" : "primary"}
-              data-demo-state={visualState(mode)} disabled={mode === "Neaktívny"} onClick={() => setClicks(n => n + 1)}>
+              data-demo-state={visualState(state)} disabled={state === "Neaktívny"} onClick={() => setClicks(n => n + 1)}>
               Hrať ďalej
             </Button>
             <span className={s.note} role="status">{clicks ? `Kliknutia: ${clicks}` : "Cvičné tlačidlo"}</span>
           </div>}
         </Sample>
         <Sample id="floating-button" name="Floating tlačidlo" note="Okrúhle tlačidlo pre ikonu. Ukážka iba simuluje zvuk."
-          options={["Zvuk", "Stlmené", ...states.slice(1)]}>
-          {mode => <FloatingButton label="Stlmiť zvuk" icon={<Icon name={mode === "Stlmené" || muted ? "mute" : "volume"} />}
-            aria-pressed={mode === "Stlmené" || muted} disabled={mode === "Neaktívny"} data-demo-state={visualState(mode)}
-            onClick={() => setMuted(value => !value)} />}
+          options={["Zapnutý zvuk", "Stlmený zvuk"] as const} showStates>
+          {(mode, state) => <SoundExample key={mode} initialMuted={mode === "Stlmený zvuk"} state={state} />}
         </Sample>
         <Sample id="floating-box" name="Floating box" note="Plávajúca plocha pre oznam alebo ovládanie. Pripnutie určuje nadradený komponent."
           options={["Sklenený", "Nepriesvitný", "Pilulka"] as const}>
