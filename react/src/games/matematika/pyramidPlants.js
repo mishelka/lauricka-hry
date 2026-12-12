@@ -1,7 +1,14 @@
-import flowerCollection from './pyramid-plants/flower-collection.png';
+import growth1 from './pyramid-plants/growth-01.webp';
+import growth2 from './pyramid-plants/growth-02.webp';
+import growth3 from './pyramid-plants/growth-03.webp';
+import growth4 from './pyramid-plants/growth-04.webp';
+import growth5 from './pyramid-plants/growth-05.webp';
+import growth6 from './pyramid-plants/growth-06.webp';
+import { getAtlasGrowthFrame } from './pyramidGrowthFrames.js';
 import photos from './pyramidPlantPhotos.json';
 
-const sprites = import.meta.glob('./pyramid-plants/*.png', { eager: true, query: '?url', import: 'default' });
+const growthAtlases = [growth1, growth2, growth3, growth4, growth5, growth6];
+const sprites = import.meta.glob(['./pyramid-plants/*.png', '!./pyramid-plants/flower-collection.png'], { eager: true, query: '?url', import: 'default' });
 const photoUrls = import.meta.glob('./pyramid-plants/*.jpg', { eager: true, query: '?url', import: 'default' });
 
 // Keep this order stable. Saved gardens assign earned plants to these slots in order.
@@ -100,16 +107,11 @@ const illustratedPlants = [
   ["himalayan-poppy","Himalájsky modrý mak","Meconopsis"],
   ["cattleya","Orchidea katleja","Cattleya"],
   ["passionflower","Mučenka","Passiflora"]
-].map(([id, name, scientificName], index) => ({
-  id,
-  name,
-  scientificName,
-  sprite: originalPlants[1].sprite,
-  illustration: {
-    backgroundImage: `url("${flowerCollection}")`,
-    backgroundSize: '600% 400%',
-    backgroundPosition: `${(index % 6) * 20}% ${Math.floor(index / 6) * 100 / 3}%`
-  }
-}));
+].map(([id, name, scientificName], index) => {
+  const atlas = growthAtlases[Math.floor(index / 4)];
+  const row = index % 4;
+  const growthFrames = [1, 2, 3, 4].map(stage => getAtlasGrowthFrame(atlas, row, stage));
+  return { id, name, scientificName, growthFrames, illustration: growthFrames[3] };
+});
 
 export const PYRAMID_PLANTS = [...originalPlants, ...illustratedPlants];
