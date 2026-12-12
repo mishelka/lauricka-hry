@@ -162,3 +162,57 @@ test('the menu counts the same unique collected flowers as the garden', () => {
     else globalThis.localStorage = prior;
   }
 });
+
+function usesHighTable(id, n) {
+  const fact = getPyramidFact(id);
+  return fact.op === 'multiply' ? fact.a === n || fact.b === n : fact.b === n;
+}
+
+test('each of the last ten flower boards includes 8, 9 and 10 even with lower tables prioritized', () => {
+  const progress = Object.fromEntries(NASOBENIE_DELENIE_FACTS
+    .filter(fact => [8, 9, 10].some(n => usesHighTable(fact.id, n)))
+    .map(fact => [fact.id, { streak: MASTERY_STREAK }]));
+  for (let level = 21; level <= 30; level++) {
+    for (let sample = 0; sample < 30; sample++) {
+      const board = plantPyramid({ flowers: level - 1, legacyFlowers: 0 }, progress);
+      assert.equal(getPyramidLevel(board), level);
+      for (const n of [8, 9, 10]) assert.ok(board.rows.flat().some(id => usesHighTable(id, n)), `level ${level}: ${n}`);
+    }
+  }
+});
+
+test('an unfinished level 30 introduces higher tables without replacing answered examples or flowers', () => {
+  const old = plantPyramid({ flowers: 20, legacyFlowers: 0 }, {});
+  const rows = old.rows.map(row => row.filter(id => ![8, 9, 10].some(n => usesHighTable(id, n))));
+  // Construct an old saved board with at least one lower-table tile of each operation in these rows.
+  for (const [i, mul, div] of [[2, 'multiply-4-4', 'divide-20-5'], [3, 'multiply-6-5', 'divide-36-6'], [4, 'multiply-7-7', 'divide-49-7']]) {
+    rows[i] = [mul, div];
+  }
+  rows[5] = ['divide-70-7'];
+  const saved = { ...old, roundLevel: 30, flowers: 29, rows, solved: [rows[0][0]], missed: [rows[0][1]] };
+  const before = globalThis.localStorage;
+  globalThis.localStorage = { getItem: () => JSON.stringify(saved) };
+  try {
+    const restored = loadGarden({});
+    assert.equal(getPyramidLevel(restored), 30);
+    assert.deepEqual(restored.solved, saved.solved);
+    assert.deepEqual(restored.missed, saved.missed);
+    assert.equal(restored.flowers, 29);
+    for (const n of [8, 9, 10]) assert.ok(restored.rows.flat().some(id => usesHighTable(id, n)), n);
+  } finally { globalThis.localStorage = before; }
+});
+
+test('a stale unplayed board from the middle tier is rebuilt at level 30 without losing flowers', () => {
+  const prior = globalThis.localStorage;
+  const old = plantPyramid({ flowers: 15, legacyFlowers: 0 }, {});
+  const saved = { ...old, roundLevel: 30, flowers: 29 };
+  globalThis.localStorage = { getItem: () => JSON.stringify(saved) };
+  try {
+    const restored = loadGarden({});
+    assert.equal(getPyramidLevel(restored), 30);
+    assert.deepEqual(restored.rows.map(row => row.length), [6, 5, 4, 3, 2, 1]);
+    assert.deepEqual(getMasteredPyramidLevels(restored), getMasteredPyramidLevels(saved));
+    assert.equal(restored.flowers, 29);
+    for (const n of [8, 9, 10]) assert.ok(restored.rows.flat().some(id => usesHighTable(id, n)), n);
+  } finally { globalThis.localStorage = prior; }
+});

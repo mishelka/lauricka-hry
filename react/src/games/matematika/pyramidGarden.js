@@ -80,7 +80,7 @@ export function setParentPyramidCurrentLevel(garden, nextLevel, practiceProgress
   const next = validSaved
     ? { ...updated, ...saved, roundLevel: nextLevel }
     : plantPyramid(updated, practiceProgress);
-  return { ...next, parentSavedBoards: boards };
+  return { ...ensureLateTables(next, practiceProgress), parentSavedBoards: boards };
 }
 
 export function getPyramidFlowerCount(garden, index) {
@@ -117,10 +117,10 @@ function factFamily(fact) {
   return [Math.min(factor, fact.b), Math.max(factor, fact.b)].join(':');
 }
 
-export function plantPyramid(garden, practiceProgress) {
+export function plantPyramid(garden, practiceProgress, selectedLevel) {
   const completed = new Set(getMasteredPyramidLevels(garden));
-  const level = Array.from({ length: PYRAMID_LEVEL_COUNT }, (_, index) => index + 1)
-    .find(index => !completed.has(index)) ?? PYRAMID_LEVEL_COUNT;
+  const level = selectedLevel ?? (Array.from({ length: PYRAMID_LEVEL_COUNT }, (_, index) => index + 1)
+    .find(index => !completed.has(index)) ?? PYRAMID_LEVEL_COUNT);
   const { pools } = tierForLevel(level);
   const previous = new Set(garden.rows?.flat());
   const previousTop = getPyramidFact(garden.rows?.flat().at(-1));
@@ -170,7 +170,51 @@ export function plantPyramid(garden, practiceProgress) {
     return [...selected];
   });
 
-  return { ...garden, legacyFlowers: garden.legacyFlowers ?? garden.flowers, roundLevel: level, appearances, rows, solved: [], missed: [] };
+  return ensureLateTables(
+    { ...garden, legacyFlowers: garden.legacyFlowers ?? garden.flowers, roundLevel: level, appearances, rows, solved: [], missed: [] },
+    practiceProgress, previous
+  );
+}
+
+const LATE_TABLE_ROWS = [[8, 2], [9, 3], [10, 4]];
+
+function usesTable(fact, table) {
+  return fact.op === 'multiply' ? fact.a === table || fact.b === table : fact.b === table;
+}
+
+function ensureLateTables(garden, practiceProgress, previous = new Set()) {
+  const level = getPyramidLevel(garden);
+  if (level < 21 || getMasteredPyramidLevels(garden).includes(level) || activePyramidRow(garden) < 0) return garden;
+  const { pools } = tierForLevel(level);
+  const frozen = new Set([...garden.solved, ...garden.missed]);
+  if (garden.rows.length !== pools.length) {
+    // Replace a stale unplayed board, but never erase answers already entered.
+    return frozen.size ? garden : plantPyramid(garden, practiceProgress, level);
+  }
+  const rows = garden.rows.map(row => [...row]);
+  const appearances = { ...garden.appearances };
+  const existing = new Set(rows.flat());
+  let changed = false;
+  const mastered = id => Number(isMastered(practiceProgress[id]));
+  for (const [table, index] of LATE_TABLE_ROWS) {
+    if (rows[index].some(id => usesTable(getPyramidFact(id), table))) continue;
+    const candidates = pools[index].filter(fact => usesTable(fact, table) && !existing.has(fact.id));
+    const replaceable = rows[index].filter(id => !frozen.has(id) && candidates.some(fact => fact.op === getPyramidFact(id).op))
+      .sort((a, b) => mastered(b) - mastered(a));
+    const removed = replaceable[0];
+    if (!removed) continue;
+    const { id } = candidates.filter(fact => fact.op === getPyramidFact(removed).op).sort((a, b) =>
+      mastered(a.id) - mastered(b.id) ||
+      Number(previous.has(a.id)) - Number(previous.has(b.id)) ||
+      (appearances[a.id] ?? 0) - (appearances[b.id] ?? 0)
+    )[0];
+    rows[index][rows[index].indexOf(removed)] = id;
+    existing.delete(removed);
+    existing.add(id);
+    appearances[id] = (appearances[id] ?? 0) + 1;
+    changed = true;
+  }
+  return changed ? { ...garden, rows, appearances } : garden;
 }
 
 export function activePyramidRow(garden) {
@@ -201,7 +245,7 @@ export function loadGarden(practiceProgress) {
       && [garden.solved, garden.missed].every(list => Array.isArray(list)
         && list.every(id => garden.rows.some(row => row.includes(id))))) {
       if (getPyramidRoundSize(garden) > 0) {
-        return { ...garden, legacyFlowers: garden.legacyFlowers ?? garden.flowers, roundLevel: getPyramidLevel(garden) };
+        return ensureLateTables({ ...garden, legacyFlowers: garden.legacyFlowers ?? garden.flowers, roundLevel: getPyramidLevel(garden) }, practiceProgress);
       }
       return plantPyramid(garden, practiceProgress);
     }
