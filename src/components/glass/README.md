@@ -9,7 +9,7 @@ Produkčný `index.html` a starý projekt v `react/` ostávajú bez zmeny.
 - Každý atóm má vlastný `.tsx` a lokálny responzívny `.module.scss`.
 - `colors.scss` drží farby a päť paliet, `fonts.scss` typografiu,
   `sizes.scss` 8 px mriežku a `glass.scss` sklenený efekt.
-- `FloatingBox` a `FloatingButton` neriadia svoju pozíciu.
+- `FloatingBox` a `FloatingButton` neriadia svoju pozíciu. Nízky `FloatingBox` používa výšku dvojnásobku spoločného polomeru `$radius-l`; vyšší panel používa stále ten istý polomer.
   `Menu` s `MenuItem` sú odkazy; selektor používa skupinu rádií.
 
 Molekuly sú v `molecules/`. `GameCard` skladá základné komponenty

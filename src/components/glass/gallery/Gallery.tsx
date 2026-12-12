@@ -210,10 +210,14 @@ export function Gallery() {
           options={["Zapnutý zvuk", "Stlmený zvuk", "Neaktívne"] as const} showAll>
           {mode => <SoundExample initialMuted={mode === "Stlmený zvuk"} disabled={mode === "Neaktívne"} />}
         </Sample>
-        <Sample id="floating-box" name="Floating box" note="Plávajúca plocha pre oznam alebo ovládanie. Pripnutie určuje nadradený komponent."
-          options={["Sklenený", "Nepriesvitný", "Pilulka"] as const}>
-          {mode => <FloatingBox variant={mode === "Nepriesvitný" ? "solid" : mode === "Pilulka" ? "pill" : "frosted"}>
+        <Sample id="floating-box" name="Floating box" note="Nízky box má plne oblé konce. Vyšší panel má rovnaký polomer rohov; priehľadnosť jeho tvar nemení."
+          options={["Sklenený", "Nepriesvitný", "Vyšší panel"] as const}>
+          {mode => <FloatingBox variant={mode === "Nepriesvitný" ? "solid" : "frosted"}>
             <Typography>Na rade je iskerník.</Typography>
+            {mode === "Vyšší panel" && <>
+              <Typography>Vyrieš ešte tri príklady.</Typography>
+              <Typography>Potom uvidíš nové lístky.</Typography>
+            </>}
           </FloatingBox>}
         </Sample>
         <Sample id="menu" name="Menu" note="Roztiahnuté vyplní celý rad rovnakými položkami. Centrované obopne položky, ktoré sú široké podľa najdlhšej."
