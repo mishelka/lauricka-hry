@@ -1,9 +1,12 @@
 @use "../../tokens" as g;
 
 .root {
+  --continue-inset: #{g.$space-m};
+  --continue-action-icon: #{g.$grid * 5};
   container: continue-card / inline-size;
-  border-radius: g.$radius-xl;
-  padding: g.$space-m;
+  // At compact widths the card and the CTA ends have a common centre.
+  border-radius: calc(var(--continue-action-icon) / 2 + #{g.$space-xs} + var(--continue-inset) + 2px);
+  padding: g.$space-xl var(--continue-inset) var(--continue-inset);
 }
 .grid {
   display: grid;
@@ -38,8 +41,8 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: g.$control;
-  height: g.$control;
+  width: var(--continue-action-icon);
+  height: var(--continue-action-icon);
   border-radius: 50%;
   color: g.$white;
   background: var(--glass-accent-strong, #{g.$violetDark});
@@ -71,7 +74,8 @@
 
 .root[data-layout="mobile"] {
   .action { justify-self: stretch; }
-  .action .button { display: flex; width: 100%; justify-content: center; }
+  .action .button { display: flex; width: 100%; justify-content: center; padding-block: g.$space-xs; }
+  .play { width: var(--continue-action-icon); height: var(--continue-action-icon); }
 }
 @container continue-card (min-width: 24rem) {
   .root[data-layout="mobile"] .grid {

@@ -1,4 +1,5 @@
 import { useId, useRef } from "react";
+import { Icon } from "../../atoms";
 import s from "./VariantCarousel.module.scss";
 
 type Props<V extends string> = {
@@ -27,9 +28,7 @@ export function VariantCarousel<V extends string>({ label, options, value, onCha
     }}>
     <button className={s.arrow} type="button" aria-label={label + ": predchádzajúci"}
       aria-describedby={statusId} disabled={options.length < 2} onClick={() => step(-1)}>
-      <svg className={s.chevron} aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor">
-        <path d="M10 3 5 8l5 5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <span className={s.previousIcon}><Icon name="chevron" size="s" /></span>
     </button>
     <div className={s.status} id={statusId} aria-live="polite" aria-atomic="true"
       onPointerDown={event => {
@@ -51,9 +50,7 @@ export function VariantCarousel<V extends string>({ label, options, value, onCha
     </div>
     <button className={s.arrow} type="button" aria-label={label + ": nasledujúci"}
       aria-describedby={statusId} disabled={options.length < 2} onClick={() => step(1)}>
-      <svg className={s.chevron} aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor">
-        <path d="m6 3 5 5-5 5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <Icon name="chevron" size="s" />
     </button>
   </div>;
 }

@@ -4,6 +4,11 @@
 .sticky { position: sticky; inset-block-start: var(--main-menu-top, 0); z-index: 1; }
 .title {
   display: inline-block;
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  transform: translate(-50%, -50%);
+  inline-size: max-content;
   max-inline-size: 100%;
   margin: 0;
   padding: g.$space-xs g.$space-s;
@@ -17,11 +22,12 @@
   text-transform: uppercase;
   opacity: var(--mobile-title-opacity, 1);
   transition: background-color g.$slide-time ease, box-shadow g.$slide-time ease,
-    transform g.$slide-time g.$slide-easing;
+    transform g.$slide-time g.$slide-easing, inset-block-start g.$slide-time g.$slide-easing;
 }
 .sticky[data-compact="true"] .title {
   @include g.surface(g.$radius-pill);
-  transform: translateY(-(g.$space-s));
+  inset-block-start: 0;
+  transform: translate(-50%, 0);
   @include g.frost;
 }
 @media (prefers-reduced-motion: reduce) { .title { transition: none; } }

@@ -5,34 +5,48 @@
   grid-template-columns: g.$control minmax(0, 1fr) g.$control;
   align-items: center;
   gap: g.$space-xs;
-  max-width: 100%;
-  width: g.$grid * 34;
+  inline-size: min(100%, #{g.$grid * 34});
+  padding: g.$space-xs;
   color: g.$ink;
-  @include g.surface(g.$radius-m);
+  @include g.surface(g.$radius-pill);
   @include g.frost;
 }
 .arrow {
   @include g.control;
   display: grid;
   place-items: center;
+  inline-size: g.$control;
+  block-size: g.$control;
   padding: 0;
-  border-radius: g.$radius-s;
+  border-radius: 50%;
   color: var(--glass-accent-strong, #{g.$violetDark});
   background: transparent;
-  @include g.control-states;
-  &:hover:not(:disabled) { background: var(--glass-background, #{g.$selected}); }
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color g.$slide-time ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) { background: var(--glass-background, #{g.$selected}); }
+    &:active:not(:disabled) {
+      background: var(--glass-background, #{g.$selected});
+      background: color-mix(in srgb, var(--glass-accent, #{g.$violet}) 22%, transparent);
+    }
+  }
+  &:focus-visible { @include g.focus; outline-offset: 0; }
+  &:disabled { opacity: .46; cursor: default; }
 }
 .status {
   display: grid;
   justify-items: center;
   gap: g.$space-2xs;
-  padding-block: g.$space-xs;
+  padding-block: g.$space-2xs;
   text-align: center;
   font-size: g.$small;
   font-weight: g.$semibold;
   overflow-wrap: anywhere;
   touch-action: pan-y;
 }
-.counter { color: g.$muted; font-size: g.$caption; }
-.chevron { width: g.$icon-s; height: g.$icon-s; }
-@media (max-width: 480px) { .root { width: 100%; } }
+.counter { color: g.$muted; font-size: g.$caption; font-variant-numeric: tabular-nums; }
+.previousIcon { display: grid; transform: scaleX(-1); }
+@media (max-width: 480px) { .root { inline-size: 100%; } }
+@media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }

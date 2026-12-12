@@ -6,7 +6,8 @@
   --dock-full-width: min(#{g.$grid * 90}, calc(100% - #{g.$space-m}));
   --dock-compact-width: min(#{g.$grid * 52}, calc(100% - #{g.$control-large * 2 + g.$space-l}));
   position: sticky;
-  inset-block-start: g.$space-s;
+  // Same top inset as the two header controls: toolbar padding plus its border.
+  inset-block-start: calc(#{g.$space-s} + 1px);
   z-index: 2;
   min-inline-size: 0;
   inline-size: calc((1 - var(--dock-progress)) * var(--dock-full-width) + var(--dock-progress) * var(--dock-compact-width));

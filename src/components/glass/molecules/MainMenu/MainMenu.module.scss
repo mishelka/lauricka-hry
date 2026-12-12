@@ -29,18 +29,20 @@
 
 .root[data-variant="toolbar"] {
   .grid {
+    --toolbar-control-size: #{g.$control-large};
     grid-template-columns: minmax(auto, 1fr) minmax(0, 3fr) minmax(auto, 1fr);
     grid-template-areas: "left center right";
     align-items: center;
-    min-block-size: g.$control-large + g.$space-m;
+    min-block-size: calc(var(--toolbar-control-size) + #{g.$space-m} + 2px);
     border-color: transparent;
     background: transparent;
     box-shadow: none;
     backdrop-filter: none;
     transition: background-color g.$slide-time ease, box-shadow g.$slide-time ease,
       min-block-size g.$slide-time g.$slide-easing;
+    @media (max-width: 480px) { --toolbar-control-size: #{g.$control}; }
   }
-  .center { text-align: center; }
+  .center { position: relative; min-block-size: var(--toolbar-control-size); text-align: center; }
 }
 @container menu-shell (max-width: 30rem) {
   .root[data-variant="toolbar"] .grid {
@@ -88,6 +90,6 @@
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
-  min-block-size: g.$control-large + g.$space-m;
+  min-block-size: calc(var(--toolbar-control-size) + #{g.$space-m} + 2px);
   @media (max-width: 480px) { grid-template-columns: g.$control minmax(0, 1fr) g.$control; }
 }
