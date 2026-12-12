@@ -1,9 +1,9 @@
 @use "../../tokens" as g;
 
-.root { @include g.surface; display: flex; flex-wrap: wrap; gap: g.$space-xs; padding: g.$space-xs; margin: 0; min-inline-size: 0; border-radius: g.$radius-m; @include g.frost; }
+.root { @include g.surface; display: flex; flex-wrap: wrap; gap: g.$space-xs; padding: g.$space-xs; margin: 0; min-inline-size: 0; border-radius: g.$radius-pill; @include g.frost; }
 .legend, .input { @include g.srOnly; }
-.option { flex: 1 1 0; position: relative; }
-.label { @include g.control; display: grid; place-items: center; height: 100%; padding: g.$space-s (g.$space-s + g.$space-xs); border-radius: g.$radius-pill; color: g.$muted; font-weight: g.$semibold; @include g.control-states;
+.option { flex: 1 1 0; min-inline-size: 0; position: relative; }
+.label { @include g.control; display: grid; place-items: center; overflow-wrap: anywhere; height: 100%; padding: g.$space-s (g.$space-s + g.$space-xs); border-radius: g.$radius-pill; color: g.$muted; font-weight: g.$semibold; @include g.control-states;
   @media (max-width: 480px) { padding-inline: g.$space-s; font-size: g.$small; }
 }
 .input:checked + .label { background: var(--glass-accent-strong, #{g.$violet}); color: g.$white; }

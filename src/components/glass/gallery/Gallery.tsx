@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Badge, Button, Card, FloatingBox, FloatingButton, Icon, Menu, MenuItem, ProgressBar, Selector, Typography } from "../atoms";
 import s from "./Gallery.module.scss";
+import { MainMenu } from "../molecules/MainMenu";
 import { GameCard } from "../molecules/GameCard";
 import { PlantInventory } from "./PlantInventory/PlantInventory";
 import { IconInventory } from "./IconInventory/IconInventory";
@@ -83,7 +84,20 @@ export function Gallery() {
         <Selector label="Sekcia galérie" options={sections} value={section} onChange={setSection} />
       </div>
       <div className={s.list}>
-        {section === "molecules" && <Sample id="game-card" name="Kartička hry" note="Molekula z katalógu Hry: ilustrácia, predmet, názov, pokrok a akcia. Klik iba vyskúša kartičku."
+        {section === "molecules" && <>
+        <Sample id="main-menu" name="Hlavné menu" note="Ľavá a pravá zóna majú na tablete rovnakú šírku. Stred ostáva presne v osi aj pri rozdielnom obsahu."
+          options={["Asymetrické boky", "Prázdna pravá zóna"] as const}>
+          {mode => <MainMenu
+            left={<a className={s.brand} href="#top"><Icon name="book" />Lauričkine hry</a>}
+            center={<Menu label="Cvičné hlavné menu">
+              <MenuItem href="#top" label="Domov" icon={<Icon name="home" />} active />
+              <MenuItem href="#main-menu" label="Hry" icon={<Icon name="game" />} />
+              <MenuItem href="#main-menu" label="Pokroky" icon={<Icon name="trophy" />} />
+            </Menu>}
+            right={mode === "Asymetrické boky" ? <SoundExample initialMuted={false} /> : null}
+          />}
+        </Sample>
+        <Sample id="game-card" name="Kartička hry" note="Molekula z katalógu Hry: ilustrácia, predmet, názov, pokrok a akcia. Klik iba vyskúša kartičku."
           options={["Rozhraná", "Nová", "Dokončená", "Zamknutá", "Pripravuje sa"] as const}
           after={gameMessage && <span role="status" className={s.note}>{gameMessage}</span>}>
           {mode => <div className={s.gameExample}>
@@ -97,7 +111,8 @@ export function Gallery() {
                   progress={mode === "Nová" ? { value: 0, total: 10 } : { value: mode === "Dokončená" ? 100 : 35, total: 100 }}
                   onPlay={() => setGameMessage(mode === "Nová" ? "Ukážka: začať Plus a mínus." : "Ukážka: otvoriť Krát a deleno.")} />}
           </div>}
-        </Sample>}
+        </Sample>
+        </>}
         {section === "atoms" && <>
         <Sample id="button" name="Tlačidlo" note="Hlavná, vedľajšia alebo nenápadná akcia. Prejdenie kurzorom, fokus a stlačenie môžeš skúsiť priamo."
           options={["Hlavné", "Vedľajšie", "Nenápadné", "Neaktívne"] as const} showAll
@@ -115,12 +130,13 @@ export function Gallery() {
             <Typography>Na rade je iskerník.</Typography>
           </FloatingBox>}
         </Sample>
-        <Sample id="menu" name="Menu" note="Zoskupenie navigačných odkazov do lišty alebo zvislého zoznamu."
-          options={["Vodorovné", "Zvislé", "Zvýraznené Pokroky"] as const}>
-          {mode => <Menu label="Cvičná navigácia" variant={mode === "Zvislé" ? "stacked" : "bar"}>
-            <MenuItem href="#top" label="Domov" icon={<Icon name="home" />} active={mode !== "Zvýraznené Pokroky"} />
+        <Sample id="menu" name="Menu" note="Roztiahnuté vyplní celý rad rovnakými položkami. Centrované obopne položky, ktoré sú široké podľa najdlhšej."
+          options={["Centrované", "Na celú šírku", "Zvislé"] as const}>
+          {mode => <Menu label="Cvičná navigácia" variant={mode === "Zvislé" ? "stacked" : "bar"}
+              width={mode === "Na celú šírku" ? "fill" : "content"}>
+            <MenuItem href="#top" label="Domov" icon={<Icon name="home" />} active />
             <MenuItem href="#selector" label="Hry" icon={<Icon name="play" />} />
-            <MenuItem href="#progress" label="Pokroky" icon={<Icon name="trophy" />} active={mode === "Zvýraznené Pokroky"} />
+            <MenuItem href="#progress" label="Moje pokroky" icon={<Icon name="trophy" />} />
           </Menu>}
         </Sample>
         <Sample id="menu-item" name="Položka menu" note="Samostatný odkaz; môže mať ikonu a označenie aktuálnej sekcie."

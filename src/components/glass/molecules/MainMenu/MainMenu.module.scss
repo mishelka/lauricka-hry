@@ -1,0 +1,28 @@
+@use "../../tokens" as g;
+
+.root {
+  inline-size: 100%;
+  min-inline-size: 0;
+  container: menu-shell / inline-size;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(70%) minmax(0, 1fr);
+  grid-template-areas: "left center right";
+  align-items: center;
+  gap: g.$space-s;
+  padding: g.$space-s;
+  @include g.surface(g.$radius-m);
+  @include g.frost;
+}
+.left, .right { display: flex; align-items: center; flex-wrap: wrap; gap: g.$space-xs; min-inline-size: 0; }
+.left { grid-area: left; }
+.center { grid-area: center; min-inline-size: 0; }
+.right { grid-area: right; justify-content: flex-end; }
+
+@container menu-shell (max-width: 36rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "left right" "center center";
+  }
+}

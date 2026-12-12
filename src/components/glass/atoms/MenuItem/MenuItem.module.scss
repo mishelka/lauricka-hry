@@ -1,8 +1,27 @@
 @use "../../tokens" as g;
 
-.root { min-width: 0; }
-.link { @include g.control; display: flex; justify-content: center; align-items: center; gap: g.$space-s; border-radius: g.$radius-pill; padding: g.$space-s (g.$space-s + g.$space-xs); text-decoration: none; color: g.$muted; font-weight: g.$semibold; @include g.control-states;
+.root { display: flex; min-inline-size: 0; }
+.link {
+  @include g.control;
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  align-items: center;
+  justify-content: center;
+  gap: g.$space-s;
+  padding: g.$space-s (g.$space-s + g.$space-xs);
+  border-radius: g.$radius-pill;
+  text-decoration: none;
+  color: g.$muted;
+  font-weight: g.$semibold;
+  @include g.control-states;
   &[aria-current="page"] { color: var(--glass-accent-strong, #{g.$violetDark}); background: var(--glass-background, #{g.$selected}); }
-  @media (max-width: 480px) { flex-direction: column; font-size: g.$caption; gap: g.$space-2xs; padding-inline: g.$space-s; }
+  @media (max-width: 480px) {
+    flex-direction: column;
+    font-size: g.$caption;
+    gap: g.$space-2xs;
+    padding-inline: g.$space-s;
+  }
 }
-.icon { display: inline-flex; }
+.icon { display: inline-flex; flex: none; }
+.label { min-inline-size: 0; overflow-wrap: anywhere; }

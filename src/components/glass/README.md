@@ -26,3 +26,8 @@ Pri implementácii obrazoviek:
 - `src/games/<game>/`: jadro a rozhranie konkrétnej hry vrátane jej testov.
 - `src/features/<feature>/`: prierezové funkcie (prihlásenie, rodičovský režim).
 - `src/pages/`: vstupné komponenty trás, ktoré skladajú hry, funkcie a UI.
+
+Menu s `width="fill"` delí dostupnú šírku rovnomerne. Pri `width="content"`
+menu obopína rovnaké položky odvodené od najširšieho obsahu.
+`MainMenu` je molekula s tromi zónami; rovnaké krajné stĺpce držia
+stred v osi. Vo veľmi úzkom priestore navigácia prejde do druhého riadka.
