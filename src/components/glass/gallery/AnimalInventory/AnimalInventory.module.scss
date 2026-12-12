@@ -1,0 +1,40 @@
+@use "../../tokens" as g;
+
+.root, .header { display: grid; }
+.root { gap: g.$space-m; }
+.header { gap: g.$space-s; justify-items: start; }
+.title { margin: 0; font: g.$bold g.$heading g.$font; }
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, g.$grid * 17), 1fr));
+  gap: g.$space-s;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: g.$space-xs;
+  padding: g.$space-s;
+  border-radius: g.$radius-s;
+  background: var(--glass-background);
+  text-align: center;
+}
+
+.sprite {
+  width: min(100%, g.$grid * 17);
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+}
+
+.name { font-weight: g.$bold; }
+.caption { color: g.$muted; font-size: g.$small; }
+
+@media (max-width: 480px) {
+  .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .name { overflow-wrap: anywhere; }
+}

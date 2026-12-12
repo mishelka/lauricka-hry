@@ -38,7 +38,6 @@ export function PlantInventory() {
           <span>{label}</span>
         </li>)}
       </ul>
-      {!plant.hasOwnSprite && <p className={s.note}>Prvé tri medzistavy sú v súčasnej hre spoločné. Plný kvet má vlastnú ilustráciu.</p>}
       {plant.photos.length > 0 && <details className={s.sources}><summary>Referenčné fotografie</summary>
         <div className={s.photos}>{plant.photos.map(photo => <figure key={photo.source} className={s.photo}>
           <img alt={photo.alt} src={photo.src} loading="lazy" />

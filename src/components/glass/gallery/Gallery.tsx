@@ -3,6 +3,7 @@ import { Badge, Button, Card, FloatingBox, FloatingButton, Icon, Menu, MenuItem,
 import s from "./Gallery.module.scss";
 import { MainMenu } from "../molecules/MainMenu";
 import { GameCard } from "../molecules/GameCard";
+import { AnimalInventory } from "./AnimalInventory/AnimalInventory";
 import { PlantInventory } from "./PlantInventory/PlantInventory";
 import { IconInventory } from "./IconInventory/IconInventory";
 import { VariantCarousel } from "./VariantCarousel/VariantCarousel";
@@ -12,6 +13,8 @@ const sections = [
   { value: "icons", label: "Ikonky" }, { value: "images", label: "Obrázky" },
 ] as const;
 type GallerySection = typeof sections[number]["value"];
+const imageKinds = [{ value: "plants", label: "Rastlinky" }, { value: "animals", label: "Zvieratká" }] as const;
+type ImageKind = typeof imageKinds[number]["value"];
 
 const themes = [
   ["lavender", "Levanduľa"], ["ocean", "Oceán"], ["mint", "Mäta"],
@@ -62,6 +65,7 @@ function SoundExample({ initialMuted, disabled }: { initialMuted: boolean; disab
 
 export function Gallery() {
   const [section, setSection] = useState<GallerySection>("atoms");
+  const [imageKind, setImageKind] = useState<ImageKind>("plants");
   const [theme, setTheme] = useState<typeof themes[number][0]>("lavender");
   const [clicks, setClicks] = useState(0);
   const [gameMessage, setGameMessage] = useState("");
@@ -184,7 +188,10 @@ export function Gallery() {
           <div className={s.stage}><IconInventory /></div>
         </Card>
         </>}
-        {section === "images" && <PlantInventory />}
+        {section === "images" && <>
+          <Selector label="Druh obrázkov" options={imageKinds} value={imageKind} onChange={setImageKind} />
+          {imageKind === "plants" ? <PlantInventory /> : <AnimalInventory />}
+        </>}
       </div>
     </main>
   </div>;

@@ -1,8 +1,8 @@
 // Snapshot of the current game level order; only asset references, not old game code.
-import flowers from "../../../../../react/src/games/matematika/pyramid-plants/flower-collection.png";
+const atlases = import.meta.glob<string>("../../../../../react/src/games/matematika/pyramid-plants/growth-*.webp", { eager: true, query: "?url", import: "default" });
 import photos from "../../../../../react/src/games/matematika/pyramidPlantPhotos.json";
 
-const sprites = import.meta.glob<string>("../../../../../react/src/games/matematika/pyramid-plants/*.png", { eager: true, query: "?url", import: "default" });
+const sprites = import.meta.glob<string>(["../../../../../react/src/games/matematika/pyramid-plants/*.png", "!../../../../../react/src/games/matematika/pyramid-plants/flower-collection.png"], { eager: true, query: "?url", import: "default" });
 const photoUrls = import.meta.glob<string>("../../../../../react/src/games/matematika/pyramid-plants/*.jpg", { eager: true, query: "?url", import: "default" });
 const assetRoot = "../../../../../react/src/games/matematika/pyramid-plants/";
 const original = [
@@ -162,21 +162,19 @@ const illustrated = [
 
 export const inventory = [...original, ...illustrated].map(([id, name, scientific], index) => {
   const hasOwnSprite = index < original.length;
-  const sprite = sprites[assetRoot + (hasOwnSprite ? id : "daisy") + ".png"];
-  const illustrationIndex = index - original.length;
-  const finalFrame = hasOwnSprite
-    ? { src: sprite, size: "200% 200%", position: "100% 100%" }
-    : { src: flowers, size: "600% 400%", position: `${illustrationIndex % 6 * 20}% ${Math.floor(illustrationIndex / 6) * 100 / 3}%` };
+  const sprite = sprites[assetRoot + id + ".png"];
+  const relative = index - original.length;
+  const atlas = atlases[assetRoot + "growth-" + String(Math.floor(relative / 4) + 1).padStart(2, "0") + ".webp"];
+  const frames = ["Prvé lístky", "Púčik", "Rozkvitnutý kvietok", "V plnom kvete"].map((label, stage) => ({
+    label,
+    frame: hasOwnSprite
+      ? { src: sprite, size: "200% 200%", position: `${stage % 2 * 100}% ${Math.floor(stage / 2) * 100}%` }
+      : { src: atlas, size: "400% 400%", position: `${stage * 100 / 3}% ${relative % 4 * 100 / 3}%` },
+  }));
   const existingPhotos = (photos[id as keyof typeof photos] ?? []).map((photo, photoIndex) => ({
     ...photo, src: photoUrls[assetRoot + id + "-" + (photoIndex + 1) + ".jpg"],
   }));
   return {
-    id, name, scientific, hasOwnSprite, photos: existingPhotos,
-    frames: [
-      { label: "Prvé lístky", frame: { src: sprite, size: "200% 200%", position: "0 0" } },
-      { label: "Púčik", frame: { src: sprite, size: "200% 200%", position: "100% 0" } },
-      { label: "Rozkvitnutý kvietok", frame: { src: sprite, size: "200% 200%", position: "0 100%" } },
-      { label: "V plnom kvete", frame: finalFrame },
-    ],
+    id, name, scientific, photos: existingPhotos, frames,
   };
 });

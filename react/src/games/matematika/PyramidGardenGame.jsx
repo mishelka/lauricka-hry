@@ -33,6 +33,9 @@ function Watering() {
 
 function Plant({ flower, stage, solved, watering, justGrew }) {
   const position = [null, '0 0', '100% 0', '0 100%', '100% 100%'][stage];
+  const art = stage > 0 && (flower.growthFrames?.[stage - 1] ?? {
+    backgroundImage: `url("${flower.sprite}")`, backgroundPosition: position
+  });
   return (
     <div className={styles.plant} aria-hidden="true" data-stage={stage}
          style={{ '--growth': `${Math.min(100, 85 + solved * 1.5)}%` }}>
@@ -40,7 +43,7 @@ function Plant({ flower, stage, solved, watering, justGrew }) {
       <span className={styles.soil} />
       {stage === 0 ? <span className={styles.seed} /> : (
         <span className={styles.sprout}
-              style={stage === 4 && flower.illustration ? flower.illustration : { backgroundImage: `url("${flower.sprite}")`, backgroundPosition: position }} />
+              style={art} />
       )}
       {stage === 4 && (
         <span className={styles.bloomStars}>
