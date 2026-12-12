@@ -1,0 +1,24 @@
+@use "../../tokens" as g;
+
+.brand, .profile {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: g.$space-xs;
+  min-inline-size: 0;
+  color: var(--glass-accent-strong, #{g.$violetDark});
+  font-weight: g.$bold;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  &:focus-visible { @include g.focus; }
+}
+.profile {
+  @include g.control;
+  padding-inline: g.$space-s;
+  border-radius: g.$radius-pill;
+  @include g.control-states;
+}
+@media (max-width: 480px) {
+  .brand { font-size: g.$small; }
+  .profile span { display: none; }
+}

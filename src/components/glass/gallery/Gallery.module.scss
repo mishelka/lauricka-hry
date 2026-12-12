@@ -55,4 +55,5 @@
 .jumps { display: flex; flex-wrap: wrap; gap: g.$space-m; }
 .gameExample { width: min(100%, g.$grid * 42); justify-self: center; }
 .sections { margin-block-end: g.$space-m; }
-.brand { display: inline-flex; align-items: center; flex-wrap: wrap; gap: g.$space-xs; color: var(--glass-accent-strong, #{g.$violetDark}); font-weight: g.$bold; text-decoration: none; }
+
+.navigationSample { display: grid; gap: g.$space-s; min-width: 0; }

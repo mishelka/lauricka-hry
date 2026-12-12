@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Badge, Button, Card, FloatingBox, FloatingButton, Icon, Menu, MenuItem, ProgressBar, Selector, Typography } from "../atoms";
 import s from "./Gallery.module.scss";
-import { MainMenu } from "../molecules/MainMenu";
+import { GameMainMenu, type GamePage } from "../molecules/GameMainMenu";
+import { BottomMenu } from "../molecules/BottomMenu";
 import { GameCard } from "../molecules/GameCard";
 import { AnimalInventory } from "./AnimalInventory/AnimalInventory";
 import { PlantInventory } from "./PlantInventory/PlantInventory";
@@ -63,6 +64,20 @@ function SoundExample({ initialMuted, disabled }: { initialMuted: boolean; disab
     onClick={() => setMuted(value => !value)} />;
 }
 
+const menuHrefs = { home: "#menu-home", games: "#menu-games", progress: "#menu-progress" };
+const menuNames: Record<GamePage, string> = { home: "Domov", games: "Hry", progress: "Pokroky" };
+function NavigationSample({ bottom = false, showProfile = true }: { bottom?: boolean; showProfile?: boolean }) {
+  const [current, setCurrent] = useState<GamePage>("home");
+  const [muted, setMuted] = useState(false);
+  const navigation = { current, hrefs: menuHrefs, onNavigate: setCurrent };
+  return <div className={s.navigationSample}>
+    {bottom ? <BottomMenu {...navigation} /> :
+      <GameMainMenu {...navigation} profileHref={showProfile ? "#menu-profile" : undefined}
+        playerName={showProfile ? "Laurička" : undefined} muted={muted} onMutedChange={setMuted} />}
+    <span role="status" className={s.note}>Aktívna položka: {menuNames[current]}</span>
+  </div>;
+}
+
 export function Gallery() {
   const [section, setSection] = useState<GallerySection>("atoms");
   const [imageKind, setImageKind] = useState<ImageKind>("plants");
@@ -89,18 +104,15 @@ export function Gallery() {
       </div>
       <div className={s.list}>
         {section === "molecules" && <>
-        <Sample id="main-menu" name="Hlavné menu" note="Ľavá a pravá zóna majú na tablete rovnakú šírku. Stred ostáva presne v osi aj pri rozdielnom obsahu."
-          options={["Asymetrické boky", "Prázdna pravá zóna"] as const}>
-          {mode => <MainMenu
-            left={<a className={s.brand} href="#top"><Icon name="book" />Lauričkine hry</a>}
-            center={<Menu label="Cvičné hlavné menu">
-              <MenuItem href="#top" label="Domov" icon={<Icon name="home" />} active />
-              <MenuItem href="#main-menu" label="Hry" icon={<Icon name="game" />} />
-              <MenuItem href="#main-menu" label="Pokroky" icon={<Icon name="trophy" />} />
-            </Menu>}
-            right={mode === "Asymetrické boky" ? <SoundExample initialMuted={false} /> : null}
-          />}
+        <Sample id="main-menu" name="Hlavné menu" note="Na tablete majú bočné zóny rovnakú šírku, takže navigácia ostáva v strede. Na mobile je v druhom riadku."
+          options={["S profilom", "Bez profilu"] as const}>
+          {mode => <NavigationSample showProfile={mode === "S profilom"} />}
         </Sample>
+        <Card id="bottom-menu" className={s.sample} aria-labelledby="bottom-menu-title">
+          <h2 id="bottom-menu-title" className={s.title}>Spodné menu</h2>
+          <Typography>Tri rovnako široké položky vyplnia celý riadok. Pri pripnutí ostáva pod menu priestor na systémové gesto.</Typography>
+          <div className={s.stage}><NavigationSample bottom /></div>
+        </Card>
         <Sample id="game-card" name="Kartička hry" note="Molekula z katalógu Hry: ilustrácia, predmet, názov, pokrok a akcia. Klik iba vyskúša kartičku."
           options={["Rozhraná", "Nová", "Dokončená", "Zamknutá", "Pripravuje sa"] as const}
           after={gameMessage && <span role="status" className={s.note}>{gameMessage}</span>}>

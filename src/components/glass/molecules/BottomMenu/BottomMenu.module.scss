@@ -1,0 +1,14 @@
+@use "../../tokens" as g;
+
+.root { inline-size: 100%; min-inline-size: 0; }
+.root[data-sticky] {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  background: var(--glass-background);
+  padding-block-end: max(#{g.$space-s}, env(safe-area-inset-bottom, 0px));
+}
+.menu { inline-size: 100%; }
+@media (max-width: 480px) {
+  .root[data-sticky] { padding-block-start: g.$space-xs; }
+}

@@ -31,3 +31,24 @@ Menu s `width="fill"` delí dostupnú šírku rovnomerne. Pri `width="content"`
 menu obopína rovnaké položky odvodené od najširšieho obsahu.
 `MainMenu` je molekula s tromi zónami; rovnaké krajné stĺpce držia
 stred v osi. Vo veľmi úzkom priestore navigácia prejde do druhého riadka.
+
+## Kde upraviť najčastejšie veci
+
+| Chcem upraviť | Kde |
+| --- | --- |
+| Položku, názov, ikonu alebo poradie v navigácii | `molecules/GameMainMenu/GameNavigation.tsx` je jediný zoznam pre hlavné aj spodné menu. Skutočné adresy dodáva obrazovka cez `hrefs`. |
+| Značku, profil alebo ovládanie zvuku v hlavičke | `molecules/GameMainMenu/`. Aktívnu stránku a zvuk riadi volajúca obrazovka, nie komponent. |
+| Kedy hlavička prejde do dvoch riadkov | `molecules/MainMenu/MainMenu.module.scss`. Pravidlo sa riadi šírkou samotného menu, nie celej obrazovky. |
+| Pripnutie a bezpečný okraj spodného menu | `molecules/BottomMenu/`. Pripnutie je voliteľné (`sticky`), tri rovnaké šírky zabezpečuje atóm `Menu`. |
+| Stavy rastu v ukážke Vybraných slov | `gallery/AnimalInventory/animalGrowth.ts` drží názvy a súbory fáz; `AnimalGrowthStages.tsx` ich zobrazí. Prvých osem pozícií atlasu je v poradí po riadkoch, deviata fáza používa pôvodné dospelé zviera. |
+
+Keď meníš vzhľad komponentu, začni v jeho `.module.scss`. Farby, typografiu
+a rozmery, ktoré majú byť rovnaké na viacerých miestach, meň v spoločných
+Sass premenných. Trasy, ukladanie hry a pravidlá odomykania nepatria do
+galérie ani do navigačných komponentov.
+
+Po úprave spusti `npm run check:glass` a `npm run build:glass`.
+V galérii skús šírku približne 390 px a 768 px: obe menu musia zostať
+ovládateľné bez posúvania do strán, aktívna položka sa musí označiť a
+zvieratko musí mať deväť odlišiteľných fáz. Testovací náhľad nič
+nezapisuje do účtov ani do pokroku.

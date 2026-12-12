@@ -1,0 +1,51 @@
+@use "../../tokens" as g;
+
+.root { display: grid; gap: g.$space-s; }
+.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: g.$space-s; }
+.title { margin: 0; font: g.$bold g.$heading g.$font; }
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: g.$space-s;
+  font-size: g.$small;
+  font-weight: g.$semibold;
+  select {
+    min-height: g.$control;
+    max-width: 100%;
+    padding-inline: g.$space-m;
+    border-radius: g.$radius-pill;
+    border: 1px solid var(--glass-accent-strong);
+    color: g.$ink;
+    background: var(--glass-surface);
+    font: inherit;
+    &:focus-visible { @include g.focus; }
+  }
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: g.$space-s;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: g.$space-xs;
+  padding: g.$space-s;
+  border-radius: g.$radius-s;
+  background: var(--glass-background);
+  text-align: center;
+}
+.level { color: g.$muted; font-size: g.$small; }
+.sprite { width: min(100%, g.$grid * 17); aspect-ratio: 1; background-repeat: no-repeat; }
+.label { font-size: g.$small; font-weight: g.$semibold; overflow-wrap: anywhere; }
+
+@media (max-width: 480px) {
+  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
