@@ -4,12 +4,11 @@ import { activateProgressAccount, hasLocalGameProgress } from './automaticProgre
 import { readGameSnapshot } from '../utils/gameStorage.js';
 
 const ownerKey = 'owner';
-const activationKey = 'activation';
 function setup(entries = {}) {
   const values = new Map(Object.entries(entries));
   globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   return { values, options: {
-    accountId: 'authenticated-account', ownerKey, activationKey,
+    accountId: 'authenticated-account', ownerKey,
     readOwner: () => JSON.parse(localStorage.getItem(ownerKey)),
     stillSignedIn: () => true,
     listBackups: async () => [],
@@ -17,13 +16,14 @@ function setup(entries = {}) {
   } };
 }
 
-test('first authenticated device with no backup keeps local progress and seeds the cloud', async () => {
+test('an account with no server save starts fresh and archives local progress without inheriting it', async () => {
   const local = JSON.stringify({ playerName: 'Laura', games: { slovaYi: { levelStars: [5, 2] } } });
   const { values, options } = setup({ laurickaPlayerV1: local });
   const result = await activateProgressAccount(options);
   assert.equal(result.seed, true);
   assert.equal(JSON.parse(values.get(ownerKey)).accountId, options.accountId);
-  assert.equal(readGameSnapshot().player, local);
+  assert.equal(readGameSnapshot().player, undefined);
+  assert.equal(JSON.parse(values.get('laurickaProgressBeforeTransferV1:before-account:unbound')).progress.player, local);
 });
 
 test('second device uses the authenticated server save exactly and keeps a local recovery copy', async () => {
@@ -59,14 +59,19 @@ test('no binding or upload is possible on failed read or after identity changes 
   assert.equal(values.size, 0);
 });
 
-test('refreshing a device that is already signed in does not replace newer local play', async () => {
+test('a previously signed-in browser restores the server save before it can upload', async () => {
   const local = '{"games":{"yi":{"bestStars":5}}}';
-  const { options } = setup({ owner: JSON.stringify({ accountId: 'authenticated-account', browserId: 'browser' }),
+  const cloud = '{"games":{"yi":{"bestStars":1}}}';
+  const { values, options } = setup({ owner: JSON.stringify({ accountId: 'authenticated-account', browserId: 'browser' }),
     activation: 'browser', laurickaPlayerV1: local });
-  await activateProgressAccount({ ...options, listBackups: async () => { throw new Error('Unexpected fetch'); } });
-  assert.equal(readGameSnapshot().player, local);
+  const result = await activateProgressAccount({ ...options,
+    listBackups: async () => [{ id: 'latest' }], readBackup: async () => ({ player: cloud })
+  });
+  assert.equal(result.owner.browserId, 'browser');
+  assert.equal(result.seed, false);
+  assert.equal(readGameSnapshot().player, cloud);
+  assert.equal(JSON.parse(values.get('laurickaProgressBeforeTransferV1:before-account:authenticated-account')).progress.player, local);
 });
-
 
 test('an intentionally empty server save beats progress on a different device', async () => {
   const local = JSON.stringify({ playerName: 'Guest', games: { yi: { bestStars: 5 } } });

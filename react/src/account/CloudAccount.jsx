@@ -8,15 +8,13 @@ import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_P
 import CloudRestore from './CloudRestore';
 import GameProgressTransfer from './GameProgressTransfer';
 import { activateProgressAccount } from './automaticProgress';
-import LocalProgressPinSetup from './LocalProgressPinSetup';
-import { getLocalMigrationOffer, validatePinSetup } from './localProgressMigration';
+import { validatePinSetup } from './localProgressMigration';
 import './CloudAccount.css';
 
 const authApi = api.auth;
 const portablePinEnabled = import.meta.env.VITE_ENABLE_PORTABLE_PIN === 'true';
 const portableCredentials = { signInWithUsernamePassword: authApi.signInWithPortablePin, signUpWithUsernamePassword: authApi.createPortablePinAccount };
 const OWNER_KEY = 'laurickaBackupOwnerV1';
-const ACTIVATION_KEY = 'laurickaBackupActiveSessionV1';
 const cloudUrl = import.meta.env.VITE_CONVEX_URL;
 export const isCloudBackupConfigured = import.meta.env.VITE_ENABLE_CONVEX_BACKUP === 'true' && Boolean(cloudUrl);
 // Enable only after the account-scoped restore queries and index are deployed and verified.
@@ -44,11 +42,6 @@ function CloudBackup({ children }) {
   const [owner, setOwner] = useState(readOwner);
   const [status, setStatus] = useState('');
   const [activation, setActivation] = useState(null);
-  const [localOnly, setLocalOnly] = useState(false);
-  const [skipOffer, setSkipOffer] = useState(false);
-  const [offer] = useState(() => portablePinEnabled ? getLocalMigrationOffer({
-    snapshot: readGameSnapshot(), hasAccountOwner: Boolean(readOwner())
-  }) : null);
   const session = useRef(null);
   session.current = isAuthenticated ? accountId : null;
   const requestBackup = useRef(null);
@@ -75,9 +68,6 @@ function CloudBackup({ children }) {
     if (!isCloudRestoreEnabled) return;
     if (!isAuthenticated || !accountId) {
       setActivation(null);
-      if (!isLoading && !isAuthenticated) {
-        try { localStorage.removeItem(ACTIVATION_KEY); } catch { /* storage unavailable */ }
-      }
       return;
     }
     let active = true;
@@ -88,7 +78,7 @@ function CloudBackup({ children }) {
       setStatus('Načítavam pokrok…');
       try {
         const result = await withBrowserLock(() => activateProgressAccount({
-          accountId, ownerKey: OWNER_KEY, activationKey: ACTIVATION_KEY, readOwner, stillSignedIn,
+          accountId, ownerKey: OWNER_KEY, readOwner, stillSignedIn,
           listBackups: id => convex.query(api.gameBackups.listForAccount, { accountId: id }),
           readBackup: (backupId, id) => convex.query(api.gameBackups.readForAccount, { backupId, accountId: id })
         }));
@@ -196,14 +186,12 @@ function CloudBackup({ children }) {
     };
   }, [isAuthenticated, accountId, owner, save, activation]);
 
-  const showGames = !isCloudRestoreEnabled || (localOnly && !isAuthenticated && !isLoading) || (isAuthenticated && accountId && activation?.accountId === accountId);
+  const showGames = !isCloudRestoreEnabled || (isAuthenticated && accountId && activation?.accountId === accountId);
   return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), status }}>
     {showGames ? children : <main className="cloud-activation">
       {isLoading || isAuthenticated
         ? <p role="status">{status || 'Načítavam pokrok…'}</p>
-        : offer && !skipOffer ? <LocalPinOffer playerName={offer.playerName}
-          onDefer={() => setLocalOnly(true)} onSignIn={() => setSkipOffer(true)} />
-          : <CloudAccountPage />}
+        : <CloudAccountPage />}
     </main>}
   </CloudContext.Provider>;
 }
@@ -221,19 +209,6 @@ const authErrors = {
   USERNAME_TOO_LONG: 'Používateľské meno je príliš dlhé.',
   USERNAME_HAS_INVALID_CHARACTERS: 'Použi písmená bez diakritiky, čísla alebo podčiarkovník.'
 };
-
-function LocalPinOffer({ playerName, onDefer, onSignIn }) {
-  const { signUp } = useSignUpWithUsernamePassword(portableCredentials);
-  return <LocalProgressPinSetup playerName={playerName} onDefer={onDefer} onSignIn={onSignIn}
-    createAccount={async ({ name, pin }) => {
-      const result = await signUp({ username: name, password: pin });
-      if (result.status === 'complete') return result;
-      if (result.userError?.error === 'USERNAME_TAKEN') return { status: 'name-taken' };
-      if (result.userError?.error === 'WEAK_PIN') return { status: 'weak-pin' };
-      if (result.userError?.error === 'INVALID_USERNAME') return { status: 'invalid-name' };
-      return { status: 'error' };
-    }} />;
-}
 
 function FamilyInviteForm({ token }) {
   const { signIn } = useSignInWithUsernamePassword({ signInWithUsernamePassword: authApi.signInWithFamilyInvite });

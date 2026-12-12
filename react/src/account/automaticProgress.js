@@ -36,14 +36,10 @@ export function hasLocalGameProgress(snapshot, { protectUnknown = true } = {}) {
 
 // Called before the first upload in an authenticated session. If the read fails,
 // callers must keep uploads disabled rather than seed over an existing backup.
-export async function activateProgressAccount({ accountId, ownerKey, activationKey, readOwner, stillSignedIn, listBackups, readBackup }) {
+export async function activateProgressAccount({ accountId, ownerKey, readOwner, stillSignedIn, listBackups, readBackup }) {
   if (!stillSignedIn()) return null;
-  const priorOwner = readOwner();
-  if (priorOwner?.accountId === accountId &&
-      localStorage.getItem(activationKey) === priorOwner.browserId) {
-    return { owner: priorOwner, seed: true };
-  }
   const backups = await listBackups(accountId);
+  if (!Array.isArray(backups)) throw new Error('Server returned an invalid backup list.');
   let snapshot = null;
   for (const backup of backups) {
     if (!stillSignedIn()) return null;
@@ -60,12 +56,8 @@ export async function activateProgressAccount({ accountId, ownerKey, activationK
   const existing = readOwner();
   const switching = Boolean(existing && existing.accountId !== accountId);
   const owner = !existing || switching ? { accountId, browserId: crypto.randomUUID() } : existing;
-  if (snapshot || switching) {
-    replaceProgressFromAccount({ accountId, snapshot, previousAccountId: existing?.accountId, ownerKey, owner });
-  } else {
-    // First device with no server backup: keep the current local progress.
-    localStorage.setItem(ownerKey, JSON.stringify(owner));
-  }
-  localStorage.setItem(activationKey, owner.browserId);
+  // A successful empty listing means this account starts fresh. Preserve the
+  // displaced progress locally, but never upload it into the signed-in account.
+  replaceProgressFromAccount({ accountId, snapshot, previousAccountId: existing?.accountId, ownerKey, owner });
   return { owner, seed: !snapshot, baseline: JSON.stringify(readGameSnapshot()) };
 }
