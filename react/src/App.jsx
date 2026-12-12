@@ -203,12 +203,12 @@ function MenuPage() {
 
         <MenuSection categoryId="slovencina" title="Slovenčina">
           <MenuItem
-            title="Mäkké a Tvrdé"
+            title="Mäkké či tvrdé?"
             url="/yi"
             type="stars"
             data={yiStars}
             className="btn-menu-yi"
-            control={parentMode ? <ParentSingleGameToggle label="Mäkké a tvrdé" gameId="yi" /> : undefined}
+            control={parentMode ? <ParentSingleGameToggle label="Mäkké či tvrdé?" gameId="yi" /> : undefined}
           >{yiStars >= 5 && (
             <AudioTalePlayer
               taleUrl={AUDIO_TALES.yi}
@@ -220,12 +220,12 @@ function MenuPage() {
           </MenuItem>
 
           <MenuItem
-            title="Obojaké"
+            title="Roztrieď spoluhlásky"
             url="/obojake"
             type="stars"
             data={obojakeStars}
             className="btn-menu-obojake"
-            control={parentMode ? <ParentSingleGameToggle label="Obojaké" gameId="obojake" /> : undefined}
+            control={parentMode ? <ParentSingleGameToggle label="Roztrieď spoluhlásky" gameId="obojake" /> : undefined}
           >{obojakeStars >= 5 && (
             <AudioTalePlayer
               taleUrl={AUDIO_TALES.obojake}
@@ -236,15 +236,15 @@ function MenuPage() {
           )}
           </MenuItem>
 
-          <MenuItem title="Slová"
+          <MenuItem title="Doplň i/y"
                     url="/slova"
                     type="text"
                     data={`${slovaFinished} z 8`}
                     className="btn-menu-slova"
-                    control={picker("Slová", "slovaYi", SLOVA_YI_GROUPS.length || 1)}
+                    control={picker("Doplň i/y", "slovaYi", SLOVA_YI_GROUPS.length || 1)}
           />
 
-          <MenuItem title="Cudzie"
+          <MenuItem title="Cudzie slová"
                     url="/cudzie"
                     type="stars"
                     data={cudzieStars}
@@ -252,7 +252,7 @@ function MenuPage() {
                     control={picker("Cudzie slová", "cudzie", CUDZIE_LEVEL_COUNT)}
           />
 
-          <MenuItem title="Doplňovačky"
+          <MenuItem title="i/y po spoluhláskach"
                     url="/doplnovacky"
                     type="text"
                     data={`${doplnovackyFinished} z ${doplnovackyTotal}`}
