@@ -57,3 +57,26 @@
 .sections { margin-block-end: g.$space-m; }
 
 .navigationSample { display: grid; gap: g.$space-s; min-width: 0; }
+
+.scrollSample {
+  max-block-size: g.$grid * 44;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border-radius: g.$radius-m;
+  background: linear-gradient(145deg, var(--glass-glow), var(--glass-background) 55%);
+  &:focus-visible { @include g.focus; }
+}
+.scrollContent { display: grid; gap: g.$space-s; padding: g.$space-s g.$space-m g.$space-m; }
+.scrollTile { min-block-size: g.$grid * 9; align-content: center; }
+
+.menuDialog {
+  inline-size: min(calc(100% - #{g.$space-m}), #{g.$grid * 192});
+  max-inline-size: none;
+  max-block-size: calc(100dvh - #{g.$space-m});
+  padding: g.$space-s;
+  color: g.$ink;
+  @include g.surface(g.$radius-m);
+  &::backdrop { background: color-mix(in srgb, #{g.$shadow-base} 28%, transparent); }
+  .scrollSample { max-block-size: min(72dvh, #{g.$grid * 67}); }
+}
+.menuDialogBar { display: flex; align-items: center; justify-content: space-between; gap: g.$space-s; margin-block-end: g.$space-xs; }

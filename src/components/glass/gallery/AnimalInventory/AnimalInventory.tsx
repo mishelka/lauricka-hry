@@ -39,8 +39,9 @@ export function AnimalInventory() {
       <Typography>Čím viac úrovní Vybraných slov hráč zvládne, tým vzácnejšie zvieratko získa. Toto je ukážkové poradie od prvej po poslednú odmenu.</Typography>
     </div>
     <AnimalGrowthStages animals={[firstPreview, ...otherPreviews]} />
-    <h3 className={s.title}>Prehľad dospelých zvieratiek</h3>
-    <ol className={s.list}>
+    <section className={s.adultOverview}>
+      <h3 className={s.title}>Prehľad dospelých zvieratiek</h3>
+      <ol className={s.list}>
       {animals.map((animal, index) => {
         const { name, atlas } = animal;
         const isEnd = atlas === "ends";
@@ -50,6 +51,7 @@ export function AnimalInventory() {
           {isEnd && <span className={s.caption}>{index === 0 ? "Prvá odmena" : "Posledná odmena"}</span>}
         </li>;
       })}
-    </ol>
+      </ol>
+    </section>
   </Card>;
 }

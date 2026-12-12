@@ -88,3 +88,9 @@
   .fallback { width: g.$grid * 10; height: g.$grid * 10; }
   .root { --card-title-size: #{g.$grid * 2.5}; }
 }
+
+@media (min-width: 40rem) {
+  .root { --card-edge: #{g.$space-m}; }
+  .content { padding-inline: g.$space-s; }
+  .footer { padding-inline-start: g.$space-s; }
+}

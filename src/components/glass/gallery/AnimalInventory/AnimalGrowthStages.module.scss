@@ -1,6 +1,6 @@
 @use "../../tokens" as g;
 
-.root { display: grid; gap: g.$space-s; }
+.root { display: grid; gap: g.$space-m; }
 .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: g.$space-s; }
 .title { margin: 0; font: g.$bold g.$heading g.$font; }
 .control {
@@ -26,7 +26,7 @@
 .stages {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: g.$space-s;
+  gap: g.$space-m;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -47,5 +47,5 @@
 .label { font-size: g.$small; font-weight: g.$semibold; overflow-wrap: anywhere; }
 
 @media (max-width: 480px) {
-  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: g.$space-s; }
 }

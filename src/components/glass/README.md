@@ -36,9 +36,9 @@ stred v osi. Vo veľmi úzkom priestore navigácia prejde do druhého riadka.
 
 | Chcem upraviť | Kde |
 | --- | --- |
-| Položku, názov, ikonu alebo poradie v navigácii | `molecules/GameMainMenu/GameNavigation.tsx` je jediný zoznam pre hlavné aj spodné menu. Skutočné adresy dodáva obrazovka cez `hrefs`. |
-| Značku, profil alebo ovládanie zvuku v hlavičke | `molecules/GameMainMenu/`. Aktívnu stránku a zvuk riadi volajúca obrazovka, nie komponent. |
-| Kedy hlavička prejde do dvoch riadkov | `molecules/MainMenu/MainMenu.module.scss`. Pravidlo sa riadi šírkou samotného menu, nie celej obrazovky. |
+| Položku, názov, ikonu alebo poradie v navigácii | `molecules/GameMainMenu/GameNavigation.tsx` je zoznam pre spodné menu. Skutočné adresy dodáva obrazovka cez `hrefs`. |
+| Nadpis, hry a profil v hornej lište | `molecules/GameMainMenu/`. Akcie tlačidiel dodáva obrazovka cez `onGames` a `onProfile`. |
+| Kedy sa pri posune zmení horná lišta | `molecules/MainMenu/MainMenu.module.scss`. `GameMainMenu/useCompactHeader.ts` sleduje, či horný okraj obsahu prešiel nad skrolovaciu plochu. |
 | Pripnutie a bezpečný okraj spodného menu | `molecules/BottomMenu/`. Pripnutie je voliteľné (`sticky`), tri rovnaké šírky zabezpečuje atóm `Menu`. |
 | Výšku, oblúk rohu alebo prázdny pokrok na kartičke | `molecules/GameCard/GameCard.module.scss`. Slot pokroku ostáva aj bez ukazovateľa; rohový oblúk vychádza z polomeru akcie a jej odsadenia. |
 | Stavy rastu v ukážke Vybraných slov | `gallery/AnimalInventory/animalGrowth.ts` drží názvy a súbory fáz; `AnimalGrowthStages.tsx` ich zobrazí. Prvých osem pozícií atlasu je v poradí po riadkoch, deviata fáza používa pôvodné dospelé zviera. |
