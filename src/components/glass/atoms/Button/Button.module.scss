@@ -1,0 +1,8 @@
+@use "../../tokens" as g;
+
+.root { @include g.control; padding: (g.$space-s + g.$space-xs) (g.$space-m + g.$space-xs); font-weight: g.$bold; border-radius: g.$radius-pill; @include g.control-states;
+  @media (max-width: 480px) { padding-inline: g.$space-m; }
+}
+.primary { background: g.$yellow; color: g.$ink; }
+.secondary { background: var(--glass-accent-strong, #{g.$violet}); color: g.$white; }
+.quiet { @include g.surface; color: var(--glass-accent-strong, #{g.$violetDark}); @include g.frost; }

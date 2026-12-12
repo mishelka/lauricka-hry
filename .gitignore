@@ -1,3 +1,7 @@
 react/node_modules
 react/dist
 react/.convex
+
+# Isolated glass component preview
+/dist-glass/
+/node_modules/

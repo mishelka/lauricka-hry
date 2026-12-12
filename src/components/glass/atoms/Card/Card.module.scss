@@ -1,0 +1,8 @@
+@use "../../tokens" as g;
+
+.root { @include g.surface; padding: g.$space-l; border-radius: g.$radius-l; display: grid; align-content: start; gap: (g.$space-s + g.$space-xs); min-width: 0; @include g.frost;
+  @media (max-width: 480px) { border-radius: g.$radius-m; gap: g.$space-s; padding: g.$space-m; }
+}
+
+.root[data-variant="highlighted"] { border-color: var(--glass-accent, #{g.$violet}); }
+.root[data-variant="muted"] { background: var(--glass-background, #{g.$neutral}); }

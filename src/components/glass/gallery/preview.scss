@@ -1,0 +1,11 @@
+@use "../colors" as c;
+@use "../fonts" as f;
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: c.$ink;
+  font-family: f.$font;
+  background: linear-gradient(140deg, c.$backgroundLight, c.$backgroundViolet 58%, c.$backgroundPink);
+  min-height: 100dvh;
+}

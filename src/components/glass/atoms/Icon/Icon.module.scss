@@ -1,0 +1,15 @@
+@use "../../tokens" as g;
+
+.root {
+  display: inline-block;
+  flex: none;
+  width: g.$icon-m;
+  height: g.$icon-m;
+  vertical-align: middle;
+  @media (max-width: 480px) { width: g.$icon-s; height: g.$icon-s; }
+}
+
+.root[data-size="s"] { width: g.$icon-s; height: g.$icon-s; }
+.root[data-size="m"] { width: g.$icon-m; height: g.$icon-m; }
+.root[data-size="l"] { width: g.$icon-l; height: g.$icon-l; }
+.root[data-size="xl"] { width: g.$icon-xl; height: g.$icon-xl; }

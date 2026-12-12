@@ -1,0 +1,8 @@
+@use "../../tokens" as g;
+
+.root { @include g.surface; border-radius: g.$radius-m; padding: g.$space-m; min-width: 0; @include g.frost;
+  @media (max-width: 480px) { border-radius: (g.$radius-s + g.$space-xs); padding: (g.$space-s + g.$space-xs); }
+}
+
+.root[data-variant="solid"] { background: var(--glass-surface, #{g.$surface}); backdrop-filter: none; }
+.root[data-variant="pill"] { border-radius: g.$radius-pill; }

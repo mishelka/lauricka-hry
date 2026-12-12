@@ -1,0 +1,55 @@
+$ink: #1d2341;
+$muted: #4a5270;
+$violet: #5846bd;
+$violetDark: #3d278e;
+$yellow: #ffd44f;
+$selected: #e9e2ff;
+$surface: #f7f4ff;
+$glass-base: #f8f5ff;
+$white: #fff;
+$shadow-base: #232657;
+$greenLight: #d7eee3;
+$greenDark: #15583f;
+$neutral: #ebe8f1;
+$track: #e4ddf7;
+$backgroundLight: #f6f3ff;
+$backgroundViolet: #d9cff8;
+$backgroundPink: #f8e6f0;
+
+// Levanduľa
+$lavender: (
+  accent: #6b61dc, accent-strong: #4e48b9, background: #e7e3fb,
+  surface: #f8f6ff, glow: #b8aef4,
+);
+
+// Oceán
+$ocean: (
+  accent: #3478d4, accent-strong: #2058ae, background: #dcecff,
+  surface: #f1f8ff, glow: #80b6ff,
+);
+
+// Mäta
+$mint: (
+  accent: #278d77, accent-strong: #176d5b, background: #dcf3eb,
+  surface: #f2fffa, glow: #88dabd,
+);
+
+// Marhuľa
+$apricot: (
+  accent: #df704f, accent-strong: #ba4f32, background: #ffeadc,
+  surface: #fff8f2, glow: #ffb589,
+);
+
+// Cukrová vata
+$candy: (
+  accent: #d55ca5, accent-strong: #ad397f, background: #f8e0f1,
+  surface: #fff4fc, glow: #f4a1d2,
+);
+
+$themes: ("lavender": $lavender, "ocean": $ocean, "mint": $mint, "apricot": $apricot, "candy": $candy);
+
+@mixin theme($palette) {
+  @each $name, $value in $palette {
+    --glass-#{$name}: #{$value};
+  }
+}

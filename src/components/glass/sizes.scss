@@ -1,0 +1,16 @@
+// The 8 px grid uses rem so it scales with the browser's base font size.
+$grid: .5rem;
+$space-2xs: $grid * .25; // 2 px
+$space-xs: $grid * .5; // 4 px
+$space-s: $grid; // 8 px
+$space-m: $grid * 2; // 16 px
+$space-l: $grid * 3; // 24 px
+$space-xl: $grid * 4; // 32 px
+$space-2xl: $grid * 6; // 48 px
+
+$icon-s: $grid * 2; // 16 px
+$icon-m: $grid * 3; // 24 px
+$icon-l: $grid * 4; // 32 px
+$icon-xl: $grid * 6; // 48 px
+$control: $grid * 6;
+$control-large: $grid * 7;

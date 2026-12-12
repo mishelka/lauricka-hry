@@ -1,0 +1,9 @@
+@use "../../tokens" as g;
+
+.title, .heading, .body, .eyebrow { font-family: g.$font; color: g.$ink; margin: 0; overflow-wrap: anywhere; }
+.title { font-size: g.$title; line-height: 1.1; font-weight: g.$bold; }
+.heading { font-size: g.$heading; line-height: 1.15; font-weight: g.$bold; }
+.body { font-size: g.$body; line-height: 1.5; }
+.eyebrow { font-size: g.$caption; font-weight: g.$bold; letter-spacing: .08em; line-height: 1.3; color: var(--glass-accent-strong, #{g.$violetDark}); text-transform: uppercase;
+  @media (max-width: 480px) { letter-spacing: .05em; }
+}

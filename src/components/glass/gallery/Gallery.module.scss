@@ -1,0 +1,36 @@
+@use "../tokens" as g;
+.shell {
+  color: g.$ink;
+  min-height: 100dvh;
+  background: radial-gradient(circle at 88% 12%, var(--glass-glow) 0%, transparent 36%), var(--glass-background);
+  @each $name, $palette in g.$themes {
+    &[data-theme="#{$name}"] { @include g.theme($palette); }
+  }
+}
+.page { width: min(calc(100% - g.$space-2xl), 50rem); margin-inline: auto; padding-block: g.$space-xl g.$space-2xl; }
+.header { display: grid; justify-items: start; gap: g.$space-s; margin-bottom: g.$space-l; }
+.list { display: grid; gap: g.$space-m; }
+.sample { scroll-margin-block: g.$space-m; }
+.titleRow { display: flex; justify-content: space-between; align-items: center; gap: g.$space-s; flex-wrap: wrap; }
+.title { font: g.$bold g.$heading g.$font; margin: 0; overflow-wrap: anywhere; }
+.control { display: flex; align-items: center; flex-wrap: wrap; gap: g.$space-s; color: g.$muted; font-size: g.$small; font-weight: g.$semibold; }
+.select {
+  max-width: 100%;
+  min-height: calc(g.$control - g.$space-s);
+  border-radius: g.$radius-s;
+  padding-inline: g.$space-s;
+  border: 1px solid var(--glass-accent-strong);
+  background: var(--glass-surface);
+  color: g.$ink;
+  font: inherit;
+  &:focus-visible { @include g.focus; }
+}
+.stage { display: grid; gap: g.$space-s; min-width: 0; padding: g.$space-m; border-radius: g.$radius-s; background: var(--glass-background); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: g.$space-s; }
+.note { font-size: g.$small; color: g.$muted; }
+.icon { display: inline-flex; align-items: center; color: var(--glass-accent-strong); gap: g.$space-xs; font-size: g.$small; }
+
+@media (max-width: 480px) {
+  .page { width: calc(100% - g.$space-xl); padding-block-start: g.$space-m; }
+  .stage { padding: g.$space-s; }
+}

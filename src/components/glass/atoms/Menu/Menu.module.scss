@@ -1,0 +1,9 @@
+@use "../../tokens" as g;
+
+.root { @include g.surface; border-radius: g.$radius-pill; padding: g.$space-xs; max-width: 100%; @include g.frost; }
+.list { display: flex; flex-wrap: wrap; justify-content: center; gap: g.$space-xs; margin: 0; padding: 0; list-style: none;
+  @media (max-width: 480px) { gap: g.$space-2xs; }
+}
+
+.root[data-variant="stacked"] { border-radius: g.$radius-m; }
+.root[data-variant="stacked"] .list { flex-direction: column; align-items: stretch; }

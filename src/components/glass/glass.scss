@@ -1,0 +1,30 @@
+@use "sass:color";
+@use "colors" as c;
+@use "sizes" as s;
+
+$opacity: .88;
+$highlight-opacity: .75;
+$shadow-opacity: .10;
+$blur: s.$space-m;
+$saturation: 125%;
+$radius-s: s.$grid * 2;
+$radius-m: s.$grid * 3;
+$radius-l: s.$grid * 4;
+$radius-pill: s.$grid * 128;
+$shadow: 0 s.$space-xs s.$space-m color.change(c.$shadow-base, $alpha: $shadow-opacity),
+  inset 0 1px 0 color.change(c.$white, $alpha: $highlight-opacity);
+
+@mixin surface($radius: null) {
+  background: var(--glass-surface, #{c.$surface});
+  border: 1px solid c.$white;
+  box-shadow: $shadow;
+  @if $radius != null { border-radius: $radius; }
+}
+
+@mixin frost {
+  @supports (backdrop-filter: blur(1px)) {
+    background: color.change(c.$glass-base, $alpha: $opacity);
+    background: color-mix(in srgb, var(--glass-surface, #{c.$glass-base}) #{$opacity * 100%}, transparent);
+    backdrop-filter: blur($blur) saturate($saturation);
+  }
+}

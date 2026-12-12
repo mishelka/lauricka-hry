@@ -1,0 +1,8 @@
+@use "../../tokens" as g;
+
+.root { max-width: 100%; overflow-wrap: anywhere; display: inline-flex; border-radius: g.$radius-pill; width: fit-content; padding: g.$space-xs g.$space-s; font-family: g.$font; font-weight: g.$bold; font-size: g.$small; line-height: 1.2;
+  @media (max-width: 480px) { padding-inline: g.$space-s; }
+}
+.violet { background: var(--glass-background, #{g.$selected}); color: var(--glass-accent-strong, #{g.$violetDark}); }
+.green { background: g.$greenLight; color: g.$greenDark; }
+.neutral { background: g.$neutral; color: g.$muted; }

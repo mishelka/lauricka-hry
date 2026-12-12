@@ -1,0 +1,5 @@
+@use "../../tokens" as g;
+
+.root { @include g.control; @include g.surface; width: g.$control-large; height: g.$control-large; display: inline-grid; place-items: center; border-radius: 50%; color: var(--glass-accent-strong, #{g.$violetDark}); @include g.control-states; @include g.frost;
+  @media (max-width: 480px) { width: g.$control; height: g.$control; }
+}
