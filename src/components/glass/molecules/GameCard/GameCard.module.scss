@@ -1,0 +1,65 @@
+@use "../../tokens" as g;
+
+.root {
+  --card-subject-surface: #{g.$game-math-surface};
+  --card-subject-ink: #{g.$game-math-ink};
+  position: relative;
+  padding: g.$space-s;
+  gap: g.$space-s;
+  border-radius: g.$radius-m;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100%;
+
+  &[data-subject="slovak"] {
+    --card-subject-surface: #{g.$game-slovak-surface};
+    --card-subject-ink: #{g.$game-slovak-ink};
+  }
+  &:has(.hitArea:hover) .action { filter: brightness(.94); }
+  &:has(.hitArea:active) .action { filter: brightness(.87); }
+}
+.hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  aspect-ratio: 6 / 5;
+  border-radius: g.$radius-s;
+  overflow: hidden;
+  color: var(--card-subject-ink);
+  background: var(--card-subject-surface);
+}
+.subject { position: absolute; z-index: 1; inset-block-start: g.$space-s; inset-inline-start: g.$space-s; }
+.art { grid-area: 1 / 1; height: 100%; display: grid; place-items: center; }
+.fallback { display: grid; place-items: center; width: g.$grid * 12; height: g.$grid * 12; border-radius: 50%; background: g.$white; }
+.content { display: grid; align-content: start; gap: g.$space-xs; padding-inline: g.$space-xs; min-width: 0; }
+.title { margin: 0; font: g.$bold g.$heading g.$font; color: var(--card-subject-ink); overflow-wrap: anywhere; }
+.description { color: g.$muted; font-size: g.$small; line-height: 1.4; overflow-wrap: anywhere; }
+.progress { margin-block-start: g.$space-xs; }
+.footer { display: flex; justify-content: space-between; align-items: center; gap: g.$space-s; padding-inline: g.$space-xs; }
+.caption { color: var(--card-subject-ink); font-size: g.$small; font-weight: g.$bold; }
+.action, .lock {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: g.$control;
+  height: g.$control;
+  border-radius: 50%;
+}
+.action { background: var(--card-subject-ink); color: g.$white; }
+.lock { color: g.$muted; background: g.$neutral; }
+.root .hitArea {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+  backdrop-filter: none;
+  filter: none;
+  &:hover, &:active { filter: none; }
+}
+@media (max-width: 480px) {
+  .hero { aspect-ratio: 8 / 5; }
+  .fallback { width: g.$grid * 10; height: g.$grid * 10; }
+}

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Badge, Button, Card, FloatingBox, FloatingButton, Icon, Menu, MenuItem, ProgressBar, Selector, Typography } from "../atoms";
 import s from "./Gallery.module.scss";
+import { GameCard } from "../molecules/GameCard";
 import { IconInventory } from "./IconInventory/IconInventory";
 import { VariantCarousel } from "./VariantCarousel/VariantCarousel";
 
@@ -54,13 +55,17 @@ function SoundExample({ initialMuted, disabled }: { initialMuted: boolean; disab
 export function Gallery() {
   const [theme, setTheme] = useState<typeof themes[number][0]>("lavender");
   const [clicks, setClicks] = useState(0);
+  const [gameMessage, setGameMessage] = useState("");
   return <div className={s.shell} data-theme={theme}>
     <main className={s.page} id="top">
       <header className={s.header}>
         <Typography variant="eyebrow">Lauričkine hry · 8 px mriežka</Typography>
         <Typography as="h1" variant="title">Glass</Typography>
         <Typography>Galéria základných komponentov. Malé varianty vidíš naraz, väčšie môžeš prelistovať.</Typography>
-        <a className={s.jump} href="#icon-inventory">Prejsť na inventár ikon</a>
+        <div className={s.jumps}>
+          <a className={s.jump} href="#game-card">Prejsť na kartičku hry</a>
+          <a className={s.jump} href="#icon-inventory">Prejsť na inventár ikon</a>
+        </div>
         <label className={s.control}><span>Farebná téma</span>
           <select className={s.select} value={theme} onChange={event => {
             const option = themes.find(([id]) => id === event.target.value);
@@ -71,6 +76,21 @@ export function Gallery() {
         </label>
       </header>
       <div className={s.list}>
+        <Sample id="game-card" name="Kartička hry" note="Molekula z katalógu Hry: ilustrácia, predmet, názov, pokrok a akcia. Klik iba vyskúša kartičku."
+          options={["Rozhraná", "Nová", "Dokončená", "Zamknutá", "Pripravuje sa"] as const}
+          after={gameMessage && <span role="status" className={s.note}>{gameMessage}</span>}>
+          {mode => <div className={s.gameExample}>
+            {mode === "Zamknutá" || mode === "Pripravuje sa"
+              ? <GameCard title={mode === "Zamknutá" ? "Vybrané slová po R" : "Cudzie slová"}
+                  description={mode === "Zamknutá" ? "Najprv dokonči vybrané slová po P." : "Hru ešte pripravujeme."}
+                  subject="slovak" state={mode === "Zamknutá" ? "locked" : "comingSoon"} />
+              : <GameCard title={mode === "Nová" ? "Plus a mínus" : "Krát a deleno"}
+                  description={mode === "Nová" ? "Sčítanie a odčítanie v 10 úrovniach" : "Precvičuj malú násobilku"}
+                  subject="math" state={mode === "Nová" ? "new" : mode === "Dokončená" ? "completed" : "inProgress"}
+                  progress={mode === "Nová" ? { value: 0, total: 10 } : { value: mode === "Dokončená" ? 100 : 35, total: 100 }}
+                  onPlay={() => setGameMessage(mode === "Nová" ? "Ukážka: začať Plus a mínus." : "Ukážka: otvoriť Krát a deleno.")} />}
+          </div>}
+        </Sample>
         <Sample id="button" name="Tlačidlo" note="Hlavná, vedľajšia alebo nenápadná akcia. Prejdenie kurzorom, fokus a stlačenie môžeš skúsiť priamo."
           options={["Hlavné", "Vedľajšie", "Nenápadné", "Neaktívne"] as const} showAll
           after={clicks > 0 && <span className={s.note} role="status">Kliknutia: {clicks}</span>}>

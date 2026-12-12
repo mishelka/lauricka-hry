@@ -53,3 +53,9 @@ $themes: ("lavender": $lavender, "ocean": $ocean, "mint": $mint, "apricot": $apr
     --glass-#{$name}: #{$value};
   }
 }
+
+// Semantic subjects used by the game catalog, independently of the page theme.
+$game-math-surface: #ede5fc;
+$game-math-ink: #5030a1;
+$game-slovak-surface: #e4f3e8;
+$game-slovak-ink: #206247;
