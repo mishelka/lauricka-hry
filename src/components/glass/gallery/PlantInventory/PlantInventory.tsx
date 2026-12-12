@@ -38,10 +38,10 @@ export function PlantInventory() {
           <span>{label}</span>
         </li>)}
       </ul>
-      {plant.photos.length > 0 && <details className={s.sources}><summary>Referenčné fotografie</summary>
+      {plant.photos.length > 0 && <details className={`${s.sources} ${s.references}`}><summary>Referenčné fotografie</summary>
         <div className={s.photos}>{plant.photos.map(photo => <figure key={photo.source} className={s.photo}>
           <img alt={photo.alt} src={photo.src} loading="lazy" />
-          <figcaption><a href={photo.source}>{photo.author}</a> · <a href={photo.licenseUrl}>{photo.license}</a> · náhľad</figcaption>
+          <figcaption><a href={photo.source}>{photo.author}</a> · <a href={photo.licenseUrl}>{photo.license}</a></figcaption>
         </figure>)}</div>
       </details>}
     </Card>)}

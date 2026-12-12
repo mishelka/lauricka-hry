@@ -18,11 +18,25 @@
 .seed { display: grid; place-items: center; }
 .seed svg { width: g.$grid * 8; height: g.$grid * 8; }
 .sprite { background-repeat: no-repeat; }
-.photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, g.$grid * 16), 1fr)); gap: g.$space-s; }
-.photo { margin: g.$space-s 0 0; }
-.photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
 .sources { line-height: 1.5;
   summary { cursor: pointer; font-weight: g.$semibold; }
   a { color: var(--glass-accent-strong, #{g.$violetDark}); }
+}
+.references { margin-block-start: g.$space-m; }
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, g.$grid * 22), 1fr));
+  gap: g.$space-m g.$space-s;
+  margin-block-start: g.$space-s;
+}
+.photo {
+  display: grid;
+  align-content: start;
+  gap: g.$space-xs;
+  margin: 0;
+  min-inline-size: 0;
+
+  img { display: block; inline-size: 100%; block-size: auto; }
+  figcaption { font-size: g.$caption; overflow-wrap: anywhere; }
 }
 @media (max-width: 480px) { .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
