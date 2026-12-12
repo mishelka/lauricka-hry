@@ -9,3 +9,4 @@ export { Card } from "./Card/Card";
 export { Badge } from "./Badge/Badge";
 export { ProgressBar } from "./ProgressBar/ProgressBar";
 export { Icon, iconNames, type IconName } from "./Icon/Icon";
+export { MasteryProgress } from "./MasteryProgress/MasteryProgress";

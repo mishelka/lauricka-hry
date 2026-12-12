@@ -40,7 +40,7 @@ export function GameMainMenu({
       </>}
       center={<>
         <p className={s.title}>{title}</p>
-        <Menu label="Hlavná navigácia" className={s.tabletNavigation}><GameNavigation {...navigation} /></Menu>
+        <Menu label="Hlavná navigácia" className={s.tabletNavigation} animateActive><GameNavigation {...navigation} /></Menu>
       </>}
       right={<>
         {onProfile && <FloatingButton className={s.mobileOnly} label={profileLabel} icon={<Icon name="user" />} onClick={onProfile} />}

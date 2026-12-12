@@ -80,3 +80,6 @@
   .scrollSample { max-block-size: min(72dvh, #{g.$grid * 67}); }
 }
 .menuDialogBar { display: flex; align-items: center; justify-content: space-between; gap: g.$space-s; margin-block-end: g.$space-xs; }
+
+.buttonExamples { display: flex; flex-wrap: wrap; justify-content: center; gap: g.$space-s; }
+.buttonExample { display: grid; justify-items: center; align-content: start; gap: g.$space-xs; }

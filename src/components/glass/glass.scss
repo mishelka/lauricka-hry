@@ -31,3 +31,12 @@ $shadow: 0 s.$space-xs s.$space-m color.change(c.$shadow-base, $alpha: $shadow-o
     backdrop-filter: blur($blur) saturate($saturation);
   }
 }
+
+
+@mixin selection-surface {
+  background: var(--glass-background, #{c.$selected});
+  background: color-mix(in srgb, var(--glass-accent, #{c.$violet}) 22%, var(--glass-surface, #{c.$surface}));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-accent, #{c.$violet}) 28%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #{c.$white} 75%, transparent),
+    0 s.$space-2xs s.$space-xs color-mix(in srgb, #{c.$shadow-base} 12%, transparent);
+}

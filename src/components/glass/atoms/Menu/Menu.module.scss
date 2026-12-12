@@ -27,3 +27,13 @@
 
 .root[data-variant="stacked"] { border-radius: g.$radius-m; }
 .root[data-variant="stacked"] .list { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+
+
+.track { position: relative; }
+.track[data-has-indicator="true"] {
+  .list { position: relative; }
+  [aria-current="page"] { background: transparent; }
+}
+@media (forced-colors: active) {
+  .track[data-has-indicator="true"] [aria-current="page"] { border-color: Highlight; }
+}

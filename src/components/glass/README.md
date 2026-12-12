@@ -36,6 +36,9 @@ stred v osi. Vo veľmi úzkom priestore navigácia prejde do druhého riadka.
 
 | Chcem upraviť | Kde |
 | --- | --- |
+| Klasické tlačidlo s ikonou | `atoms/Button/`; `icon` je voliteľná a `iconPosition="start"\|"end"` určuje stranu. |
+| Animáciu aktívnej položky | `atoms/SlidingSelection/` je spoločná pre selektor aj menu s `animateActive`. Skutočnú navigáciu určuje volajúci. |
+| Rozdelenie pokroku v násobilke | `atoms/MasteryProgress/` berie počty príkladov, farby stavov sú v `colors.scss`. |
 | Položku, názov, ikonu alebo poradie v navigácii | `molecules/GameMainMenu/GameNavigation.tsx` je zoznam pre spodné menu. Skutočné adresy dodáva obrazovka cez `hrefs`. |
 | Nadpis, hry a profil v hornej lište | `molecules/GameMainMenu/`. Akcie tlačidiel dodáva obrazovka cez `onGames` a `onProfile`. |
 | Kedy sa pri posune zmení horná lišta | `molecules/MainMenu/MainMenu.module.scss`. `GameMainMenu/useCompactHeader.ts` sleduje, či horný okraj obsahu prešiel nad skrolovaciu plochu. |

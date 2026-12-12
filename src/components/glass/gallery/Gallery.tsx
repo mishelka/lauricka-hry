@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Badge, Button, Card, FloatingBox, FloatingButton, Icon, Menu, MenuItem, ProgressBar, Selector, Typography } from "../atoms";
+import { Badge, Button, Card, FloatingBox, FloatingButton, Icon, MasteryProgress, Menu, MenuItem, ProgressBar, Selector, Typography } from "../atoms";
 import s from "./Gallery.module.scss";
 import { GameMainMenu, type GamePage } from "../molecules/GameMainMenu";
 import { BottomMenu } from "../molecules/BottomMenu";
@@ -67,6 +67,24 @@ function SoundExample({ initialMuted, disabled }: { initialMuted: boolean; disab
 
 const menuHrefs = { home: "#menu-home", games: "#menu-games", progress: "#menu-progress" };
 const menuNames: Record<GamePage, string> = { home: "Domov", games: "Hry", progress: "Pokroky" };
+const menuDemoLinks = [
+  { id: "home", label: "Domov", icon: "home" },
+  { id: "games", label: "Hry", icon: "play" },
+  { id: "progress", label: "Moje pokroky", icon: "trophy" },
+] as const;
+
+function MenuDemo({ mode }: { mode: string }) {
+  const [current, setCurrent] = useState<GamePage>("home");
+  return <Menu label="Cvičná navigácia" variant={mode === "Zvislé" ? "stacked" : "bar"}
+    width={mode === "Na celú šírku" ? "fill" : "content"} animateActive>
+    {menuDemoLinks.map(item => <MenuItem key={item.id} href="#menu" label={item.label}
+      icon={<Icon name={item.icon} />} active={current === item.id} onClick={event => {
+        event.preventDefault();
+        setCurrent(item.id);
+      }} />)}
+  </Menu>;
+}
+
 function BottomMenuSample() {
   const [current, setCurrent] = useState<GamePage>("home");
   return <div className={s.navigationSample}>
@@ -174,11 +192,19 @@ export function Gallery() {
         </Sample>
         </>}
         {section === "atoms" && <>
-        <Sample id="button" name="Tlačidlo" note="Hlavná, vedľajšia alebo nenápadná akcia. Prejdenie kurzorom, fokus a stlačenie môžeš skúsiť priamo."
+        <Sample id="button" name="Tlačidlo" note="Hlavná, vedľajšia alebo nenápadná akcia. Ikona môže byť vľavo, vpravo alebo žiadna."
           options={["Hlavné", "Vedľajšie", "Nenápadné", "Neaktívne"] as const} showAll
           after={clicks > 0 && <span className={s.note} role="status">Kliknutia: {clicks}</span>}>
-          {mode => <Button variant={mode === "Vedľajšie" ? "secondary" : mode === "Nenápadné" ? "quiet" : "primary"}
-            disabled={mode === "Neaktívne"} onClick={() => setClicks(n => n + 1)}>Hrať ďalej</Button>}
+          {mode => <div className={s.buttonExamples}>
+            {([["none", "Bez ikony"], ["start", "Ikona vľavo"], ["end", "Ikona vpravo"]] as const).map(([position, label]) =>
+              <div className={s.buttonExample} key={position}>
+                <Button variant={mode === "Vedľajšie" ? "secondary" : mode === "Nenápadné" ? "quiet" : "primary"}
+                  icon={position === "none" ? undefined : <Icon name="play" size="s" />}
+                  iconPosition={position === "end" ? "end" : "start"}
+                  disabled={mode === "Neaktívne"} onClick={() => setClicks(n => n + 1)}>Hrať ďalej</Button>
+                <span className={s.caption}>{label}</span>
+              </div>)}
+          </div>}
         </Sample>
         <Sample id="floating-button" name="Floating tlačidlo" note="Okrúhle tlačidlo pre ikonu. Ukážka iba simuluje zvuk."
           options={["Zapnutý zvuk", "Stlmený zvuk", "Neaktívne"] as const} showAll>
@@ -192,12 +218,7 @@ export function Gallery() {
         </Sample>
         <Sample id="menu" name="Menu" note="Roztiahnuté vyplní celý rad rovnakými položkami. Centrované obopne položky, ktoré sú široké podľa najdlhšej."
           options={["Centrované", "Na celú šírku", "Zvislé"] as const}>
-          {mode => <Menu label="Cvičná navigácia" variant={mode === "Zvislé" ? "stacked" : "bar"}
-              width={mode === "Na celú šírku" ? "fill" : "content"}>
-            <MenuItem href="#top" label="Domov" icon={<Icon name="home" />} active />
-            <MenuItem href="#selector" label="Hry" icon={<Icon name="play" />} />
-            <MenuItem href="#progress" label="Moje pokroky" icon={<Icon name="trophy" />} />
-          </Menu>}
+          {mode => <MenuDemo mode={mode} />}
         </Sample>
         <Sample id="menu-item" name="Položka menu" note="Samostatný odkaz; môže mať ikonu a označenie aktuálnej sekcie."
           options={["S ikonou", "Bez ikony", "Aktívna", "Pri prejdení kurzorom", "Fokus"] as const}>
@@ -226,6 +247,12 @@ export function Gallery() {
           options={["Prázdny", "Rozpracovaný", "Dokončený", "Percentá"] as const}>
           {mode => <ProgressBar label="Nazbierané kvietky" max={mode === "Percentá" ? 100 : 30}
             value={mode === "Prázdny" ? 0 : mode === "Dokončený" ? 30 : mode === "Percentá" ? 35 : 6} />}
+        </Sample>
+        <Sample id="mastery-progress" name="Pokrok v násobilke" note="Dĺžka farebnej časti zodpovedá počtu príkladov v danom stave. Legenda obsahuje aj počty, aby význam nezávisel len od farby."
+          options={["Rozpracovaná", "Neprecvičená", "Zvládnutá", "Bez príkladov"] as const}>
+          {mode => <MasteryProgress label="Násobilka 6" total={mode === "Bez príkladov" ? 0 : 19}
+            mastered={mode === "Rozpracovaná" ? 7 : mode === "Zvládnutá" ? 19 : 0}
+            almost={mode === "Rozpracovaná" ? 5 : 0} learning={mode === "Rozpracovaná" ? 4 : 0} />}
         </Sample>
         <Sample id="badge" name="Štítok" note="Krátka kategória alebo stav. Farba nie je jediným nositeľom významu."
           options={["Kategória", "Úspech", "Neutrálny"] as const} showAll>

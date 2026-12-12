@@ -6,3 +6,6 @@
 .primary { background: g.$yellow; color: g.$ink; }
 .secondary { background: var(--glass-accent-strong, #{g.$violet}); color: g.$white; }
 .quiet { @include g.surface; color: var(--glass-accent-strong, #{g.$violetDark}); @include g.frost; }
+
+.withIcon { display: inline-flex; align-items: center; justify-content: center; gap: g.$space-s; }
+.icon { display: inline-flex; flex: none; }

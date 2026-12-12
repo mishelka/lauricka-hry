@@ -1,0 +1,13 @@
+@use "../../tokens" as g;
+
+.pill {
+  @include g.selection-surface;
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  border-radius: g.$radius-pill;
+  transition: transform g.$slide-time g.$slide-easing, width g.$slide-time g.$slide-easing, height g.$slide-time g.$slide-easing;
+}
+
+@media (prefers-reduced-motion: reduce) { .pill { transition: none; } }
+@media (forced-colors: active) { .pill { display: none; } }

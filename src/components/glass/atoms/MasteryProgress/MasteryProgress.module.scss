@@ -1,0 +1,39 @@
+@use "../../tokens" as g;
+
+.root { display: grid; gap: g.$space-s; margin: 0; min-inline-size: 0; }
+.caption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: g.$space-xs g.$space-m; }
+.caption span { color: g.$muted; font-size: g.$small; }
+.track {
+  display: flex;
+  min-inline-size: 0;
+  block-size: g.$space-m;
+  overflow: hidden;
+  border-radius: g.$radius-pill;
+  background: g.$mastery-fresh;
+}
+.segment {
+  flex: 0 1 0;
+  min-inline-size: 0;
+  & + & { box-shadow: inset 1px 0 color-mix(in srgb, #{g.$ink} 16%, transparent); }
+}
+.segment, .swatch {
+  &[data-mastery="mastered"] { background: g.$mastery-mastered; }
+  &[data-mastery="almost"] { background: g.$mastery-almost; }
+  &[data-mastery="learning"] { background: g.$mastery-learning; }
+  &[data-mastery="fresh"] { background: g.$mastery-fresh; }
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: g.$space-xs g.$space-m;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.hiddenLegend { @include g.srOnly; }
+.legendItem { display: flex; align-items: center; gap: g.$space-xs; color: g.$muted; font-size: g.$small; }
+.swatch { display: inline-block; flex: none; inline-size: g.$space-s; block-size: g.$space-s; border-radius: 50%; }
+@media (max-width: 480px) {
+  .track { block-size: g.$space-s + g.$space-xs; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, #{g.$grid * 17}), 1fr)); }
+}
