@@ -12,3 +12,11 @@
 @media (max-width: 480px) {
   .root[data-sticky] { padding-block-start: g.$space-xs; }
 }
+
+
+.root[data-compact="true"] .menu :global(a) {
+  flex-direction: column;
+  gap: g.$space-2xs;
+  font-size: g.$caption;
+  padding-inline: g.$space-xs;
+}

@@ -41,6 +41,7 @@ stred v osi. Vo veľmi úzkom priestore navigácia prejde do druhého riadka.
 | Rozdelenie pokroku v násobilke | `atoms/MasteryProgress/` berie počty príkladov, farby stavov sú v `colors.scss`. |
 | Položku, názov, ikonu alebo poradie v navigácii | `molecules/GameMainMenu/GameNavigation.tsx` je zoznam pre spodné menu. Skutočné adresy dodáva obrazovka cez `hrefs`. |
 | Nadpis, hry a profil v hornej lište | `molecules/GameMainMenu/`. Akcie tlačidiel dodáva obrazovka cez `onGames` a `onProfile`. |
+| Mobilnú lištu Domova a Hier | `GameMainMenu` na mobile zobrazuje logo a zvuk; Profil je v `BottomMenu`. `molecules/MobileFilterDock/` nechá jednu skupinu rádií plynulo vystúpiť z obsahu a pripne ju medzi tlačidlá. Ukážky sú v `gallery/MainMenuSample/`. |
 | Kedy sa pri posune zmení horná lišta | `molecules/MainMenu/MainMenu.module.scss`. `GameMainMenu/useCompactHeader.ts` sleduje, či horný okraj obsahu prešiel nad skrolovaciu plochu. |
 | Pripnutie a bezpečný okraj spodného menu | `molecules/BottomMenu/`. Pripnutie je voliteľné (`sticky`), tri rovnaké šírky zabezpečuje atóm `Menu`. |
 | Kartičku Pokračuj v hre | `molecules/ContinueGameCard/` skladá ilustráciu, text, pokrok a akciu. Ukážkové hry a obrázky na testovanie sú v `gallery/ContinueGameSample/`; skutočný stav dodá domovská obrazovka. |

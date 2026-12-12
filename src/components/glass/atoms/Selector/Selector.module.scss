@@ -32,3 +32,11 @@
 @media (forced-colors: active) {
   .input:checked + .label { border-color: Highlight; }
 }
+
+.root[data-tone="accent"] {
+  .input:checked + .label { color: g.$white; }
+  &[data-has-indicator="false"] .input:checked + .label { background: var(--glass-accent-strong, #{g.$violet}); }
+}
+@media (forced-colors: active) {
+  .root[data-tone="accent"] .input:checked + .label { color: ButtonText; }
+}

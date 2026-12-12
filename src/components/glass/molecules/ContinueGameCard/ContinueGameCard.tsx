@@ -8,11 +8,12 @@ export type ContinueGameCardProps = {
   progress: number;
   artwork: ReactNode;
   onContinue: () => void;
+  layout?: "auto" | "mobile";
 };
 
-export function ContinueGameCard({ title, description, progress, artwork, onContinue }: ContinueGameCardProps) {
+export function ContinueGameCard({ title, description, progress, artwork, onContinue, layout = "auto" }: ContinueGameCardProps) {
   const titleId = useId();
-  return <Card className={s.root} aria-labelledby={titleId}>
+  return <Card className={s.root} data-layout={layout} aria-labelledby={titleId}>
     <div className={s.grid}>
       <div className={s.art} aria-hidden="true">{artwork}</div>
       <div className={s.content}>

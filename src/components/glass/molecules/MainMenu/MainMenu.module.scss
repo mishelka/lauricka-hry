@@ -42,11 +42,6 @@
   }
   .center { text-align: center; }
 }
-.root[data-variant="toolbar"][data-compact="true"] .grid {
-  @include g.surface(g.$radius-m);
-  min-block-size: g.$control + g.$space-m;
-  @include g.frost;
-}
 @container menu-shell (max-width: 30rem) {
   .root[data-variant="toolbar"] .grid {
     grid-template-columns: g.$control-large minmax(0, 1fr) g.$control-large;
@@ -72,7 +67,6 @@
     @include g.frost;
   }
   .root[data-variant="toolbar"][data-compact="true"] .grid {
-    border-radius: g.$radius-pill;
     min-block-size: g.$grid * 9;
     background-color: var(--glass-surface);
   }
@@ -83,4 +77,17 @@
     min-block-size: g.$grid * 12;
     padding: g.$space-s g.$space-l;
   }
+}
+
+
+.root[data-variant="toolbar"][data-mobile-layout="true"] .grid {
+  grid-template-columns: g.$control-large minmax(0, 1fr) g.$control-large;
+  gap: g.$space-s;
+  padding: g.$space-s;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  min-block-size: g.$control-large + g.$space-m;
+  @media (max-width: 480px) { grid-template-columns: g.$control minmax(0, 1fr) g.$control; }
 }

@@ -10,14 +10,24 @@ const previews = {
   addition: { title: "Plus a mínus", description: "Precvičuj sčítanie a odčítanie", progress: 20, position: "100% 50%" },
 } as const;
 
-export function ContinueGameSample({ game }: { game: keyof typeof previews }) {
+type PreviewGame = keyof typeof previews;
+
+export function ContinueGameArtwork({ game }: { game: PreviewGame }) {
+  return <div className={s.robot} style={{ backgroundImage: `url("${robotArt}")`, backgroundPosition: previews[game].position }} />;
+}
+
+export function ContinueGamePreview({ game, onContinue, layout = "auto" }: {
+  game: PreviewGame; onContinue: (title: string) => void; layout?: "auto" | "mobile";
+}) {
+  const { title, description, progress } = previews[game];
+  return <ContinueGameCard title={title} description={description} progress={progress} layout={layout}
+    artwork={<ContinueGameArtwork game={game} />} onContinue={() => onContinue(title)} />;
+}
+
+export function ContinueGameSample({ game }: { game: PreviewGame }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState("");
-  const { title, description, progress, position } = previews[game];
-
-  const card = () => <ContinueGameCard title={title} description={description} progress={progress}
-    artwork={<div className={s.robot} style={{ backgroundImage: `url("${robotArt}")`, backgroundPosition: position }} />}
-    onContinue={() => setMessage(`Ukážka: pokračovať v hre ${title}.`)} />;
+  const card = () => <ContinueGamePreview game={game} onContinue={title => setMessage(`Ukážka: pokračovať v hre ${title}.`)} />;
 
   return <div className={s.root}>
     <Button className={s.previewAction} variant="quiet" onClick={() => dialog.current?.showModal()}>Zobraziť kartičku v celej šírke</Button>

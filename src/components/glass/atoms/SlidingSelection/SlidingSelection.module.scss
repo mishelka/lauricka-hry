@@ -11,3 +11,5 @@
 
 @media (prefers-reduced-motion: reduce) { .pill { transition: none; } }
 @media (forced-colors: active) { .pill { display: none; } }
+
+.pill[data-tone="accent"] { background: var(--glass-accent-strong, #{g.$violet}); box-shadow: none; }

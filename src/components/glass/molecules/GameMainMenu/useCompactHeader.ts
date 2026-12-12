@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-function nearestScrollRoot(element: HTMLElement) {
-  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-    if (/^(auto|scroll|overlay|hidden)$/.test(getComputedStyle(parent).overflowY)) return parent;
-  }
-  return null;
-}
+import { nearestScrollRoot } from "../scrollRoot";
 
 export function useCompactHeader(sticky: boolean) {
   const marker = useRef<HTMLDivElement>(null);

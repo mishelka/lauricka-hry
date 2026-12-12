@@ -2,7 +2,7 @@
 
 .root { display: grid; gap: g.$space-s; min-inline-size: 0; }
 .previewAction { justify-self: start; }
-.robot { block-size: 100%; background-repeat: no-repeat; background-size: 300% 100%; }
+.robot { block-size: 100%; max-inline-size: 100%; aspect-ratio: 1; background-repeat: no-repeat; background-size: 300% 100%; }
 .status { margin: 0; color: g.$muted; font-size: g.$small; }
 .status:empty { display: none; }
 .dialog {

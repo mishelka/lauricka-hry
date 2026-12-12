@@ -1,0 +1,43 @@
+@use "../../tokens" as g;
+
+.root { display: grid; gap: g.$space-s; min-inline-size: 0; }
+.note { margin: 0; color: g.$muted; font-size: g.$small; }
+.scrollSample {
+  max-block-size: g.$grid * 44;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  overflow-anchor: none;
+  container: menu-preview / inline-size;
+  border-radius: g.$radius-m;
+  background: linear-gradient(145deg, var(--glass-glow), var(--glass-background) 55%);
+  &:focus-visible { @include g.focus; }
+}
+.scene { position: relative; min-block-size: 100%; }
+.homeCards, .gameGrid {
+  display: grid;
+  gap: g.$space-m;
+  inline-size: min(100%, #{g.$grid * 94});
+  margin-inline: auto;
+  padding: g.$space-m;
+}
+.gameGrid { grid-template-columns: minmax(0, 1fr); }
+@container menu-preview (min-width: 34rem) { .gameGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.contextBottom {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 3;
+  inline-size: min(calc(100% - #{g.$space-s}), #{g.$grid * 57});
+  margin-inline: auto;
+  padding-block-end: max(#{g.$space-s}, env(safe-area-inset-bottom, 0px));
+}
+.dialog {
+  inline-size: min(calc(100% - #{g.$space-m}), #{g.$grid * 192});
+  max-inline-size: none;
+  max-block-size: calc(100dvh - #{g.$space-m});
+  padding: g.$space-s;
+  color: g.$ink;
+  @include g.surface(g.$radius-m);
+  &::backdrop { background: color-mix(in srgb, #{g.$shadow-base} 28%, transparent); }
+  .scrollSample { max-block-size: min(72dvh, #{g.$grid * 67}); }
+}
+.dialogBar { display: flex; align-items: center; justify-content: space-between; gap: g.$space-s; margin-block-end: g.$space-xs; }

@@ -1,7 +1,7 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Badge, Button, Card, FloatingBox, FloatingButton, Icon, MasteryProgress, Menu, MenuItem, ProgressBar, Selector, Typography } from "../atoms";
 import s from "./Gallery.module.scss";
-import { GameMainMenu, type GamePage } from "../molecules/GameMainMenu";
+import { type GamePage } from "../molecules/GameMainMenu";
 import { BottomMenu } from "../molecules/BottomMenu";
 import { GameCard } from "../molecules/GameCard";
 import { AnimalInventory } from "./AnimalInventory/AnimalInventory";
@@ -9,6 +9,8 @@ import { PlantInventory } from "./PlantInventory/PlantInventory";
 import { IconInventory } from "./IconInventory/IconInventory";
 import { VariantCarousel } from "./VariantCarousel/VariantCarousel";
 import { ContinueGameSample } from "./ContinueGameSample/ContinueGameSample";
+import { headerModes, MainMenuSample } from "./MainMenuSample/MainMenuSample";
+import { previewHrefs, previewPageNames } from "./MainMenuSample/previewNavigation";
 
 const sections = [
   { value: "atoms", label: "Atómy" }, { value: "molecules", label: "Molekuly" },
@@ -65,8 +67,6 @@ function SoundExample({ initialMuted, disabled }: { initialMuted: boolean; disab
     onClick={() => setMuted(value => !value)} />;
 }
 
-const menuHrefs = { home: "#menu-home", games: "#menu-games", progress: "#menu-progress" };
-const menuNames: Record<GamePage, string> = { home: "Domov", games: "Hry", progress: "Pokroky" };
 const menuDemoLinks = [
   { id: "home", label: "Domov", icon: "home" },
   { id: "games", label: "Hry", icon: "play" },
@@ -88,51 +88,8 @@ function MenuDemo({ mode }: { mode: string }) {
 function BottomMenuSample() {
   const [current, setCurrent] = useState<GamePage>("home");
   return <div className={s.navigationSample}>
-    <BottomMenu current={current} hrefs={menuHrefs} onNavigate={setCurrent} />
-    <span role="status" className={s.note}>Aktívna položka: {menuNames[current]}</span>
-  </div>;
-}
-
-function MainMenuSample({ showProfile }: { showProfile: boolean }) {
-  const [selected, setSelected] = useState("");
-  const [current, setCurrent] = useState<GamePage>("home");
-  const [muted, setMuted] = useState(false);
-  const [parentMode, setParentMode] = useState(false);
-  const [fullOpen, setFullOpen] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-
-  function scene() {
-    return <div className={s.scrollSample} role="region" aria-label="Skrolovateľná ukážka hlavného menu" tabIndex={0}>
-      <GameMainMenu current={current} hrefs={menuHrefs} onNavigate={page => {
-        setCurrent(page);
-        setSelected(menuNames[page]);
-      }} onGames={() => setSelected("Hry")} playerName="Laura" playerProgressLabel="12. úroveň"
-        onProfile={showProfile ? () => setSelected("Profil") : undefined}
-        onParentMode={() => { setParentMode(value => !value); setSelected("Rodičovský mód"); }}
-        parentMode={parentMode} muted={muted} onMutedChange={setMuted} />
-      <div className={s.scrollContent}>
-        <Typography as="h3" variant="heading">Hrať ďalej</Typography>
-        {["Kvietky", "Vybrané slová", "Block Out", "Plus a mínus", "Krát a deleno", "Mäkké či tvrdé?", "Doplň i/y", "Cudzie slová"].map(game =>
-          <Card className={s.scrollTile} key={game}><Typography variant="heading">{game}</Typography></Card>)}
-      </div>
-    </div>;
-  }
-  const status = selected ? `Otvorené v ukážke: ${selected}` : "Skús posunúť obsah ukážky nadol.";
-  return <div className={s.navigationSample}>
-    <Button variant="quiet" onClick={() => {
-      dialog.current?.showModal();
-      setFullOpen(true);
-    }}>Pozrieť menu v celej šírke</Button>
-    {scene()}
-    <span role="status" className={s.note}>{status}</span>
-    <dialog ref={dialog} className={s.menuDialog} aria-label="Náhľad hlavného menu v celej šírke"
-      onClose={() => setFullOpen(false)}>
-      <div className={s.menuDialogBar}>
-        <span className={s.note} role="status">{status}</span>
-        <FloatingButton icon={<Icon name="close" />} label="Zavrieť náhľad" onClick={() => dialog.current?.close()} />
-      </div>
-      {fullOpen && scene()}
-    </dialog>
+    <BottomMenu current={current} hrefs={previewHrefs} onNavigate={setCurrent} />
+    <span role="status" className={s.note}>Aktívna položka: {previewPageNames[current]}</span>
   </div>;
 }
 
@@ -162,13 +119,13 @@ export function Gallery() {
       </div>
       <div className={s.list}>
         {section === "molecules" && <>
-        <Sample id="main-menu" name="Hlavné menu" note="Na mobile je v strede nadpis. Stredná šírka má kompaktné menu s ikonami vedľa názvov; najširšia pridá podrobnosti profilu. Skús ukážku aj v celej šírke a posuň obsah nadol."
-          options={["S profilom", "Bez profilu"] as const}>
-          {mode => <MainMenuSample showProfile={mode === "S profilom"} />}
+        <Sample id="main-menu" name="Hlavné menu" note="Domov pri posune zmení nadpis na plávajúcu pilulku. V Hrách sa nadpis schová pod zúžený selektor. Tablet má samostatné rozloženie."
+          options={headerModes}>
+          {mode => <MainMenuSample key={mode} mode={mode} />}
         </Sample>
         <Card id="bottom-menu" className={s.sample} aria-labelledby="bottom-menu-title">
           <h2 id="bottom-menu-title" className={s.title}>Spodné menu</h2>
-          <Typography>Tri rovnako široké položky vyplnia celý riadok. Pri pripnutí ostáva pod menu priestor na systémové gesto.</Typography>
+          <Typography>Rovnako široké položky vrátane profilu vyplnia celý riadok. Pri pripnutí ostáva pod menu priestor na systémové gesto.</Typography>
           <div className={s.stage}><BottomMenuSample /></div>
         </Card>
         <Sample id="continue-game" name="Pokračuj v hre" note="Úvodná kartička s ilustráciou, pokrokom a tlačidlom návratu do hry. Ukážky nemenia skutočný pokrok."

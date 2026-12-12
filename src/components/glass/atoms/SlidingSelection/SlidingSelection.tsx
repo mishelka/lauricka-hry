@@ -41,9 +41,9 @@ export function useSlidingSelection(activeSelector: string, layout: unknown, cur
   return { track, frame };
 }
 
-export function SlidingSelection({ frame }: { frame: Frame | null }) {
+export function SlidingSelection({ frame, tone = "soft" }: { frame: Frame | null; tone?: "soft" | "accent" }) {
   if (!frame) return null;
-  return <span className={s.pill} data-selector-indicator aria-hidden="true" style={{
+  return <span className={s.pill} data-selector-indicator data-tone={tone} aria-hidden="true" style={{
     transform: `translate(${frame.x}px, ${frame.y}px)`, width: frame.width, height: frame.height,
   }} />;
 }

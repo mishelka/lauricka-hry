@@ -67,3 +67,15 @@
   .action .button { gap: g.$space-m; padding: g.$space-s g.$space-l g.$space-s g.$space-s; font-size: g.$grid * 2.5; }
   .play { width: g.$grid * 8; height: g.$grid * 8; }
 }
+
+
+.root[data-layout="mobile"] {
+  .action { justify-self: stretch; }
+  .action .button { display: flex; width: 100%; justify-content: center; }
+}
+@container continue-card (min-width: 24rem) {
+  .root[data-layout="mobile"] .grid {
+    grid-template-columns: minmax(0, 3fr) minmax(#{g.$grid * 10}, 1fr);
+    grid-template-areas: "content art" "action action";
+  }
+}
