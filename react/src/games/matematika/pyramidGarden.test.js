@@ -216,3 +216,22 @@ test('a stale unplayed board from the middle tier is rebuilt at level 30 without
     for (const n of [8, 9, 10]) assert.ok(restored.rows.flat().some(id => usesHighTable(id, n)), n);
   } finally { globalThis.localStorage = prior; }
 });
+
+test('mastery beats operation, recency and appearance count when picking the top exercise', () => {
+  const favoured = 'multiply-7-7';
+  const progress = Object.fromEntries(NASOBENIE_DELENIE_FACTS
+    .map(({ id }) => [id, { streak: 2, masteryTarget: MASTERY_STREAK }]));
+  progress[favoured] = { streak: 1, masteryTarget: MASTERY_STREAK };
+  const old = { flowers: 20, legacyFlowers: 0, rows: [[favoured]], appearances: { [favoured]: 99 } };
+  const next = plantPyramid(old, progress, 20);
+  assert.deepEqual(next.rows.at(-1), [favoured]);
+});
+
+test('rows choose unpracticed facts before partly mastered or green facts even without operation balance', () => {
+  const unpracticed = ['multiply-2-2', 'multiply-2-3', 'multiply-3-2', 'multiply-1-2'];
+  const progress = Object.fromEntries(NASOBENIE_DELENIE_FACTS
+    .map(({ id, op }) => [id, { streak: op === 'divide' ? 1 : 3, masteryTarget: MASTERY_STREAK }]));
+  for (const id of unpracticed) delete progress[id];
+  const next = plantPyramid({ flowers: 0 }, progress);
+  assert.deepEqual(new Set(next.rows[0]), new Set(unpracticed));
+});

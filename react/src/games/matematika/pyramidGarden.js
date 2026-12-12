@@ -117,6 +117,12 @@ function factFamily(fact) {
   return [Math.min(factor, fact.b), Math.max(factor, fact.b)].join(':');
 }
 
+function masteryRank(stat) {
+  if (isMastered(stat)) return 3;
+  const streak = Number(stat?.streak);
+  return Number.isFinite(streak) ? Math.min(2, Math.max(0, Math.floor(streak))) : 0;
+}
+
 export function plantPyramid(garden, practiceProgress, selectedLevel) {
   const completed = new Set(getMasteredPyramidLevels(garden));
   const level = selectedLevel ?? (Array.from({ length: PYRAMID_LEVEL_COUNT }, (_, index) => index + 1)
@@ -132,7 +138,7 @@ export function plantPyramid(garden, practiceProgress, selectedLevel) {
     const selected = new Set();
     const families = new Set();
     const candidates = pool.map(fact => ({
-      mastered: Number(isMastered(practiceProgress[fact.id])),
+      mastery: masteryRank(practiceProgress[fact.id]),
       fact,
       family: factFamily(fact),
       repeated: Number(previous.has(fact.id)),
@@ -143,11 +149,12 @@ export function plantPyramid(garden, practiceProgress, selectedLevel) {
 
     function pick(operation) {
       const remaining = candidates.filter(({ fact }) => !selected.has(fact.id));
-      const unmastered = remaining.filter(candidate => !candidate.mastered);
-      const pool = unmastered.length ? unmastered : remaining;
-      const eligible = pool.filter(({ fact }) => !operation || fact.op === operation);
-      const ranked = (eligible.length ? eligible : pool).sort((a, b) => (
-        a.repeated - b.repeated
+      // Operation balance and variety break ties; they never outrank mastery.
+      const ranked = remaining.sort((a, b) => (
+        a.mastery - b.mastery
+        || Number(Boolean(operation) && a.fact.op !== operation)
+          - Number(Boolean(operation) && b.fact.op !== operation)
+        || a.repeated - b.repeated
         || a.appearances - b.appearances
         || Number(families.has(a.family)) - Number(families.has(b.family))
         || a.priority - b.priority
@@ -195,16 +202,16 @@ function ensureLateTables(garden, practiceProgress, previous = new Set()) {
   const appearances = { ...garden.appearances };
   const existing = new Set(rows.flat());
   let changed = false;
-  const mastered = id => Number(isMastered(practiceProgress[id]));
+  const mastery = id => masteryRank(practiceProgress[id]);
   for (const [table, index] of LATE_TABLE_ROWS) {
     if (rows[index].some(id => usesTable(getPyramidFact(id), table))) continue;
     const candidates = pools[index].filter(fact => usesTable(fact, table) && !existing.has(fact.id));
     const replaceable = rows[index].filter(id => !frozen.has(id) && candidates.some(fact => fact.op === getPyramidFact(id).op))
-      .sort((a, b) => mastered(b) - mastered(a));
+      .sort((a, b) => mastery(b) - mastery(a));
     const removed = replaceable[0];
     if (!removed) continue;
     const { id } = candidates.filter(fact => fact.op === getPyramidFact(removed).op).sort((a, b) =>
-      mastered(a.id) - mastered(b.id) ||
+      mastery(a.id) - mastery(b.id) ||
       Number(previous.has(a.id)) - Number(previous.has(b.id)) ||
       (appearances[a.id] ?? 0) - (appearances[b.id] ?? 0)
     )[0];
