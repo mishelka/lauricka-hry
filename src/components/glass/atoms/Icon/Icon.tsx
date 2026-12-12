@@ -18,14 +18,18 @@ const glyphs = {
   music: <><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></>,
   move: <path d="M4 12h15m-6-6 6 6-6 6" />,
   plant: <path d="M12 21v-9M12 15C6 15 3 12 3 6c6 0 9 3 9 9ZM12 12c0-5 3-8 9-8 0 5-3 8-9 8Z" />,
-  play: <path d="m9 7 8 5-8 5z" />,
+  play: <path d="M7 4.8 21.3 12 7 19.2Z" fill="currentColor" />,
   refresh: <path d="M20.2 9a8.6 8.6 0 1 0 .1 5.7M20.2 4.6V9h-4.4" />,
   smile: <><circle cx="12" cy="12" r="9" /><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01" /></>,
   star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z" />,
   trophy: <path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 21h8M10 17h4M8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4" />,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   volume: <path d="M11 5 6.5 9H3v6h3.5l4.5 4zM15 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />,
-  "watering-can": <><path d="M6.6 9.4H5.4a2.9 2.9 0 1 0 0 5.8h1.2M9.2 7V5.4h4.9V7m1.9 4.1 4.1-3.8 1.9 2.1-6 6.1v1.2a2.5 2.5 0 0 1-2.5 2.5H9a2.5 2.5 0 0 1-2.5-2.5V9.5a2 2 0 0 1 2-2H14a2 2 0 0 1 2 2v1.6Z" fill="var(--watering-can-fill, none)" /><path d="M20.7 13.8l.5 1.1m.4 1.9.4.8" /></>,
+  "watering-can": <>
+    <path d="M7.2 9.8H5.4a3.1 3.1 0 0 0 0 6.2h1.8" />
+    <path d="M7.1 9.2h1.2V7.8a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v1.4h.3a2.1 2.1 0 0 1 2.1 2.1l3.3-2.7a.8.8 0 0 1 1.1.1l.8 1a.8.8 0 0 1-.1 1.1l-5.1 4.1v1.9a2.2 2.2 0 0 1-2.2 2.2H7.8a2.2 2.2 0 0 1-2.2-2.2v-6a1.6 1.6 0 0 1 1.5-1.6Z" fill="currentColor" stroke="none" />
+    <path d="M19.2 12.5c2.1.15 3.4 2.05 3.6 4.5m-4.4-2.5c1.25.65 1.8 1.7 1.7 3.35" strokeWidth="1.5" />
+  </>,
   // Local preview uses an explicit muted variant.
   mute: <path d="M11 5 6.5 9H3v6h3.5l4.5 4zM16 9l5 6m0-6-5 6" />,
 } as const;
