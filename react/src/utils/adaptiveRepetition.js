@@ -1,8 +1,20 @@
-export const MASTERY_STREAK = 2;
+export const MASTERY_STREAK = 3;
+export const EASY_MASTERY_STREAK = 2;
 export const NASOBILKA_PROGRESS_ID = 'adaptivneOpakovanie';
 
+export function getMasteryTarget(factId) {
+  const match = /^(multiply|divide)-(\d+)-(\d+)$/.exec(factId);
+  if (!match) return MASTERY_STREAK;
+  const [, op, first, second] = match;
+  const easy = op === 'multiply'
+    ? [first, second].some(value => value === '1' || value === '10')
+    : second === '1';
+  return easy ? EASY_MASTERY_STREAK : MASTERY_STREAK;
+}
+
 export function isMastered(stat) {
-  return Number(stat?.streak) >= MASTERY_STREAK;
+  // Saves made before three-dot mastery already earned green at two successes.
+  return Number(stat?.streak) >= (stat?.masteryTarget === MASTERY_STREAK ? MASTERY_STREAK : EASY_MASTERY_STREAK);
 }
 
 export function getFactWeight(stat) {
@@ -50,11 +62,15 @@ export function applyAnswer(progress, factId, wasCorrectFirstTry) {
   const wrong = Number.isFinite(Number(previous.wrong)) ? Math.max(0, Math.floor(Number(previous.wrong))) : 0;
   const streak = Number.isFinite(Number(previous.streak)) ? Math.max(0, Math.floor(Number(previous.streak))) : 0;
 
+  const legacyMastered = isMastered(previous) && previous.masteryTarget !== MASTERY_STREAK;
+  const rules = !legacyMastered && getMasteryTarget(factId) === MASTERY_STREAK
+    ? { masteryTarget: MASTERY_STREAK }
+    : {};
   return {
     ...safeProgress,
     [factId]: wasCorrectFirstTry
-      ? { correct: correct + 1, wrong, streak: streak + 1 }
-      : { correct, wrong: wrong + 1, streak }
+      ? { correct: correct + 1, wrong, streak: streak + 1, ...rules }
+      : { correct, wrong: wrong + 1, streak, ...rules }
   };
 }
 

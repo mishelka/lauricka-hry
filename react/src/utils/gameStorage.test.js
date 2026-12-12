@@ -60,7 +60,8 @@ test('the Convex snapshot contains shared progress from multiplication and divis
       recordNasobilkaAnswer(id, false);
       recordNasobilkaAnswer(id, true);
       recordNasobilkaAnswer(id, true);
-      assert.deepEqual(snapshots.slice(start).flatMap(progress => progress?.[id]?.streak ?? []), [0, 1, 2]);
+      recordNasobilkaAnswer(id, true);
+      assert.deepEqual(snapshots.slice(start).flatMap(progress => progress?.[id]?.streak ?? []), [0, 1, 2, 3]);
     }
 
     const exported = JSON.parse(readGameSnapshot().player).games[NASOBILKA_PROGRESS_ID].adaptive;

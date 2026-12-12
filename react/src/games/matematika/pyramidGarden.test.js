@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NASOBENIE_DELENIE_FACTS } from '../../data/nasobenieDelenieData.js';
-import { MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
+import { getMasteryTarget, MASTERY_STREAK } from '../../utils/adaptiveRepetition.js';
 import {
   activePyramidRow, getCompletedPyramidLevels, getPyramidFact, getPyramidFlowerCount,
   getMasteredPyramidLevels, setPyramidLevelMastered, setParentPyramidCurrentLevel, getPyramidLevel, getPyramidMaxTable, getPyramidRoundSize, loadGarden, plantPyramid,
@@ -54,7 +54,7 @@ test('each tier includes its full exercise pool and rounds stay playable with ma
     ));
     assert.equal(eligible.length, expectedCount);
     for (const { id } of eligible) {
-      const progress = { ...mastered, [id]: { streak: MASTERY_STREAK - 1 } };
+      const progress = { ...mastered, [id]: { streak: getMasteryTarget(id) - 1, masteryTarget: getMasteryTarget(id) } };
       assert.ok(plantPyramid(start, progress).rows.flat().includes(id), id);
     }
   }

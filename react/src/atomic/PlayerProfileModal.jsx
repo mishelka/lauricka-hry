@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAdaptiveProgress, getCollectedSmileyIds, getPlayerName, getPlayerStats, getSmileyCollection, setPlayerName } from '../utils/player';
 import { getFactState, getNasobilkaOverview } from '../utils/nasobilkaRewards';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData';
-import { MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
+import { NASOBILKA_PROGRESS_ID } from '../utils/adaptiveRepetition';
 import { SmileyIcon, ChartIcon, CalculatorIcon } from './Icons';
 import { CloudAccountPage, ProfilePinSettings, ProfileSignOut, useCloudAccount } from '../account/CloudAccount';
 
@@ -18,7 +18,7 @@ const VYBRANE_ILLUSTRATED_WORDS = {
   Z: 'pozývať'
 };
 
-function ProfileProgressBar({ mastered, learning = 0, total, label }) {
+function ProfileProgressBar({ mastered, learning = 0, total, label, showMastery = false }) {
   return (
     <span
       className="smileys-progress-bar-bg nasobilka-progress-track"
@@ -27,7 +27,7 @@ function ProfileProgressBar({ mastered, learning = 0, total, label }) {
     >
       <span className="nasobilka-progress-mastered" style={{ flexGrow: mastered }} />
       <span className="nasobilka-progress-learning" style={{ flexGrow: learning }} />
-      <span style={{ flexGrow: total - mastered - learning }} />
+      <span className={showMastery ? "nasobilka-progress-fresh" : undefined} style={{ flexGrow: total - mastered - learning }} />
     </span>
   );
 }
@@ -361,13 +361,13 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                 </div>
                 <div className="nasobilka-legend">
                   <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact fresh nasobilka-legend-swatch" /> ešte neprecvičený
+                    <span className="nasobilka-fact fresh nasobilka-legend-swatch" /> Učím sa
                   </span>
                   <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact learning nasobilka-legend-swatch" /> učím sa (1× správne)
+                    <span className="nasobilka-fact learning nasobilka-legend-swatch" /> Už skoro viem
                   </span>
                   <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact mastered nasobilka-legend-swatch" /> zvládnutý ({MASTERY_STREAK}× správne)
+                    <span className="nasobilka-fact mastered nasobilka-legend-swatch" /> Viem dobre
                   </span>
                 </div>
                 <p className="smileys-hint">
@@ -385,7 +385,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                           {tableInfo.mastered} z {tableInfo.total}
                         </span>
                       </span>
-                      <ProfileProgressBar {...tableInfo} />
+                      <ProfileProgressBar {...tableInfo} showMastery />
                     </h3>
                   </summary>
 
@@ -417,8 +417,8 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                               title={`${fact.text} = ${fact.result}`}
                             >
                               <span className="nasobilka-fact-text">{fact.text}</span>
-                              <span className="nasobilka-fact-dots" aria-label={`${fact.streak} z ${MASTERY_STREAK} správne`}>
-                                {Array.from({ length: MASTERY_STREAK }).map((_, dotIndex) => (
+                              <span className="nasobilka-fact-dots" role="img" aria-label={`${fact.streak} z ${fact.target} bodiek`}>
+                                {Array.from({ length: fact.target }).map((_, dotIndex) => (
                                   <span key={dotIndex} className={dotIndex < fact.streak ? 'dot on' : 'dot'} />
                                 ))}
                               </span>

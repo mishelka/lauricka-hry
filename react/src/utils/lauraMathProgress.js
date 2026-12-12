@@ -1,5 +1,5 @@
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData.js';
-import { MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from './adaptiveRepetition.js';
+import { EASY_MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from './adaptiveRepetition.js';
 
 const UNLOCK_ID = 'laura_math_1_2_10_v1';
 const ONES_UNLOCK_ID = 'laura_math_multiply_ones_v1';
@@ -28,9 +28,9 @@ function markKnownFactsOnce(state, unlockId, isKnown) {
     if (!isKnown(fact)) continue;
     const previous = progress[fact.id];
     progress[fact.id] = {
-      correct: Math.max(MASTERY_STREAK, previous?.correct || 0),
+      correct: Math.max(EASY_MASTERY_STREAK, previous?.correct || 0),
       wrong: previous?.wrong || 0,
-      streak: Math.max(MASTERY_STREAK, previous?.streak || 0)
+      streak: Math.max(EASY_MASTERY_STREAK, previous?.streak || 0)
     };
   }
 
@@ -73,5 +73,29 @@ export function resetLauraTwosProgressOnce(state) {
     ...state,
     games: { ...state.games, [gameId]: { ...record, adaptive: progress } },
     oneTimeUnlocks: { ...state.oneTimeUnlocks, [RESET_TWOS_ID]: true }
+  };
+}
+
+// Scope this adjustment to the authenticated login, not a local display name.
+export function updateLauraServerMultiplication(state, username) {
+  const grant = 'laura_math_multiply_ones_tens_v1';
+  if (typeof username !== 'string' || username.trim().toLowerCase() !== 'laura' ||
+      !state || typeof state !== 'object' || Array.isArray(state) || state.oneTimeUnlocks?.[grant]) return state;
+  const game = state.games?.[NASOBILKA_PROGRESS_ID] || {};
+  const adaptive = { ...game.adaptive };
+  for (const fact of NASOBENIE_DELENIE_FACTS) {
+    if (fact.op !== 'multiply' || ![fact.a, fact.b].some(n => n === 1 || n === 10)) continue;
+    const { masteryTarget: _oldTarget, ...prior } = adaptive[fact.id] || {};
+    adaptive[fact.id] = {
+      ...prior,
+      correct: Math.max(EASY_MASTERY_STREAK, prior.correct || 0),
+      wrong: prior.wrong || 0,
+      streak: Math.max(EASY_MASTERY_STREAK, prior.streak || 0)
+    };
+  }
+  return {
+    ...state,
+    games: { ...state.games, [NASOBILKA_PROGRESS_ID]: { ...game, adaptive } },
+    oneTimeUnlocks: { ...state.oneTimeUnlocks, [grant]: true }
   };
 }

@@ -95,3 +95,32 @@ test('if an existing backup cannot be read, keep the device disconnected and loc
   assert.equal(values.has(ownerKey), false);
   assert.equal(readGameSnapshot().player, local);
 });
+
+test('Laura restores the server save with both multiplication families mastered without changing division or local-only data', async () => {
+  const cloudPlayer = { playerName: 'Lauri', games: { yi: { bestStars: 2 }, adaptivneOpakovanie: {
+    adaptive: { 'divide-5-1': { correct: 1, wrong: 2, streak: 1 }, 'multiply-2-3': { correct: 2, wrong: 0, streak: 2, masteryTarget: 3 } }
+  } } };
+  const local = JSON.stringify({ playerName: 'Laura', games: { yi: { bestStars: 5 } } });
+  const { options } = setup({ laurickaPlayerV1: local });
+  const overrides = {
+    ...options, listBackups: async () => [{ id: 'latest' }], readBackup: async () => ({ player: JSON.stringify(cloudPlayer) })
+  };
+  await activateProgressAccount({ ...overrides, readAccountLogin: async () => 'Mamka' });
+  assert.deepEqual(JSON.parse(readGameSnapshot().player), cloudPlayer);
+  const result = await activateProgressAccount({ ...overrides, readAccountLogin: async () => 'Laura' });
+  assert.equal(result.seed, true);
+  const restored = JSON.parse(readGameSnapshot().player);
+  assert.deepEqual(restored.games.yi, cloudPlayer.games.yi);
+  const prior = cloudPlayer.games.adaptivneOpakovanie.adaptive;
+  const progress = restored.games.adaptivneOpakovanie.adaptive;
+  assert.equal(Object.keys(progress).length, 38);
+  for (const [id, stat] of Object.entries(prior)) assert.deepEqual(progress[id], stat);
+  for (const [id, stat] of Object.entries(progress)) if (!Object.hasOwn(prior, id)) {
+    assert.match(id, /^multiply-(?:(?:1|10)-\d+|\d+-(?:1|10))$/);
+    assert.equal(stat.streak, 2);
+  }
+  const same = await activateProgressAccount({ ...overrides, readAccountLogin: async () => 'Laura',
+    readBackup: async () => ({ player: JSON.stringify(restored) })
+  });
+  assert.equal(same.seed, false);
+});

@@ -1984,6 +1984,16 @@ button:disabled {
   white-space: nowrap;
 }
 
+.nasobilka-progress-fresh {
+  background: #fdba74;
+}
+
+.nasobilka-fact.fresh {
+  background: #fff1df;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+
 .nasobilka-fact.learning {
   background: #fef9c3;
   border-color: #facc15;

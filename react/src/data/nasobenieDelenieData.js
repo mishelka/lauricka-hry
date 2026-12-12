@@ -1,7 +1,7 @@
 export const ADAPTIVNE_OPAKOVANIE_RULES = [
   'V hre sa striedajú príklady na násobenie a delenie z násobilky 1 až 10.',
   'Príklady, ktoré vyriešiš správne na prvý pokus, sa budú objavovať menej často.',
-  'Keď vyriešiš rovnaký príklad dvakrát správne na prvý pokus, zvládneš ho a hra ti ho už nezadá.',
+  'Príklad zvládneš po troch správnych odpovediach na prvý pokus. Pri násobení číslami 1 a 10 a delení jednotkou stačia dve.',
   'Ak sa pomýliš, dosiahnutá úroveň poznania daného príkladu zostáva zachovaná.',
   'Keď zvládneš všetky príklady jednej násobilky (napr. celé násobenie trojkou), získaš smajlíka do zbierky.'
 ];

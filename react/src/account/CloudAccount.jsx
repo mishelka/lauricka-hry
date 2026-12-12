@@ -80,7 +80,8 @@ function CloudBackup({ children }) {
         const result = await withBrowserLock(() => activateProgressAccount({
           accountId, ownerKey: OWNER_KEY, readOwner, stillSignedIn,
           listBackups: id => convex.query(api.gameBackups.listForAccount, { accountId: id }),
-          readBackup: (backupId, id) => convex.query(api.gameBackups.readForAccount, { backupId, accountId: id })
+          readBackup: (backupId, id) => convex.query(api.gameBackups.readForAccount, { backupId, accountId: id }),
+          readAccountLogin: portablePinEnabled ? async () => (await convex.query(authApi.myPinProfile, {}))?.username : undefined
         }));
         if (result && stillSignedIn()) {
           setOwner(result.owner);

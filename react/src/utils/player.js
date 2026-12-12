@@ -7,7 +7,7 @@ import { VYBRANE_S_GROUPS } from '../data/vybraneSSlova.js';
 import { VYBRANE_V_GROUPS } from '../data/vybraneVSlova.js';
 import { VYBRANE_Z_GROUPS } from '../data/vybraneZSlova.js';
 import { NASOBENIE_DELENIE_FACTS } from '../data/nasobenieDelenieData.js';
-import { applyAnswer, NASOBILKA_PROGRESS_ID } from './adaptiveRepetition.js';
+import { applyAnswer, MASTERY_STREAK, NASOBILKA_PROGRESS_ID } from './adaptiveRepetition.js';
 import { getNewNasobilkaRewards } from './nasobilkaRewards.js';
 import { initializeLauraMathProgress, markLauraMultiplicationByOneOnce, resetLauraTwosProgressOnce } from './lauraMathProgress.js';
 import { restoreLauraVybraneProgressOnce } from './lauraVybraneProgress.js';
@@ -202,7 +202,7 @@ function normalizeAdaptiveProgress(progress) {
     if (!factId || !stat || typeof stat !== 'object' || Array.isArray(stat)) return null;
     const { correct, wrong, streak } = stat;
     if (![correct, wrong, streak].every(value => Number.isInteger(value) && value >= 0)) return null;
-    normalized[factId] = { correct, wrong, streak };
+    normalized[factId] = { correct, wrong, streak, ...(stat.masteryTarget === MASTERY_STREAK ? { masteryTarget: MASTERY_STREAK } : {}) };
   }
   return normalized;
 }
