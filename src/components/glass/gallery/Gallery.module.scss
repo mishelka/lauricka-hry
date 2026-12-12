@@ -54,3 +54,4 @@
 .jump { color: var(--glass-accent-strong, #{g.$violetDark}); font-weight: g.$semibold; &:focus-visible { @include g.focus; } }
 .jumps { display: flex; flex-wrap: wrap; gap: g.$space-m; }
 .gameExample { width: min(100%, g.$grid * 42); justify-self: center; }
+.sections { margin-block-end: g.$space-m; }
