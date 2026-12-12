@@ -10,7 +10,8 @@ export function getStreak(stat, target = MASTERY_STREAK) {
 
 export function getFactState(stat) {
   if (isMastered(stat)) return 'mastered';
-  if (getStreak(stat) > 0) return 'learning';
+  if (getStreak(stat) === 2) return 'almost';
+  if (getStreak(stat) === 1) return 'learning';
   return 'fresh';
 }
 
@@ -38,12 +39,14 @@ export function getNasobilkaOverview(progress) {
       });
       const mastered = facts.filter(fact => fact.state === 'mastered').length;
       const learning = facts.filter(fact => fact.state === 'learning').length;
+      const almost = facts.filter(fact => fact.state === 'almost').length;
       return {
         op,
         label,
         facts,
         mastered,
         learning,
+        almost,
         total: facts.length,
         reward: NASOBILKA_SMILEYS.find(reward => reward.table === table && reward.op === op) || null
       };
@@ -51,6 +54,7 @@ export function getNasobilkaOverview(progress) {
     const total = ops.reduce((sum, item) => sum + item.total, 0);
     const mastered = ops.reduce((sum, item) => sum + item.mastered, 0);
     const learning = ops.reduce((sum, item) => sum + item.learning, 0);
-    return { table, ops, total, mastered, learning };
+    const almost = ops.reduce((sum, item) => sum + item.almost, 0);
+    return { table, ops, total, mastered, learning, almost };
   });
 }

@@ -18,16 +18,24 @@ const VYBRANE_ILLUSTRATED_WORDS = {
   Z: 'pozývať'
 };
 
-function ProfileProgressBar({ mastered, learning = 0, total, label, showMastery = false }) {
+const MATH_STATE_LABELS = {
+  fresh: 'Ešte neprecvičené',
+  learning: 'Učím sa',
+  almost: 'Už skoro viem',
+  mastered: 'Viem dobre',
+};
+
+function ProfileProgressBar({ mastered, learning = 0, almost = 0, total, label, showMastery = false }) {
   return (
     <span
       className="smileys-progress-bar-bg nasobilka-progress-track"
       role="img"
-      aria-label={label || `Zvládnuté: ${mastered}, rozpracované: ${learning}, spolu: ${total}`}
+      aria-label={label || (showMastery ? `Viem dobre: ${mastered}, Už skoro viem: ${almost}, Učím sa: ${learning}, ešte neprecvičené: ${total - mastered - learning - almost}` : `Zvládnuté: ${mastered}, rozpracované: ${learning}, spolu: ${total}`)}
     >
       <span className="nasobilka-progress-mastered" style={{ flexGrow: mastered }} />
       <span className="nasobilka-progress-learning" style={{ flexGrow: learning }} />
-      <span className={showMastery ? "nasobilka-progress-fresh" : undefined} style={{ flexGrow: total - mastered - learning }} />
+      <span className="nasobilka-progress-almost" style={{ flexGrow: almost }} />
+      <span style={{ flexGrow: total - mastered - learning - almost }} />
     </span>
   );
 }
@@ -111,7 +119,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
     const state = getFactState(adaptiveProgress[fact.id]);
     totals[state] += 1;
     return totals;
-  }, { mastered: 0, learning: 0, fresh: 0 });
+  }, { mastered: 0, almost: 0, learning: 0, fresh: 0 });
   const currentVybraneGroup = stats.vybraneGroups.find(group => group.nextLevel > 0);
   const completedVybraneGroups = stats.vybraneGroups.filter(group => group.nextLevel === 0).length;
   const completedVybraneLevels = stats.vybraneGroups.reduce((sum, group) => sum + group.completed, 0);
@@ -243,7 +251,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
               <strong className="profile-summary-value">{value}</strong>
               {note && <span className="profile-summary-note">{note}</span>}
               {id === 'nasobilka' && (
-                <ProfileProgressBar {...nasobilkaTotals} total={NASOBENIE_DELENIE_FACTS.length} />
+                <ProfileProgressBar {...nasobilkaTotals} total={NASOBENIE_DELENIE_FACTS.length} showMastery />
               )}
               {id === 'smileys' && (
                 <ProfileProgressBar
@@ -361,10 +369,13 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                 </div>
                 <div className="nasobilka-legend">
                   <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact fresh nasobilka-legend-swatch" /> Učím sa
+                    <span className="nasobilka-fact fresh nasobilka-legend-swatch" /> Ešte neprecvičené
                   </span>
                   <span className="nasobilka-legend-item">
-                    <span className="nasobilka-fact learning nasobilka-legend-swatch" /> Už skoro viem
+                    <span className="nasobilka-fact learning nasobilka-legend-swatch" /> Učím sa
+                  </span>
+                  <span className="nasobilka-legend-item">
+                    <span className="nasobilka-fact almost nasobilka-legend-swatch" /> Už skoro viem
                   </span>
                   <span className="nasobilka-legend-item">
                     <span className="nasobilka-fact mastered nasobilka-legend-swatch" /> Viem dobre
@@ -417,7 +428,7 @@ export default function PlayerProfileModal({ isOpen, onClose, onNameChange, init
                               title={`${fact.text} = ${fact.result}`}
                             >
                               <span className="nasobilka-fact-text">{fact.text}</span>
-                              <span className="nasobilka-fact-dots" role="img" aria-label={`${fact.streak} z ${fact.target} bodiek`}>
+                              <span className="nasobilka-fact-dots" role="img" aria-label={`${MATH_STATE_LABELS[fact.state]}: ${fact.streak} z ${fact.target} bodiek`}>
                                 {Array.from({ length: fact.target }).map((_, dotIndex) => (
                                   <span key={dotIndex} className={dotIndex < fact.streak ? 'dot on' : 'dot'} />
                                 ))}

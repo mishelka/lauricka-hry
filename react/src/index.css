@@ -1984,20 +1984,24 @@ button:disabled {
   white-space: nowrap;
 }
 
-.nasobilka-progress-fresh {
-  background: #fdba74;
+.nasobilka-progress-almost {
+  background: #a3d92b;
 }
 
 .nasobilka-fact.fresh {
-  background: #fff1df;
-  border-color: #fdba74;
-  color: #9a3412;
+  color: #52657b;
 }
 
 .nasobilka-fact.learning {
   background: #fef9c3;
   border-color: #facc15;
   color: #854d0e;
+}
+
+.nasobilka-fact.almost {
+  background: #ecfccb;
+  border-color: #a3d92b;
+  color: #365314;
 }
 
 .nasobilka-fact.mastered {
@@ -2020,6 +2024,10 @@ button:disabled {
 
 .nasobilka-fact.learning .dot.on {
   background: #eab308;
+}
+
+.nasobilka-fact.almost .dot.on {
+  background: #65a30d;
 }
 
 .nasobilka-fact.mastered .dot.on {
