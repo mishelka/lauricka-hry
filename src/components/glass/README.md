@@ -40,6 +40,7 @@ stred v osi. Vo veľmi úzkom priestore navigácia prejde do druhého riadka.
 | Nadpis, hry a profil v hornej lište | `molecules/GameMainMenu/`. Akcie tlačidiel dodáva obrazovka cez `onGames` a `onProfile`. |
 | Kedy sa pri posune zmení horná lišta | `molecules/MainMenu/MainMenu.module.scss`. `GameMainMenu/useCompactHeader.ts` sleduje, či horný okraj obsahu prešiel nad skrolovaciu plochu. |
 | Pripnutie a bezpečný okraj spodného menu | `molecules/BottomMenu/`. Pripnutie je voliteľné (`sticky`), tri rovnaké šírky zabezpečuje atóm `Menu`. |
+| Kartičku Pokračuj v hre | `molecules/ContinueGameCard/` skladá ilustráciu, text, pokrok a akciu. Ukážkové hry a obrázky na testovanie sú v `gallery/ContinueGameSample/`; skutočný stav dodá domovská obrazovka. |
 | Výšku, oblúk rohu alebo prázdny pokrok na kartičke | `molecules/GameCard/GameCard.module.scss`. Slot pokroku ostáva aj bez ukazovateľa; rohový oblúk vychádza z polomeru akcie a jej odsadenia. |
 | Stavy rastu v ukážke Vybraných slov | `gallery/AnimalInventory/animalGrowth.ts` drží názvy a súbory fáz; `AnimalGrowthStages.tsx` ich zobrazí. Prvých osem pozícií atlasu je v poradí po riadkoch, deviata fáza používa pôvodné dospelé zviera. |
 

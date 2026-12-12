@@ -63,12 +63,12 @@
 
 @container menu-shell (min-width: 39rem) {
   .root[data-variant="toolbar"] .grid {
-    --toolbar-sides: #{g.$control-large * 3 + g.$space-xs * 2};
+    --toolbar-sides: #{g.$grid * 22};
     @include g.surface(g.$radius-pill);
     grid-template-columns: minmax(var(--toolbar-sides), 1fr) max-content minmax(var(--toolbar-sides), 1fr);
     gap: g.$space-xs;
-    min-block-size: g.$grid * 10;
-    padding: g.$space-s g.$space-m;
+    min-block-size: g.$grid * 9;
+    padding: g.$space-s;
     @include g.frost;
   }
   .root[data-variant="toolbar"][data-compact="true"] .grid {

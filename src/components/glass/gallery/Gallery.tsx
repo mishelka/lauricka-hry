@@ -8,6 +8,7 @@ import { AnimalInventory } from "./AnimalInventory/AnimalInventory";
 import { PlantInventory } from "./PlantInventory/PlantInventory";
 import { IconInventory } from "./IconInventory/IconInventory";
 import { VariantCarousel } from "./VariantCarousel/VariantCarousel";
+import { ContinueGameSample } from "./ContinueGameSample/ContinueGameSample";
 
 const sections = [
   { value: "atoms", label: "Atómy" }, { value: "molecules", label: "Molekuly" },
@@ -143,7 +144,7 @@ export function Gallery() {
       </div>
       <div className={s.list}>
         {section === "molecules" && <>
-        <Sample id="main-menu" name="Hlavné menu" note="Na mobile je v strede nadpis. Na väčšej šírke ho nahradí centrovaná navigácia a po bokoch ostanú značka a ovládanie. Skús ukážku aj v celej šírke a posuň obsah nadol."
+        <Sample id="main-menu" name="Hlavné menu" note="Na mobile je v strede nadpis. Stredná šírka má kompaktné menu s ikonami vedľa názvov; najširšia pridá podrobnosti profilu. Skús ukážku aj v celej šírke a posuň obsah nadol."
           options={["S profilom", "Bez profilu"] as const}>
           {mode => <MainMenuSample showProfile={mode === "S profilom"} />}
         </Sample>
@@ -152,6 +153,10 @@ export function Gallery() {
           <Typography>Tri rovnako široké položky vyplnia celý riadok. Pri pripnutí ostáva pod menu priestor na systémové gesto.</Typography>
           <div className={s.stage}><BottomMenuSample /></div>
         </Card>
+        <Sample id="continue-game" name="Pokračuj v hre" note="Úvodná kartička s ilustráciou, pokrokom a tlačidlom návratu do hry. Ukážky nemenia skutočný pokrok."
+          options={["Násobenie a delenie", "Vybrané slová", "Plus a mínus"] as const}>
+          {mode => <ContinueGameSample key={mode} game={mode === "Násobenie a delenie" ? "multiply" : mode === "Vybrané slová" ? "words" : "addition"} />}
+        </Sample>
         <Sample id="game-card" name="Kartička hry" note="Molekula z katalógu Hry: ilustrácia, predmet, názov, pokrok a akcia. Klik iba vyskúša kartičku."
           options={["Rozhraná", "Nová", "Dokončená", "Zamknutá", "Pripravuje sa"] as const}
           after={gameMessage && <span role="status" className={s.note}>{gameMessage}</span>}>

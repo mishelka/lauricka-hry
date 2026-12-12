@@ -62,32 +62,49 @@
   .brand, .tools { display: flex; }
   .tabletNavigation {
     display: block;
-    inline-size: g.$grid * 28;
+    inline-size: g.$grid * 30;
     padding: 0;
     background: transparent;
     border-color: transparent;
     backdrop-filter: none;
     box-shadow: none;
     :global(a) {
-      flex-direction: column;
-      gap: g.$space-2xs;
-      padding: g.$space-xs;
+      flex-direction: row;
+      gap: g.$space-xs;
+      padding: g.$space-xs g.$space-2xs;
       font-size: g.$small;
     }
+    svg { inline-size: g.$icon-s; block-size: g.$icon-s; }
   }
+  .tools > button { inline-size: g.$control; block-size: g.$control; }
+  .tools .parentButton {
+    min-inline-size: g.$grid * 5;
+    min-block-size: g.$grid * 5;
+    inline-size: g.$grid * 5;
+    block-size: g.$grid * 5;
+  }
+  .tools .profile { inline-size: g.$grid * 10; gap: g.$space-xs; height: g.$control; font-size: g.$small; }
+  .avatar { inline-size: g.$icon-l; block-size: g.$icon-l; font-size: g.$body; }
+  .profileText { display: block; span { display: none; } }
 }
 @container menu-shell (min-width: 64rem) {
   .tabletNavigation {
     inline-size: g.$grid * 50;
     :global(a) {
-      flex-direction: row;
       gap: g.$space-s;
       padding-inline: g.$space-s;
       font-size: g.$body;
     }
+    svg { inline-size: g.$icon-m; block-size: g.$icon-m; }
   }
   .brand { font-size: g.$heading; gap: g.$space-m; }
   .tools { gap: g.$space-s; }
-  .tools .profile { width: auto; padding-inline-end: g.$space-m; }
-  .profileText, .profileChevron { display: block; }
+  .tools > button { inline-size: g.$control-large; block-size: g.$control-large; }
+  .tools .parentButton {
+    inline-size: g.$control;
+    block-size: g.$control;
+  }
+  .tools .profile { width: auto; height: g.$control-large; gap: g.$space-s; padding-inline-end: g.$space-m; }
+  .avatar { inline-size: g.$control; block-size: g.$control; font-size: g.$heading; }
+  .profileText span, .profileChevron { display: block; }
 }

@@ -1,0 +1,17 @@
+@use "../../tokens" as g;
+
+.root { display: grid; gap: g.$space-s; min-inline-size: 0; }
+.previewAction { justify-self: start; }
+.robot { block-size: 100%; background-repeat: no-repeat; background-size: 300% 100%; }
+.status { margin: 0; color: g.$muted; font-size: g.$small; }
+.status:empty { display: none; }
+.dialog {
+  inline-size: min(calc(100% - #{g.$space-m}), #{g.$grid * 168});
+  max-inline-size: none;
+  max-block-size: calc(100dvh - #{g.$space-m});
+  padding: g.$space-s;
+  color: g.$ink;
+  @include g.surface(g.$radius-m);
+  &::backdrop { background: color-mix(in srgb, #{g.$shadow-base} 28%, transparent); }
+}
+.close { display: grid; margin: 0 0 g.$space-xs auto; }

@@ -45,7 +45,7 @@ export function GameMainMenu({
       right={<>
         {onProfile && <FloatingButton className={s.mobileOnly} label={profileLabel} icon={<Icon name="user" />} onClick={onProfile} />}
         <div className={s.tools}>
-          {onParentMode && <FloatingButton label="Rodičovský mód" icon={<Icon name="lock" />} aria-pressed={parentMode} onClick={onParentMode} />}
+          {onParentMode && <FloatingButton className={s.parentButton} label="Rodičovský mód" icon={<Icon name="lock" />} aria-pressed={parentMode} onClick={onParentMode} />}
           <FloatingButton label="Stlmiť zvuk" icon={<Icon name={muted ? "mute" : "volume"} />}
             aria-pressed={muted} onClick={() => onMutedChange(!muted)} />
           {onProfile && <Button variant="quiet" className={s.profile} aria-label={profileLabel} onClick={onProfile}>
