@@ -220,12 +220,12 @@ function MenuPage() {
           </MenuItem>
 
           <MenuItem
-            title="Roztrieď spoluhlásky"
+            title="Mäkké, tvrdé, obojaké"
             url="/obojake"
             type="stars"
             data={obojakeStars}
             className="btn-menu-obojake"
-            control={parentMode ? <ParentSingleGameToggle label="Roztrieď spoluhlásky" gameId="obojake" /> : undefined}
+            control={parentMode ? <ParentSingleGameToggle label="Mäkké, tvrdé, obojaké" gameId="obojake" /> : undefined}
           >{obojakeStars >= 5 && (
             <AudioTalePlayer
               taleUrl={AUDIO_TALES.obojake}
