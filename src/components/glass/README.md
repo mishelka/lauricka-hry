@@ -40,6 +40,7 @@ stred v osi. Vo veľmi úzkom priestore navigácia prejde do druhého riadka.
 | Značku, profil alebo ovládanie zvuku v hlavičke | `molecules/GameMainMenu/`. Aktívnu stránku a zvuk riadi volajúca obrazovka, nie komponent. |
 | Kedy hlavička prejde do dvoch riadkov | `molecules/MainMenu/MainMenu.module.scss`. Pravidlo sa riadi šírkou samotného menu, nie celej obrazovky. |
 | Pripnutie a bezpečný okraj spodného menu | `molecules/BottomMenu/`. Pripnutie je voliteľné (`sticky`), tri rovnaké šírky zabezpečuje atóm `Menu`. |
+| Výšku, oblúk rohu alebo prázdny pokrok na kartičke | `molecules/GameCard/GameCard.module.scss`. Slot pokroku ostáva aj bez ukazovateľa; rohový oblúk vychádza z polomeru akcie a jej odsadenia. |
 | Stavy rastu v ukážke Vybraných slov | `gallery/AnimalInventory/animalGrowth.ts` drží názvy a súbory fáz; `AnimalGrowthStages.tsx` ich zobrazí. Prvých osem pozícií atlasu je v poradí po riadkoch, deviata fáza používa pôvodné dospelé zviera. |
 
 Keď meníš vzhľad komponentu, začni v jeho `.module.scss`. Farby, typografiu

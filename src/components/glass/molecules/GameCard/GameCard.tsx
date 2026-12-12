@@ -38,10 +38,13 @@ export function GameCard({ title, description, subject, artwork, state, onPlay, 
       </div>
     </div>
     <div className={s.content}>
-      <h3 id={titleId} className={s.title}>{title}</h3>
-      {description && <span id={descriptionId} className={s.description}>{description}</span>}
-      {progress && <ProgressBar className={s.progress} label={`Pokrok: ${title}`}
-        value={progress.value} max={progress.total} />}
+      <div className={s.text}>
+        <h3 id={titleId} className={s.title} title={title}>{title}</h3>
+        {description && <span id={descriptionId} className={s.description} title={description}>{description}</span>}
+      </div>
+      <div className={s.progressSlot}>
+        {progress && <ProgressBar label={`Pokrok: ${title}`} value={progress.value} max={progress.total} />}
+      </div>
     </div>
     <div className={s.footer}>
       <Typography as="span" className={s.caption}>{state === "completed" ? "Dokončené" : label}</Typography>

@@ -1,12 +1,15 @@
 @use "../../tokens" as g;
 
 .root {
+  --card-edge: #{g.$space-s};
+  --card-title-size: #{g.$heading};
   --card-subject-surface: #{g.$game-math-surface};
   --card-subject-ink: #{g.$game-math-ink};
   position: relative;
-  padding: g.$space-s;
+  padding: var(--card-edge);
   gap: g.$space-s;
-  border-radius: g.$radius-m;
+  // Concentric curves: the outer radius equals the action radius plus its inset.
+  border-radius: calc(#{g.$control * .5} + var(--card-edge));
   grid-template-rows: auto 1fr auto;
   min-height: 100%;
 
@@ -14,6 +17,7 @@
     --card-subject-surface: #{g.$game-slovak-surface};
     --card-subject-ink: #{g.$game-slovak-ink};
   }
+  &[data-state="locked"], &[data-state="comingSoon"] { filter: grayscale(1); }
   &:has(.hitArea:hover) .action { filter: brightness(.94); }
   &:has(.hitArea:active) .action { filter: brightness(.87); }
 }
@@ -22,7 +26,7 @@
   display: grid;
   align-items: center;
   aspect-ratio: 6 / 5;
-  border-radius: g.$radius-s;
+  border-radius: calc(#{g.$control * .5});
   overflow: hidden;
   color: var(--card-subject-ink);
   background: var(--card-subject-surface);
@@ -31,10 +35,30 @@
 .art { grid-area: 1 / 1; height: 100%; display: grid; place-items: center; }
 .fallback { display: grid; place-items: center; width: g.$grid * 12; height: g.$grid * 12; border-radius: 50%; background: g.$white; }
 .content { display: grid; align-content: start; gap: g.$space-xs; padding-inline: g.$space-xs; min-width: 0; }
-.title { margin: 0; font: g.$bold g.$heading g.$font; color: var(--card-subject-ink); overflow-wrap: anywhere; }
-.description { color: g.$muted; font-size: g.$small; line-height: 1.4; overflow-wrap: anywhere; }
-.progress { margin-block-start: g.$space-xs; }
-.footer { display: flex; justify-content: space-between; align-items: center; gap: g.$space-s; padding-inline: g.$space-xs; }
+// Group the title and description tightly, while reserving two lines for each.
+.text {
+  display: grid;
+  align-content: start;
+  gap: g.$space-xs;
+  min-block-size: calc(var(--card-title-size) * 2.5 + #{g.$small} * 2.8 + #{g.$space-xs});
+}
+.title, .description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.title {
+  margin: 0;
+  max-block-size: 2.5em;
+  font: g.$bold var(--card-title-size) g.$font;
+  line-height: 1.25;
+  color: var(--card-subject-ink);
+}
+.description { color: g.$muted; font-size: g.$small; line-height: 1.4; max-block-size: 2.8em; }
+.progressSlot { display: grid; align-content: center; min-block-size: g.$space-l; }
+.footer { display: flex; justify-content: space-between; align-items: center; gap: g.$space-s; padding-inline-start: g.$space-xs; }
 .caption { color: var(--card-subject-ink); font-size: g.$small; font-weight: g.$bold; }
 .action, .lock {
   display: grid;
@@ -62,4 +86,5 @@
 @media (max-width: 480px) {
   .hero { aspect-ratio: 8 / 5; }
   .fallback { width: g.$grid * 10; height: g.$grid * 10; }
+  .root { --card-title-size: #{g.$grid * 2.5}; }
 }

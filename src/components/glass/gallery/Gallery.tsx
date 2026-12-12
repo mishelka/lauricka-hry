@@ -124,7 +124,7 @@ export function Gallery() {
               : <GameCard title={mode === "Nová" ? "Plus a mínus" : "Krát a deleno"}
                   description={mode === "Nová" ? "Sčítanie a odčítanie v 10 úrovniach" : "Precvičuj malú násobilku"}
                   subject="math" state={mode === "Nová" ? "new" : mode === "Dokončená" ? "completed" : "inProgress"}
-                  progress={mode === "Nová" ? { value: 0, total: 10 } : { value: mode === "Dokončená" ? 100 : 35, total: 100 }}
+                  progress={mode === "Nová" ? undefined : { value: mode === "Dokončená" ? 100 : 35, total: 100 }}
                   onPlay={() => setGameMessage(mode === "Nová" ? "Ukážka: začať Plus a mínus." : "Ukážka: otvoriť Krát a deleno.")} />}
           </div>}
         </Sample>
