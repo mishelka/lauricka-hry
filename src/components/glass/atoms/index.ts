@@ -8,4 +8,4 @@ export { Typography } from "./Typography/Typography";
 export { Card } from "./Card/Card";
 export { Badge } from "./Badge/Badge";
 export { ProgressBar } from "./ProgressBar/ProgressBar";
-export { Icon } from "./Icon/Icon";
+export { Icon, iconNames, type IconName } from "./Icon/Icon";

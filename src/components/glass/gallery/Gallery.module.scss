@@ -13,7 +13,6 @@
 .sample { scroll-margin-block: g.$space-m; }
 .titleRow { display: flex; justify-content: space-between; align-items: center; gap: g.$space-s; flex-wrap: wrap; }
 .title { font: g.$bold g.$heading g.$font; margin: 0; overflow-wrap: anywhere; }
-.controls { display: flex; max-width: 100%; flex-wrap: wrap; align-items: center; gap: g.$space-s; }
 .control { display: flex; align-items: center; flex-wrap: wrap; gap: g.$space-s; color: g.$muted; font-size: g.$small; font-weight: g.$semibold; }
 .select {
   max-width: 100%;
@@ -27,7 +26,24 @@
   &:focus-visible { @include g.focus; }
 }
 .stage { display: grid; gap: g.$space-s; min-width: 0; padding: g.$space-m; border-radius: g.$radius-s; background: var(--glass-background); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: g.$space-s; }
+.variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: g.$space-m;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.variant {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: g.$space-xs;
+  min-width: calc(g.$control + g.$space-s);
+  text-align: center;
+}
+.example { min-height: g.$control-large; display: grid; place-items: center; }
+.caption { color: g.$muted; font-size: g.$small; font-weight: g.$semibold; }
 .note { font-size: g.$small; color: g.$muted; }
 .icon { display: inline-flex; align-items: center; color: var(--glass-accent-strong); gap: g.$space-xs; font-size: g.$small; }
 
@@ -35,3 +51,4 @@
   .page { width: calc(100% - g.$space-xl); padding-block-start: g.$space-m; }
   .stage { padding: g.$space-s; }
 }
+.jump { color: var(--glass-accent-strong, #{g.$violetDark}); font-weight: g.$semibold; &:focus-visible { @include g.focus; } }

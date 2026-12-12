@@ -1,0 +1,19 @@
+@use "../../tokens" as g;
+.root, .group { display: grid; gap: g.$space-s; }
+.root { gap: g.$space-m; }
+.summary, .heading { margin: 0; }
+.heading { font-size: g.$body; font-weight: g.$bold; }
+.summary { font-size: g.$small; color: g.$muted; }
+.list {
+  padding: 0; margin: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, g.$grid * 14), 1fr)); gap: g.$space-s;
+}
+.item {
+  display: grid; justify-items: center; align-content: start; gap: g.$space-xs;
+  text-align: center; padding: g.$space-s; overflow-wrap: anywhere;
+  color: var(--glass-accent-strong, #{g.$violetDark});
+  @include g.surface(g.$radius-s);
+}
+.label { color: g.$ink; font-size: g.$small; font-weight: g.$semibold; }
+.id { color: g.$muted; font-size: g.$caption; }
+@media (max-width: 480px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
