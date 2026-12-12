@@ -11,6 +11,8 @@ $radius-s: s.$grid * 2;
 $radius-m: s.$grid * 3;
 $radius-l: s.$grid * 4;
 $radius-pill: s.$grid * 128;
+$slide-time: 280ms;
+$slide-easing: cubic-bezier(.22, 1, .36, 1);
 $shadow: 0 s.$space-xs s.$space-m color.change(c.$shadow-base, $alpha: $shadow-opacity),
   inset 0 1px 0 color.change(c.$white, $alpha: $highlight-opacity);
 

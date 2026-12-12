@@ -1,12 +1,52 @@
 @use "../../tokens" as g;
 
-.root { @include g.surface; display: flex; flex-wrap: wrap; gap: g.$space-xs; padding: g.$space-xs; margin: 0; min-inline-size: 0; border-radius: g.$radius-pill; @include g.frost; }
+.root {
+  @include g.surface(g.$radius-pill);
+  margin: 0;
+  min-inline-size: 0;
+  padding: g.$space-xs;
+  @include g.frost;
+}
+.track { display: flex; flex-wrap: wrap; gap: g.$space-xs; min-inline-size: 0; position: relative; }
 .legend, .input { @include g.srOnly; }
+
+@mixin selected-surface {
+  background: var(--glass-background, #{g.$selected});
+  background: color-mix(in srgb, var(--glass-accent, #{g.$violet}) 22%, var(--glass-surface, #{g.$surface}));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-accent, #{g.$violet}) 28%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #{g.$white} 75%, transparent),
+    0 g.$space-2xs g.$space-xs color-mix(in srgb, #{g.$shadow-base} 12%, transparent);
+}
+.indicator {
+  @include selected-surface;
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  border-radius: g.$radius-pill;
+  transition: transform g.$slide-time g.$slide-easing, width g.$slide-time g.$slide-easing, height g.$slide-time g.$slide-easing;
+}
+
 .option { flex: 1 1 0; min-inline-size: 0; position: relative; }
-.label { @include g.control; display: grid; place-items: center; overflow-wrap: anywhere; height: 100%; padding: g.$space-s (g.$space-s + g.$space-xs); border-radius: g.$radius-pill; color: g.$muted; font-weight: g.$semibold; @include g.control-states;
+.label {
+  @include g.control;
+  display: grid;
+  place-items: center;
+  overflow-wrap: anywhere;
+  height: 100%;
+  padding: g.$space-s (g.$space-s + g.$space-xs);
+  border-radius: g.$radius-pill;
+  color: g.$muted;
+  font-weight: g.$semibold;
+  @include g.control-states;
   @media (max-width: 480px) { padding-inline: g.$space-s; font-size: g.$small; }
 }
-.input:checked + .label { background: var(--glass-accent-strong, #{g.$violet}); color: g.$white; }
+.input:checked + .label { color: g.$ink; font-weight: g.$bold; }
+.root[data-has-indicator="false"] .input:checked + .label { @include selected-surface; }
 .input:focus-visible + .label { @include g.focus; }
 .input:disabled + .label { opacity: .54; cursor: not-allowed; }
 .root[data-demo-focus="true"] .input:checked + .label { @include g.focus; }
+@media (prefers-reduced-motion: reduce) { .indicator { transition: none; } }
+@media (forced-colors: active) {
+  .indicator { display: none; }
+  .input:checked + .label { border-color: Highlight; }
+}
