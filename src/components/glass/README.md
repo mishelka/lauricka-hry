@@ -58,3 +58,11 @@ V galérii skús šírku približne 390 px a 768 px: obe menu musia zostať
 ovládateľné bez posúvania do strán, aktívna položka sa musí označiť a
 zvieratko musí mať deväť odlišiteľných fáz. Testovací náhľad nič
 nezapisuje do účtov ani do pokroku.
+
+## Samostatný herný prototyp
+
+- `npm run dev` a otvor `/glass-game.html`. Galéria ostáva na `/glass-atoms.html`.
+- `src/pages/` skladá štyri obrazovky (Domov, Hry, Pokroky a Profil). `src/features/prototype/` obsahuje katalóg a stav testovacieho profilu.
+- `src/games/` obalí pôvodné herné jadrá do Glass bez prepisovania úloh, levelov a odmien. CSS pôvodných hier je obmedzené na hernú scénu.
+- Prototyp na súkromnej adrese používa samostatné lokálne uloženie. Neprepájať ho so živými účtami ani nepublikovať do živej hry bez ďalšieho schválenia.
+- `npm run check:glass` a `npm run build:glass` kontrolujú oba vstupy.

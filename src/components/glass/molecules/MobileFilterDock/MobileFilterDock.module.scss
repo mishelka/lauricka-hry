@@ -20,3 +20,11 @@
     :global(label > span) { padding-inline: g.$space-2xs; font-size: g.$caption; }
   }
 }
+
+@media (min-width: 39rem) {
+  .dock[data-mobile-only] {
+    position: relative; inset-block-start: auto; z-index: 0;
+    inline-size: min(100% - #{g.$space-xl}, #{g.$grid * 90});
+    margin-block-start: g.$space-m;
+  }
+}

@@ -8,7 +8,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, g.$grid * 17), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: g.$space-s;
   list-style: none;
   padding: 0;
@@ -16,6 +16,7 @@
 }
 
 .tile {
+  position: relative;
   display: grid;
   align-content: start;
   justify-items: center;
@@ -32,6 +33,20 @@
   background-repeat: no-repeat;
 }
 
+.rank {
+  position: absolute;
+  inset-block-start: g.$space-s;
+  inset-inline-start: g.$space-s;
+  display: grid;
+  place-items: center;
+  inline-size: g.$space-l;
+  block-size: g.$space-l;
+  border-radius: 50%;
+  background: var(--glass-surface);
+  color: var(--glass-accent-strong);
+  font-size: g.$caption;
+  font-weight: g.$bold;
+}
 .name { font-weight: g.$bold; }
 .caption { color: g.$muted; font-size: g.$small; }
 

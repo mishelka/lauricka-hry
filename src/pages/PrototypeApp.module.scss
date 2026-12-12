@@ -1,0 +1,41 @@
+@use "../components/glass/tokens" as g;
+.root {
+  min-block-size: 100dvh;
+  color: g.$ink;
+  font-family: g.$font;
+  background:
+    radial-gradient(ellipse at 2% 20%, transparent 0 11%, color-mix(in srgb, var(--glass-glow) 34%, transparent) 11% 14%, transparent 14% 100%),
+    radial-gradient(ellipse 52rem 45rem at 88% 12%, var(--glass-glow), transparent),
+    linear-gradient(130deg, var(--glass-surface), var(--glass-background) 48%);
+  background-attachment: fixed;
+  @each $name, $palette in g.$themes {
+    &[data-theme="#{$name}"] { @include g.theme($palette); }
+  }
+}
+.content, .player {
+  inline-size: min(calc(100% - #{g.$space-xl}), 78rem);
+  margin-inline: auto;
+  padding-block: g.$space-m g.$space-l;
+}
+.player { inline-size: min(calc(100% - #{g.$space-m}), 78rem); }
+.footer {
+  padding: g.$space-l g.$space-s calc(#{g.$grid * 13} + env(safe-area-inset-bottom, 0px));
+  color: g.$muted; text-align: center; font-size: g.$caption;
+}
+.bottom {
+  position: fixed;
+  inset-inline: max(#{g.$space-s}, env(safe-area-inset-left, 0px)) max(#{g.$space-s}, env(safe-area-inset-right, 0px));
+  inset-block-end: max(#{g.$space-s}, env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  inline-size: min(calc(100% - #{g.$space-m}), 28rem);
+  margin-inline: auto;
+}
+.parentNotice { display: flex; align-items: center; flex-wrap: wrap; gap: g.$space-s; margin-block-end: g.$space-m; }
+@media (min-width: 39rem) {
+  .content { inline-size: min(calc(100% - #{g.$space-2xl}), 78rem); }
+  .bottom { display: none; }
+  .footer { padding-block-end: g.$space-l; }
+}
+@media (min-width: 64rem) {
+  .content { padding-block-start: g.$space-l; }
+}

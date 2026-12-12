@@ -1,0 +1,191 @@
+@use "sass:meta";
+@use "../components/glass/tokens" as g;
+
+.root {
+  --vh: 1vh;
+  --layer-game-header: 20;
+  --layer-game-reward: 40;
+  --layer-player-profile: 60;
+  --game-chrome-height: #{g.$control-large};
+  display: grid;
+  align-content: start;
+  gap: g.$space-l;
+  max-inline-size: g.$grid * 124;
+  min-inline-size: 0;
+  margin-inline: auto;
+
+  @supports (height: 1dvh) { --vh: 1dvh; }
+}
+
+.toolbar {
+  position: sticky;
+  inset-block-start: g.$space-s;
+  z-index: var(--layer-game-header);
+  display: grid;
+  grid-template-columns: minmax(g.$control, 1fr) minmax(0, auto) minmax(g.$control, 1fr);
+  align-items: start;
+  gap: g.$space-s;
+  pointer-events: none;
+
+  > * { pointer-events: auto; }
+}
+
+.navigation, .controls {
+  display: flex;
+  align-items: center;
+  gap: g.$space-xs;
+  min-inline-size: 0;
+}
+
+.controls { justify-content: end; }
+.navigation:has(.back:not(:empty)) > button { display: none; }
+.back button {
+  @include g.control;
+  @include g.surface;
+  display: grid;
+  place-items: center;
+  inline-size: g.$control-large;
+  block-size: g.$control-large;
+  border-radius: 50%;
+  color: var(--glass-accent-strong, #{g.$violetDark});
+  @include g.control-states;
+  @include g.frost;
+  @media (max-width: 480px) { inline-size: g.$control; block-size: g.$control; }
+  svg { inline-size: g.$icon-m; block-size: g.$icon-m; }
+}
+
+.titleBox {
+  min-inline-size: 0;
+  min-block-size: g.$control;
+  text-align: center;
+}
+
+.title {
+  h1 { margin: 0; font: g.$bold g.$body g.$font; color: g.$ink; overflow-wrap: anywhere; }
+  &:has(> h1 + h1) > h1:first-child { display: none; }
+}
+
+.back, .actions, .status {
+  &:empty { display: none; }
+}
+
+.actions {
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  @include g.surface(g.$radius-m);
+  padding: g.$space-xs;
+  @include g.frost;
+
+  &:not(:has(button, a, input, select)) { display: none; }
+  :global(.header-game-actions) { display: flex; flex-wrap: wrap; justify-content: center; gap: g.$space-xs; }
+
+  button {
+    @include g.control;
+    inline-size: auto;
+    min-inline-size: g.$control;
+    min-block-size: g.$control;
+    padding: g.$space-xs g.$space-s;
+    color: var(--glass-accent-strong, #{g.$violetDark});
+    background: var(--glass-background);
+    border-radius: g.$radius-pill;
+    font: g.$bold g.$small g.$font;
+    @include g.control-states;
+
+    svg { inline-size: g.$icon-m; block-size: g.$icon-m; }
+  }
+}
+
+.legacy {
+  // The current game views still use shared global class names. Load their
+  // legacy rules inside this scene only so the Glass pages never inherit them.
+  color: g.$ink;
+  font: g.$regular g.$body g.$font;
+  text-align: center;
+  display: grid;
+  gap: g.$space-m;
+  min-inline-size: 0;
+
+
+  :global {
+    @include meta.load-css("../../react/src/index");
+    .vybrane-profile-illustration {
+      background-image: url("../../react/src/assets/vybrane-profile-illustrations.png");
+    }
+  }
+
+  // Styles for established game selectors, keeping feedback and game boards
+  // recognizable and preserving existing animations in their owning engine.
+  :global(.game-status), :global(.math-game-layout > .game-status) {
+    @include g.surface(g.$radius-m);
+    color: g.$ink;
+    margin-inline: auto;
+    @include g.frost;
+  }
+
+  @media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
+    :global(.game-status-blockout) {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+  }
+
+  :global(.quiz-answer-list) button,
+  :global(.menu-card-btn),
+  :global(.btn-levels-menu),
+  :global(.btn-secondary),
+  :global(.btn-restart) {
+    border-radius: g.$radius-pill;
+    font-family: inherit;
+    &:focus-visible { @include g.focus; }
+  }
+
+  :global(.quiz-answer-list) { gap: g.$space-s; }
+  :global(.level-row) { gap: g.$space-s; }
+  :global(.level-btn), :global(.level-play-btn) {
+    border-radius: g.$radius-m;
+    font-family: inherit;
+    &:focus-visible { @include g.focus; }
+  }
+  :global(.level-btn:not(.completed):not(.locked):not(:disabled)) {
+    @include g.surface(g.$radius-m);
+    color: var(--glass-accent-strong, #{g.$violetDark});
+  }
+  :global(.level-play-btn:not(:disabled)) {
+    background: var(--glass-accent-strong, #{g.$violetDark});
+  }
+  :global(.prompt) { color: g.$ink; }
+
+  :global(section):has(> :global(#pyramid-heading)),
+  :global(section):has(:global(#plant-heading)),
+  :global(section):has(:global(#collection-heading)) {
+    @include g.surface(g.$radius-m);
+    @include g.frost;
+  }
+
+  :global(form):has(> :global(#pyramid-answer)) {
+    label { color: g.$ink; }
+    input, button { border-radius: g.$radius-pill; }
+    button:not(:disabled) {
+      background: var(--glass-accent-strong, #{g.$violetDark});
+      color: g.$white;
+    }
+  }
+}
+
+.root[data-game-route="/block-out"] .legacy > div:not(.status) {
+  // Retheme only the fixed playfield surround. Existing board and block artwork,
+  // dimensions, movement, hit areas and level layouts remain untouched.
+  background: var(--glass-background);
+
+  [data-scrollable] > button:focus-visible { @include g.focus; }
+}
+
+@media (max-width: 480px) {
+  .root { gap: g.$space-m; }
+  .toolbar { grid-template-columns: minmax(g.$control, 1fr) minmax(0, 3fr) minmax(g.$control, 1fr); }
+  .actions { justify-self: stretch; }
+}

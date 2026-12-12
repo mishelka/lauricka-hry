@@ -13,6 +13,7 @@ export type GameCardProps = {
   description?: string;
   subject: "math" | "slovak";
   artwork?: ReactNode;
+  tone?: "counting" | "flowers";
 } & GameState;
 
 const actions = {
@@ -23,14 +24,14 @@ const actions = {
   comingSoon: "Pripravuje sa",
 } as const;
 
-export function GameCard({ title, description, subject, artwork, state, onPlay, progress }: GameCardProps) {
+export function GameCard({ title, description, subject, artwork, tone, state, onPlay, progress }: GameCardProps) {
   const titleId = useId();
   const descriptionId = useId();
   const playable = typeof onPlay === "function";
   const label = actions[state];
   const subjectName = subject === "math" ? "Matematika" : "Slovenčina";
 
-  return <Card className={s.root} data-subject={subject} data-state={state} aria-labelledby={titleId}>
+  return <Card className={s.root} data-subject={subject} data-art-tone={tone} data-state={state} aria-labelledby={titleId}>
     <div className={s.hero}>
       <Badge className={s.subject} tone={subject === "math" ? "violet" : "green"}>{subjectName}</Badge>
       <div className={s.art} aria-hidden="true">

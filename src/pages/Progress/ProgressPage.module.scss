@@ -1,0 +1,7 @@
+@use "../../components/glass/tokens" as g;
+.root { display: grid; gap: g.$space-l; }
+.intro { display: grid; justify-items: start; gap: g.$space-s; }
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: g.$space-m;
+  article > :first-child { max-inline-size: 8rem; max-block-size: 8rem; justify-self: center; }
+}

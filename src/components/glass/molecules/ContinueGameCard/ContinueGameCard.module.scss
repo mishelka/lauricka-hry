@@ -1,12 +1,33 @@
+@use "sass:color";
+@use "sass:map";
 @use "../../tokens" as g;
 
 .root {
   --continue-inset: #{g.$space-m};
   --continue-action-icon: #{g.$grid * 5};
+  --continue-accent: #{g.$game-math-ink};
+  --continue-action-bg: #{g.$yellow};
+  --progress-track: #{g.$game-math-surface};
+  --progress-fill: #{color.mix(g.$violet, map.get(g.$lavender, glow), 65%)};
+  --glass-surface: #{g.$surface};
   container: continue-card / inline-size;
   // At compact widths the card and the CTA ends have a common centre.
   border-radius: calc(var(--continue-action-icon) / 2 + #{g.$space-xs} + var(--continue-inset) + 2px);
   padding: g.$space-xl var(--continue-inset) var(--continue-inset);
+}
+.root[data-tone="words"] {
+  --continue-accent: #{color.mix(map.get(g.$candy, accent-strong), g.$ink, 72%)};
+  --continue-action-bg: #{map.get(g.$candy, background)};
+  --progress-track: #{g.$backgroundPink};
+  --progress-fill: #{map.get(g.$candy, accent)};
+  --glass-surface: #{map.get(g.$candy, surface)};
+}
+.root[data-tone="flowers"] {
+  --continue-accent: #{g.$greenDark};
+  --continue-action-bg: #{g.$greenLight};
+  --progress-track: #{map.get(g.$mint, background)};
+  --progress-fill: #{map.get(g.$mint, accent)};
+  --glass-surface: #{map.get(g.$mint, surface)};
 }
 .grid {
   display: grid;
@@ -17,7 +38,7 @@
 }
 .art { grid-area: art; min-inline-size: 0; aspect-ratio: 1; }
 .content { grid-area: content; display: grid; align-content: center; gap: g.$space-s; min-inline-size: 0; }
-.eyebrow { color: var(--glass-accent-strong, #{g.$violetDark}); }
+.eyebrow { color: var(--continue-accent); }
 .title {
   margin: 0;
   color: g.$ink;
@@ -33,7 +54,8 @@
   align-items: center;
   gap: g.$space-s;
   padding: g.$space-xs g.$space-m g.$space-xs g.$space-xs;
-  color: var(--glass-accent-strong, #{g.$violetDark});
+  color: var(--continue-accent);
+  background: var(--continue-action-bg);
   font-size: g.$body;
   font-weight: g.$bold;
 }
@@ -45,14 +67,26 @@
   height: var(--continue-action-icon);
   border-radius: 50%;
   color: g.$white;
-  background: var(--glass-accent-strong, #{g.$violetDark});
+  background: var(--continue-accent);
 }
-@container continue-card (max-width: 24rem) {
-  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "content" "action"; gap: g.$space-s; }
-  .art { inline-size: g.$grid * 16; max-inline-size: 100%; justify-self: center; }
-  .title { font-size: g.$grid * 3; }
+@container continue-card (width < 39rem) {
+  .progressSuffix { display: none; }
+}
+@container continue-card (width < 39rem) {
+  .grid {
+    grid-template-columns: minmax(0, 3fr) minmax(#{g.$grid * 10}, 1fr);
+    grid-template-areas: "content art" "action action";
+  }
   .action { justify-self: stretch; }
   .action .button { display: flex; width: 100%; justify-content: center; }
+}
+@container continue-card (width < 24rem) {
+  .grid { gap: g.$space-s; }
+  .title { font-size: g.$grid * 3; }
+}
+@container continue-card (width < 19rem) {
+  .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "content" "action"; }
+  .art { inline-size: g.$grid * 14; max-inline-size: 100%; justify-self: center; }
 }
 @container continue-card (min-width: 39rem) {
   .grid { grid-template-columns: minmax(g.$grid * 14, 1fr) minmax(0, 3fr) auto; grid-template-areas: "art content action"; gap: g.$space-l; }
@@ -73,6 +107,7 @@
 
 
 .root[data-layout="mobile"] {
+  .progressSuffix { display: none; }
   .action { justify-self: stretch; }
   .action .button { display: flex; width: 100%; justify-content: center; padding-block: g.$space-xs; }
   .play { width: var(--continue-action-icon); height: var(--continue-action-icon); }

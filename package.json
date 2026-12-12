@@ -9,8 +9,11 @@
     "dev": "vite --config vite.glass.config.mjs"
   },
   "dependencies": {
+    "@convex-dev/auth": "2.1.0",
+    "convex": "1.51.1",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "react-router-dom": "6.28.0"
   },
   "devDependencies": {
     "@types/react": "18.3.32",

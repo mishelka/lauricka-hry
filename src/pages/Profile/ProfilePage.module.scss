@@ -1,0 +1,23 @@
+@use "../../components/glass/tokens" as g;
+.root, .intro { display: grid; gap: g.$space-m; }
+.intro { justify-items: start; gap: g.$space-s; }
+.identity {
+  grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  .form { grid-column: 1 / -1; }
+}
+.avatar {
+  display: grid; place-items: center;
+  inline-size: g.$control-large; aspect-ratio: 1; border-radius: 50%;
+  font-size: g.$heading; font-weight: g.$bold; color: g.$violetDark; background: g.$yellow;
+}
+.form {
+  display: flex; flex-wrap: wrap; align-items: end; gap: g.$space-s;
+  label { display: grid; gap: g.$space-xs; min-inline-size: 0; font-weight: g.$semibold; }
+  input {
+    min-block-size: g.$control;
+    max-inline-size: 100%; padding-inline: g.$space-m;
+    border-radius: g.$radius-pill; border: 1px solid var(--glass-accent-strong);
+    background-color: var(--glass-surface); color: g.$ink; font: inherit;
+    &:focus-visible { @include g.focus; }
+  }
+}

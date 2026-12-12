@@ -6,6 +6,7 @@
     "resolveJsonModule": true,
     "jsx": "react-jsx",
     "strict": true,
+    "allowJs": true,
     "noEmit": true,
     "lib": [
       "ES2022",
@@ -15,7 +16,7 @@
     "skipLibCheck": true
   },
   "include": [
-    "src/components/glass/**/*.ts",
-    "src/components/glass/**/*.tsx"
+    "src/**/*.ts",
+    "src/**/*.tsx"
   ]
 }

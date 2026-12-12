@@ -17,6 +17,14 @@
     --card-subject-surface: #{g.$game-slovak-surface};
     --card-subject-ink: #{g.$game-slovak-ink};
   }
+  &[data-art-tone="counting"] {
+    --card-subject-surface: #{g.$game-counting-surface};
+    --card-subject-ink: #{g.$game-counting-ink};
+  }
+  &[data-art-tone="flowers"] {
+    --card-subject-surface: #{g.$game-slovak-surface};
+    --card-subject-ink: #{g.$game-slovak-ink};
+  }
   &[data-state="locked"], &[data-state="comingSoon"] { filter: grayscale(1); }
   &:has(.hitArea:hover) .action { filter: brightness(.94); }
   &:has(.hitArea:active) .action { filter: brightness(.87); }
@@ -32,7 +40,7 @@
   background: var(--card-subject-surface);
 }
 .subject { position: absolute; z-index: 1; inset-block-start: g.$space-s; inset-inline-start: g.$space-s; }
-.art { grid-area: 1 / 1; height: 100%; display: grid; place-items: center; }
+.art { grid-area: 1 / 1; height: 100%; min-block-size: 0; display: grid; place-items: center; }
 .fallback { display: grid; place-items: center; width: g.$grid * 12; height: g.$grid * 12; border-radius: 50%; background: g.$white; }
 .content { display: grid; align-content: start; gap: g.$space-xs; padding-inline: g.$space-xs; min-width: 0; }
 // Group the title and description tightly, while reserving two lines for each.

@@ -129,8 +129,8 @@ export function Gallery() {
           <div className={s.stage}><BottomMenuSample /></div>
         </Card>
         <Sample id="continue-game" name="Pokračuj v hre" note="Úvodná kartička s ilustráciou, pokrokom a tlačidlom návratu do hry. Ukážky nemenia skutočný pokrok."
-          options={["Násobenie a delenie", "Vybrané slová", "Plus a mínus"] as const}>
-          {mode => <ContinueGameSample key={mode} game={mode === "Násobenie a delenie" ? "multiply" : mode === "Vybrané slová" ? "words" : "addition"} />}
+          options={["Násobenie a delenie", "Vybrané slová", "Kvietky"] as const}>
+          {mode => <ContinueGameSample key={mode} game={mode === "Násobenie a delenie" ? "multiply" : mode === "Vybrané slová" ? "words" : "flowers"} />}
         </Sample>
         <Sample id="game-card" name="Kartička hry" note="Molekula z katalógu Hry: ilustrácia, predmet, názov, pokrok a akcia. Klik iba vyskúša kartičku."
           options={["Rozhraná", "Nová", "Dokončená", "Zamknutá", "Pripravuje sa"] as const}

@@ -4,7 +4,7 @@ import s from "./MobileFilterDock.module.scss";
 
 const unitInterval = (value: number) => Math.min(1, Math.max(0, value));
 
-export function MobileFilterDock({ scene, children }: { scene: RefObject<HTMLDivElement>; children: ReactNode }) {
+export function MobileFilterDock({ scene, children, mobileOnly = false }: { scene: RefObject<HTMLDivElement>; children: ReactNode; mobileOnly?: boolean }) {
   const marker = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
 
@@ -47,6 +47,6 @@ export function MobileFilterDock({ scene, children }: { scene: RefObject<HTMLDiv
 
   return <>
     <div ref={marker} className={s.marker} aria-hidden="true" />
-    <div ref={dock} className={s.dock} data-mobile-filter-dock>{children}</div>
+    <div ref={dock} className={s.dock} data-mobile-filter-dock data-mobile-only={mobileOnly || undefined}>{children}</div>
   </>;
 }

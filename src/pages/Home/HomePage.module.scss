@@ -1,0 +1,5 @@
+@use "../../components/glass/tokens" as g;
+.root { display: grid; gap: g.$space-m; }
+.hidden { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; text-align: center; gap: g.$space-s; padding: g.$space-m; }
+@media (min-width: 64rem) { .root { gap: g.$space-l; } }

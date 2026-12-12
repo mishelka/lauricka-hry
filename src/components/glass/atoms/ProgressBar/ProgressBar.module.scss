@@ -3,9 +3,9 @@
 .root { display: flex; align-items: center; gap: g.$space-s; min-width: 0;
   @media (max-width: 480px) { gap: g.$space-s; }
 }
-.track { appearance: none; border: 0; flex: 1 1 auto; min-width: 0; width: 100%; height: g.$space-s; border-radius: g.$radius-pill; background: g.$track; overflow: hidden;
-  &::-webkit-progress-bar { background: g.$track; }
-  &::-webkit-progress-value { background: var(--glass-accent-strong, #{g.$violet}); border-radius: g.$radius-pill; }
-  &::-moz-progress-bar { background: var(--glass-accent-strong, #{g.$violet}); border-radius: g.$radius-pill; }
+.track { appearance: none; border: 0; flex: 1 1 auto; min-width: 0; width: 100%; height: g.$space-s; border-radius: g.$radius-pill; background: var(--progress-track, #{g.$track}); overflow: hidden;
+  &::-webkit-progress-bar { background: var(--progress-track, #{g.$track}); }
+  &::-webkit-progress-value { background: var(--progress-fill, var(--glass-accent-strong, #{g.$violet})); border-radius: g.$radius-pill; }
+  &::-moz-progress-bar { background: var(--progress-fill, var(--glass-accent-strong, #{g.$violet})); border-radius: g.$radius-pill; }
 }
 .value { flex: none; font-family: g.$font; font-weight: g.$semibold; font-size: g.$small; line-height: 1.3; color: g.$ink; }

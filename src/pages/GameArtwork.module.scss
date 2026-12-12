@@ -1,0 +1,39 @@
+@use "../components/glass/tokens" as g;
+.robot, .rabbit {
+  display: block;
+  block-size: 100%;
+  max-block-size: 100%;
+  max-inline-size: 100%;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  background-size: 300% 100%;
+}
+.rabbit { background-size: 300% 300%; background-position: 100% 100%; }
+.flowers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  inline-size: 94%;
+  max-inline-size: 100%;
+  aspect-ratio: 3 / 2;
+  margin-inline: auto;
+
+  > span {
+    display: block;
+    inline-size: 120%;
+    margin-inline: -10%;
+    aspect-ratio: 1;
+    background-repeat: no-repeat;
+    background-size: 600% 400%;
+  }
+  > :nth-child(2) { z-index: 1; align-self: center; }
+}
+.symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: g.$space-s;
+  font: g.$bold clamp(1.75rem, 5vw, 4rem) g.$font;
+  color: var(--glass-accent-strong);
+  i { font-style: normal; opacity: .7; transform: translateY(g.$space-xs) rotate(-8deg); }
+}
