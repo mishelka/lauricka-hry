@@ -1,0 +1,38 @@
+@use "../../tokens" as g;
+
+.root {
+  display: grid;
+  grid-template-columns: g.$control minmax(0, 1fr) g.$control;
+  align-items: center;
+  gap: g.$space-xs;
+  max-width: 100%;
+  width: g.$grid * 34;
+  color: g.$ink;
+  @include g.surface(g.$radius-m);
+  @include g.frost;
+}
+.arrow {
+  @include g.control;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: g.$radius-s;
+  color: var(--glass-accent-strong, #{g.$violetDark});
+  background: transparent;
+  @include g.control-states;
+  &:hover:not(:disabled) { background: var(--glass-background, #{g.$selected}); }
+}
+.status {
+  display: grid;
+  justify-items: center;
+  gap: g.$space-2xs;
+  padding-block: g.$space-xs;
+  text-align: center;
+  font-size: g.$small;
+  font-weight: g.$semibold;
+  overflow-wrap: anywhere;
+  touch-action: pan-y;
+}
+.counter { color: g.$muted; font-size: g.$caption; }
+.chevron { width: g.$icon-s; height: g.$icon-s; }
+@media (max-width: 480px) { .root { width: 100%; } }

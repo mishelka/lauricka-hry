@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Badge, Button, Card, FloatingBox, FloatingButton, Icon, Menu, MenuItem, ProgressBar, Selector, Typography } from "../atoms";
 import s from "./Gallery.module.scss";
+import { VariantCarousel } from "./VariantCarousel/VariantCarousel";
 
 const themes = [
   ["lavender", "Levanduľa"], ["ocean", "Oceán"], ["mint", "Mäta"],
@@ -41,7 +42,7 @@ function Sample<V extends string>({ id, name, note, options, showStates = false,
   return <Card id={id} className={s.sample} aria-labelledby={id + "-title"}>
     <div className={s.titleRow}><h2 id={id + "-title"} className={s.title}>{name}</h2>
       <div className={s.controls}>
-        <MiniMenu label={showStates ? "Variant" : "Ukážka"} name={name + ": variant alebo stav"}
+        <VariantCarousel label={name + ": variant"}
           options={options} value={selected} onChange={setSelected} />
         {showStates && <MiniMenu label="Stav" name={name + ": stav"} options={states}
           value={state} onChange={setState} />}

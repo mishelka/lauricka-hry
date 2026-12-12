@@ -13,7 +13,7 @@
 .sample { scroll-margin-block: g.$space-m; }
 .titleRow { display: flex; justify-content: space-between; align-items: center; gap: g.$space-s; flex-wrap: wrap; }
 .title { font: g.$bold g.$heading g.$font; margin: 0; overflow-wrap: anywhere; }
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: g.$space-s; }
+.controls { display: flex; max-width: 100%; flex-wrap: wrap; align-items: center; gap: g.$space-s; }
 .control { display: flex; align-items: center; flex-wrap: wrap; gap: g.$space-s; color: g.$muted; font-size: g.$small; font-weight: g.$semibold; }
 .select {
   max-width: 100%;
