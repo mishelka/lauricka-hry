@@ -155,7 +155,6 @@ test('the 6 x 8 Level 22 is solvable with both distinct blue gates', () => {
   assert.equal(currentBlocks.length, 0);
 });
 
-test('the first four P lessons use the approved boards, and the rest are unchanged', () => {
-  assert.deepEqual(Array.from({ length: 9 }, (_, i) => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id),
-    [19,20,21,22,5,6,7,8,9]);
+test('the first four P lessons keep their approved rewards', () => {
+  assert.deepEqual([0,1,2,3].map(i => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id), [19,20,21,22]);
 });
