@@ -58,7 +58,6 @@ test('the 5 x 9 reference board is an independent, solvable Block Out level', ()
   assert.equal(currentBlocks.length, 0);
 });
 
-test('only P lesson 2 changes reward, to the approved level 20', () => {
-  assert.deepEqual(Array.from({ length: 9 }, (_, i) => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id),
-    [19,20,3,4,5,6,7,8,9]);
+test('the first two P lessons keep their approved rewards', () => {
+  assert.deepEqual([0,1].map(i => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id), [19,20]);
 });

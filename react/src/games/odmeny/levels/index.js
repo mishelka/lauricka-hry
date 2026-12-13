@@ -14,6 +14,7 @@ import level13 from './level13.js';
 import level14 from './level14.js';
 import { levels15To19 } from './levels15To19.js';
 import level20 from './level20.js';
+import level21 from './level21.js';
 
 export { level01, level02, level03, level04, level05, level06, level07, level08, level09, level10, level11, level12, level13, level14 };
 
@@ -33,7 +34,8 @@ export const BLOCK_OUT_LEVELS = [
   level13,
   level14,
   ...levels15To19,
-  level20
+  level20,
+  level21
 ];
 
 export function revealUnfrozenGroups(blocks) {
