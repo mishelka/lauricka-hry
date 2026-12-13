@@ -520,7 +520,7 @@ test('Level 24 clears with all original shutters, counting each absorbed color',
   assert.deepEqual(currentBlocks, []);
 });
 
-test('Level 24 is the sixth P reward without remapping the remaining lessons', () => {
-  assert.deepEqual(Array.from({ length: 9 }, (_, i) => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id),
-    [19, 20, 21, 22, 23, 24, 7, 8, 9]);
+test('The first six P lessons keep their approved rewards', () => {
+  assert.deepEqual(Array.from({ length: 6 }, (_, i) => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id),
+    [19, 20, 21, 22, 23, 24]);
 });

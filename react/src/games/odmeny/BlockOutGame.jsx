@@ -1,5 +1,6 @@
 import { captureBoardPointer, releaseBoardPointer, isDragReleaseClick } from './pointerGesture.js';
 import { checkBlockOutStep } from './blockOutStep';
+import { restoreBlockOutSavedGeometry, serializeBlockOutBlocks } from './blockOutSave.js';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BLOCK_OUT_LEVELS, getOccupiedCells, isBlockFrozen, getLevelWalls, revealUnfrozenGroups } from './levels';
@@ -18,6 +19,10 @@ function getResumableLevels() {
     const level = BLOCK_OUT_LEVELS[index];
     return level && (saved?.revision ?? 0) === (level.revision ?? 0);
   }));
+}
+
+function getResumableLevel(index) {
+  return restoreBlockOutSavedGeometry(getResumableLevels()[index], BLOCK_OUT_LEVELS[index]);
 }
 
 export default function BlockOutGame({
@@ -46,7 +51,7 @@ export default function BlockOutGame({
   const [blocks, setBlocks] = useState(() => {
     if (rewardLevel !== null && BLOCK_OUT_LEVELS[rewardLevel]) {
       const lvl = BLOCK_OUT_LEVELS[rewardLevel];
-      const saved = getResumableLevels()[rewardLevel];
+      const saved = getResumableLevel(rewardLevel);
       if (saved && Array.isArray(saved.blocks) && saved.blocks.length > 0) {
         return saved.blocks.map(b => ({
           ...b,
@@ -69,7 +74,7 @@ export default function BlockOutGame({
   const [doors, setDoors] = useState(() => {
     if (rewardLevel !== null && BLOCK_OUT_LEVELS[rewardLevel]) {
       const lvl = BLOCK_OUT_LEVELS[rewardLevel];
-      const saved = getResumableLevels()[rewardLevel];
+      const saved = getResumableLevel(rewardLevel);
       const doorList = (saved && Array.isArray(saved.doors)) ? saved.doors : (lvl.doors || []);
       return doorList.map((d, idx) => ({
         ...d,
@@ -114,7 +119,7 @@ export default function BlockOutGame({
       setSavedStates(getResumableLevels());
     }
 
-    const saved = !forceReset ? getResumableLevels()[lvlIndex] : null;
+    const saved = !forceReset ? getResumableLevel(lvlIndex) : null;
     const isSavedValid = saved &&
       Array.isArray(saved.blocks) &&
       saved.blocks.length > 0 &&
@@ -183,22 +188,7 @@ export default function BlockOutGame({
     if (gameState !== 'playing') return;
     if (!blocks || blocks.length === 0) return;
 
-    const cleanBlocks = blocks
-      .filter(b => !b.exiting)
-      .map(b => ({
-        id: b.id,
-        shape: b.shape,
-        r: b.r,
-        c: b.c,
-        color: b.color,
-        direction: b.direction,
-        axis: b.axis,
-        frozen: b.frozen ?? 0,
-        arrowRow: b.arrowRow,
-        arrowCol: b.arrowCol,
-        innerColor: b.innerColor,
-        children: b.children
-      }));
+    const cleanBlocks = serializeBlockOutBlocks(blocks);
 
     if (cleanBlocks.length === 0) {
       clearBlockOutSavedState(currentLevelIndex);
