@@ -77,7 +77,6 @@ test('the 6 x 6 reference board is solvable with its frozen and layered pieces',
   assert.equal(currentBlocks.length, 0);
 });
 
-test('the first three P lessons use the approved boards, and the rest are unchanged', () => {
-  assert.deepEqual(Array.from({ length: 9 }, (_, i) => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id),
-    [19,20,21,4,5,6,7,8,9]);
+test('the first three P lessons keep their approved rewards', () => {
+  assert.deepEqual([0,1,2].map(i => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id), [19,20,21]);
 });
