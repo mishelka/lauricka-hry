@@ -1,3 +1,5 @@
+@use './frozenBlockIce' as ice;
+
 .subcellWrapper { position: relative; }
 
 .subcell {
@@ -29,21 +31,16 @@
 
 .bridgeH, .bridgeV, .bridgeC { }
 
-.frozen {
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 30%, #cbd5e1 70%, #94a3b8 100%) !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.9), inset 0 -3px 6px rgba(100, 116, 139, 0.4) !important;
-  position: relative;
-  overflow: hidden;
-  background-color: #cbd5e1 !important;
+// Keep the shared absolute grid positioning: frozen pieces may be concave.
+.subcell.frozen {
+  @include ice.surface;
+  // The colored block itself passes its border color inline.
+  border-color: ice.$edge !important;
 }
 
-.bridge.frozen { background: #cbd5e1 !important; border-color: #94a3b8 !important; }
-
-.ice {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.25) 0px, rgba(255, 255, 255, 0.25) 4px, transparent 4px, transparent 12px);
-  opacity: 0.85;
+.bridge.frozen {
+  background: ice.$seam !important;
+  border-color: ice.$edge !important;
 }
+
+.ice { @include ice.facets; }

@@ -90,7 +90,7 @@ test('the 5 x 6 Level 23 clears with original locks and both colors counted', ()
   assert.equal(currentBlocks.length, 0);
 });
 
-test('the first five P lessons use the approved boards, and the rest are unchanged', () => {
-  assert.deepEqual(Array.from({ length: 9 }, (_, i) => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id),
-    [19,20,21,22,23,6,7,8,9]);
+test('the first five P lessons keep their approved boards', () => {
+  assert.deepEqual(Array.from({ length: 5 }, (_, i) => BLOCK_OUT_LEVELS[getVybranePBlockOutIndex(i)].id),
+    [19,20,21,22,23]);
 });

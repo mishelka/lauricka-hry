@@ -1,0 +1,17 @@
+$edge: #80b8d5;
+$seam: #b7dff4;
+
+@mixin surface {
+  background: linear-gradient(135deg, #f2fbff 0%, #d2eeff 34%, #a8daf3 72%, #78b7db 100%);
+  border-color: $edge;
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.85), inset 0 -2px 4px rgba(30, 94, 132, 0.3);
+  overflow: hidden;
+}
+
+@mixin facets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.25) 0px, rgba(255, 255, 255, 0.25) 4px, transparent 4px, transparent 12px);
+  opacity: 0.85;
+}
