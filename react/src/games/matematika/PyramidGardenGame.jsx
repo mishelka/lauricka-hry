@@ -1,3 +1,4 @@
+import { recordCompletedPlay, recordPracticeDay } from '../../account/playHistory.js';
 import { useEffect, useRef, useState } from 'react';
 import { GARDEN_GROWTH_START, GARDEN_WATER_START, learningSounds } from '../../utils/learningSounds';
 import { NASOBILKA_PROGRESS_ID } from '../../utils/adaptiveRepetition';
@@ -149,6 +150,7 @@ export default function PyramidGardenGame() {
   function submitAnswer(event) {
     event.preventDefault();
     if (!current || answer === '') return;
+    recordPracticeDay('pyramidGarden');
     const updated = waterPlant(garden, id, Number(answer));
     const updatedSolved = updated.solved.length;
     const grows = updatedSolved > solved;
@@ -177,6 +179,7 @@ export default function PyramidGardenGame() {
     growthTimers.current.add(timer);
     setSelected(null);
     if (completes) {
+      recordCompletedPlay('pyramidGarden', { level });
       setFeedback({ text: 'Zvládla si vrchol! Rastlinka pribudla do zbierky.' });
       requestAnimationFrame(() => nextSeed.current?.focus({ preventScroll: true }));
       return;

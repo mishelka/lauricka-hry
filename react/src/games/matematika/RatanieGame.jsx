@@ -126,7 +126,7 @@ export default function RatanieGame() {
     const stars = getStarCount(finalMiss);
     const previous = levelStars[selectedLevel] || 0;
     const best = Math.max(previous, stars);
-    const updated = updateLevelBestStars('ratanie', selectedLevel, best, LEVELS.length);
+    const updated = updateLevelBestStars('ratanie', selectedLevel, best, LEVELS.length, { playedStars: stars });
     setLevelStars(updated);
     setWrongItems(new Set(wrongSet));
     setResultVisible(true);

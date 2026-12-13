@@ -142,7 +142,7 @@ export default function VybraneOpakovanieGame() {
   function finishRound(finalMiss, wrongSet) {
     learningSounds.complete();
     const stars = getStarCount(finalMiss);
-    const updatedBest = updateBestStars('vybraneOpakovanie', stars);
+    const updatedBest = updateBestStars('vybraneOpakovanie', stars, { completed: true });
     setBestStars(updatedBest);
     incrementLevelPlays('vybraneOpakovanie', 0, 1);
 

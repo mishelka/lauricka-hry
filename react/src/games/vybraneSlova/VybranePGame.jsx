@@ -106,7 +106,7 @@ export default function VybranePGame() {
     const stars = getStarCount(finalMiss);
     const previous = levelStars[selectedLevel] || 0;
     const best = Math.max(previous, stars);
-    const updated = updateLevelBestStars('vybraneP', selectedLevel, best, groups.length);
+    const updated = updateLevelBestStars('vybraneP', selectedLevel, best, groups.length, { playedStars: stars });
     setLevelStars(updated);
     setWrongItems(new Set(wrongSet));
     setResultVisible(true);

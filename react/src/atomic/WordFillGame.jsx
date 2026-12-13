@@ -181,7 +181,7 @@ export default function WordFillGame({ title, gameId, levelGroups, sourceWords }
     const stars = getStarCount(mistakesCount);
     const previous = levelStars[selectedLevel] || 0;
     const best = Math.max(previous, stars);
-    const updated = updateLevelBestStars(gameId, selectedLevel, best, groups.length);
+    const updated = updateLevelBestStars(gameId, selectedLevel, best, groups.length, { playedStars: stars });
     setLevelStars(updated);
 
     if (stars === MAX_STARS) {

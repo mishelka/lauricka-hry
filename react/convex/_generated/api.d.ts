@@ -10,6 +10,8 @@
 
 import type * as auth from "../auth.js";
 import type * as gameBackups from "../gameBackups.js";
+import type * as playHistory from "../playHistory.js";
+import type * as playHistoryFields from "../playHistoryFields.js";
 import type * as snapshotFields from "../snapshotFields.js";
 import type * as users from "../users.js";
 
@@ -22,6 +24,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   gameBackups: typeof gameBackups;
+  playHistory: typeof playHistory;
+  playHistoryFields: typeof playHistoryFields;
   snapshotFields: typeof snapshotFields;
   users: typeof users;
 }>;

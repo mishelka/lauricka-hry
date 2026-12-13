@@ -21,7 +21,7 @@ export default function YiGame() {
       getCorrectOption={task => task.type}
       getWrongLabel={task => task.char}
       bestStars={bestStars}
-      onResult={stars => setBestStars(updateBestStars('yi', stars))}
+      onResult={stars => setBestStars(updateBestStars('yi', stars, { completed: true }))}
       taleUrl={AUDIO_TALES.yi}
     />
   );

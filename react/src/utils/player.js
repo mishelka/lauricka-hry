@@ -13,6 +13,7 @@ import { initializeLauraMathProgress, markLauraMultiplicationByOneOnce, resetLau
 import { restoreLauraVybraneProgressOnce } from './lauraVybraneProgress.js';
 
 import { PYRAMID_STORAGE_KEY, writeGameStorage } from './gameStorage.js';
+import { recordCompletedPlay } from '../account/playHistory.js';
 
 const STORAGE_KEY = 'laurickaPlayerV1';
 const MAX_STARS = 5;
@@ -182,11 +183,13 @@ export function getBestStars(gameId) {
   return getRecord(state, gameId).bestStars;
 }
 
-export function updateBestStars(gameId, stars) {
+export function updateBestStars(gameId, stars, { completed = false } = {}) {
   const state = loadState();
   migrateLegacyIfNeeded(state);
   const rec = getRecord(state, gameId);
   const next = clampStars(stars);
+  const previousBestStars = rec.bestStars;
+  if (completed) recordCompletedPlay(gameId, { stars: next, previousBestStars });
   if (next > rec.bestStars) {
     rec.bestStars = next;
     saveState(state);
@@ -291,7 +294,7 @@ export function getLevelStars(gameId, levelCount) {
   return out;
 }
 
-export function updateLevelBestStars(gameId, levelIndex, stars, levelCount) {
+export function updateLevelBestStars(gameId, levelIndex, stars, levelCount, { playedStars } = {}) {
   const state = loadState();
   migrateLegacyIfNeeded(state);
   const rec = getRecord(state, gameId);
@@ -299,6 +302,9 @@ export function updateLevelBestStars(gameId, levelIndex, stars, levelCount) {
   const idx = Number(levelIndex);
   if (Number.isInteger(idx) && idx >= 0 && idx < levelCount) {
     const next = clampStars(stars);
+    if (playedStars !== undefined) recordCompletedPlay(gameId, {
+      level: idx + 1, stars: clampStars(playedStars), previousBestStars: levels[idx]
+    });
     if (next > levels[idx]) levels[idx] = next;
   }
   rec.levelStars = levels;

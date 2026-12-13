@@ -1,4 +1,5 @@
 import AnswerProgress from '../../atomic/AnswerProgress';
+import { recordPracticeDay } from '../../account/playHistory.js';
 import { learningSounds } from '../../utils/learningSounds';
 import NumericKeypad from '../../atomic/NumericKeypad';
 import MathGameLayout from '../../atomic/MathGameLayout';
@@ -89,6 +90,7 @@ export default function AdaptivneOpakovanieGame() {
   }
 
   function recordAnswer(wasCorrectFirstTry) {
+    recordPracticeDay(GAME_ID);
     const { progress: nextProgress, rewards } = recordNasobilkaAnswer(current.id, wasCorrectFirstTry);
     setProgress(nextProgress);
     return rewards;
@@ -104,7 +106,7 @@ export default function AdaptivneOpakovanieGame() {
   function finishRound(finalMiss) {
     learningSounds.complete();
     const stars = getStarCount(finalMiss);
-    updateBestStars(GAME_ID, stars);
+    updateBestStars(GAME_ID, stars, { completed: true });
     setRoundStars(stars);
     setResultVisible(true);
   }

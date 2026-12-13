@@ -22,7 +22,7 @@ export default function ObojakeGame() {
       getCorrectOption={task => task.type}
       getWrongLabel={task => task.char}
       bestStars={bestStars}
-      onResult={stars => setBestStars(updateBestStars('obojake', stars))}
+      onResult={stars => setBestStars(updateBestStars('obojake', stars, { completed: true }))}
       taleUrl={AUDIO_TALES.obojake}
     />
   );

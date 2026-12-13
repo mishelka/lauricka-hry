@@ -38,6 +38,7 @@ jobs:
           VITE_ENABLE_CONVEX_BACKUP: "true"
           VITE_ENABLE_CONVEX_RESTORE: "true"
           VITE_ENABLE_PORTABLE_PIN: "true"
+          VITE_ENABLE_PLAY_HISTORY: "true"
         run: |
           npm ci
           npm run build

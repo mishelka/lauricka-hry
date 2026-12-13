@@ -8,6 +8,7 @@ import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_P
 import CloudRestore from './CloudRestore';
 import GameProgressTransfer from './GameProgressTransfer';
 import { activateProgressAccount } from './automaticProgress';
+import { connectPlayHistory } from './playHistory.js';
 import { validatePinSetup } from './localProgressMigration';
 import './CloudAccount.css';
 
@@ -39,6 +40,7 @@ function CloudBackup({ children }) {
   const convex = useConvex();
   const accountId = useQuery(api.gameBackups.viewer, isAuthenticated ? {} : 'skip');
   const save = useMutation(api.gameBackups.save);
+  const submitHistory = useMutation(api.playHistory.record);
   const [owner, setOwner] = useState(readOwner);
   const [status, setStatus] = useState('');
   const [activation, setActivation] = useState(null);
@@ -186,6 +188,15 @@ function CloudBackup({ children }) {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [isAuthenticated, accountId, owner, save, activation]);
+
+  useEffect(() => {
+    if (import.meta.env.VITE_ENABLE_PLAY_HISTORY !== 'true' || !isAuthenticated || !accountId ||
+        owner?.accountId !== accountId || (isCloudRestoreEnabled && activation?.accountId !== accountId)) return;
+    return connectPlayHistory({ accountId, submit: submitHistory, stillOwns: () => {
+      const current = readOwner();
+      return session.current === accountId && current?.accountId === accountId && current?.browserId === owner.browserId;
+    } });
+  }, [isAuthenticated, accountId, owner, activation, submitHistory]);
 
   const showGames = !isCloudRestoreEnabled || (isAuthenticated && accountId && activation?.accountId === accountId);
   return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), status }}>

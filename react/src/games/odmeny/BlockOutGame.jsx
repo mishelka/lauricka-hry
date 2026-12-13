@@ -686,7 +686,8 @@ export default function BlockOutGame({
               'blockOut',
               currentLevelIndex,
               5,
-              BLOCK_OUT_LEVELS.length
+              BLOCK_OUT_LEVELS.length,
+              { playedStars: 5 }
             );
             setLevelStars(updatedStars);
             setGameState('win');
