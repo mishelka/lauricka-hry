@@ -35,7 +35,7 @@ export default function BlockArrowOverlay({ block, width, height, cellSize, gap 
   const cy = (targetRow || 0) * (cellSize + gap) + cellSize / 2;
   const xLeft = minC * (cellSize + gap) + arrowPadding;
   const xRight = maxC * (cellSize + gap) + cellSize - arrowPadding;
-  const colRows = cells.filter(([_, c]) => c === targetCol).map(([r]) => r);
+  const colRows = cells.filter(([_, c]) => c === Math.floor(targetCol)).map(([r]) => r);
   const minR = colRows.length > 0 ? Math.min(...colRows) : 0;
   const maxR = colRows.length > 0 ? Math.max(...colRows) : 0;
   const cx = (targetCol || 0) * (cellSize + gap) + cellSize / 2;
