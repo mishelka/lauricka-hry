@@ -1,5 +1,43 @@
 @use "../../components/glass/tokens" as g;
 .root { display: grid; gap: g.$space-m; }
-.hidden { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.intro { display: grid; gap: .375rem; }
+.intro .greeting { font-size: .8125rem; font-weight: g.$black; letter-spacing: .11em; color: var(--glass-accent); }
+.title {
+  margin: 0;
+  color: g.$ink;
+  font: g.$black clamp(1.875rem, 4vw, 3rem) / 1.05 g.$font;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: #{g.$navigation-compact-max}) {
+  // The mobile toolbar already shows the title. Keep this h1 accessible without doubling it on screen.
+  .intro {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .greeting { display: none; }
+}
 .finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; text-align: center; gap: g.$space-s; padding: g.$space-m; }
-@media (min-width: 64rem) { .root { gap: g.$space-l; } }
+@container glass-screen (min-width: #{g.$screen-tablet}) {
+  .root { gap: g.$space-l; }
+  .intro { margin-block-end: .375rem; }
+}
+
+.cards { display: grid; grid-auto-rows: 1fr; gap: g.$space-m; }
+.artwork {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  background: url("./figma-game-sprites.png") no-repeat;
+  background-size: 300% 300%;
+}
+@container glass-screen (min-width: #{g.$screen-intermediate}) {
+  .cards { gap: clamp(.75rem, 2vw, 1.25rem); }
+}

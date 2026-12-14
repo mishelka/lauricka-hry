@@ -1,0 +1,81 @@
+@use "../components/glass/tokens" as g;
+
+.root {
+  display: grid;
+  gap: g.$space-m;
+  inline-size: min(100%, 44rem);
+  margin-inline: auto;
+  padding: g.$space-m;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: g.$space-s;
+
+  h1, p { margin: 0; }
+  p { margin-block-start: g.$space-xs; font-weight: 750; }
+}
+
+.count {
+  padding: g.$space-xs g.$space-s;
+  border-radius: 999px;
+  background: #f3edff;
+  color: #4a368a;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: g.$space-m;
+  padding: g.$space-l;
+  border: 1px solid #fff;
+  border-radius: 32px;
+  background: #fcfaffdf;
+  box-shadow: 0 8px 32px #493b801a;
+  text-align: center;
+
+  h2 { margin: 0; }
+}
+
+.listen { min-block-size: 56px; }
+
+.choices {
+  display: grid;
+  inline-size: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: g.$space-s;
+}
+
+.choice {
+  min-inline-size: 0;
+  min-block-size: 80px;
+  padding: 8px;
+  color: #3c2777;
+  background: #efe7ff;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 900;
+  line-height: 1;
+
+  &.correct {
+    color: #146044;
+    background: #d3f3e5;
+    opacity: 1;
+  }
+}
+
+.status {
+  min-block-size: 24px;
+  margin: 0;
+  font-weight: 750;
+}
+
+@media (max-width: 520px) {
+  .root { padding: g.$space-s; }
+  .panel { padding: g.$space-m; }
+  .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1,7 +1,11 @@
 @use "../../tokens" as g;
 
 .marker { block-size: g.$space-2xs; pointer-events: none; }
-.sticky { position: sticky; inset-block-start: var(--main-menu-top, 0); z-index: 1; }
+.sticky {
+  position: sticky;
+  inset-block-start: var(--main-menu-top, 0);
+  z-index: 1;
+}
 .title {
   display: inline-block;
   position: absolute;
@@ -11,13 +15,13 @@
   inline-size: max-content;
   max-inline-size: 100%;
   margin: 0;
-  padding: g.$space-xs g.$space-s;
+  padding: g.$space-xs (g.$space-s + g.$space-xs);
   color: var(--glass-accent-strong, #{g.$violetDark});
   background: transparent;
   border-radius: g.$radius-pill;
-  font: g.$bold g.$small g.$font;
-  letter-spacing: .06em;
-  line-height: 1.2;
+  font: g.$black .8125rem/1.15 g.$font;
+  letter-spacing: .1em;
+  text-align: center;
   overflow-wrap: anywhere;
   text-transform: uppercase;
   opacity: var(--mobile-title-opacity, 1);
@@ -25,16 +29,15 @@
     transform g.$slide-time g.$slide-easing, inset-block-start g.$slide-time g.$slide-easing;
 }
 .sticky[data-compact="true"] .title {
-  @include g.surface(g.$radius-pill);
   inset-block-start: 0;
   transform: translate(-50%, 0);
-  @include g.frost;
+  @include g.navigation-glass;
 }
 @media (prefers-reduced-motion: reduce) { .title { transition: none; } }
 .brand, .tabletNavigation, .tools { display: none; }
 .brand {
   align-items: center;
-  gap: g.$space-s;
+  gap: g.$space-xs;
   font-weight: g.$bold;
   color: g.$ink;
   text-decoration: none;
@@ -52,15 +55,21 @@
   align-items: center;
   gap: g.$space-xs;
   flex-wrap: nowrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   > button { flex: none; }
 }
 .tools .profile {
   display: inline-flex;
   align-items: center;
-  gap: g.$space-s;
-  height: g.$control-large;
-  width: g.$control-large;
-  padding: g.$space-xs;
+  flex: 0 1 auto;
+  inline-size: max-content;
+  min-inline-size: 0;
+  min-block-size: g.$control;
+  block-size: auto;
+  gap: g.$space-xs;
+  padding: g.$space-s;
+  line-height: 1.2;
   text-align: start;
 }
 .avatar {
@@ -69,66 +78,107 @@
   width: g.$control;
   height: g.$control;
   background: g.$yellow;
-  border-radius: 50%;
+  border-radius: g.$radius-round;
   font-size: g.$heading;
   flex: none;
 }
 .profileText, .profileChevron { display: none; }
 .profileText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  b { padding-inline: g.$space-2xs; }
   span { display: block; font-size: g.$small; font-weight: normal; color: g.$muted; }
 }
 
 @media (max-width: 360px) { .title { font-size: g.$caption; } }
-@container menu-shell (min-width: 39rem) {
+@container menu-shell (min-width: #{g.$screen-intermediate}) {
   .mobileOnly, .title { display: none; }
   .brand, .tools { display: flex; }
   .tabletNavigation {
     display: block;
-    inline-size: g.$grid * 30;
+    inline-size: g.$grid * 38;
     padding: 0;
     background: transparent;
     border-color: transparent;
     backdrop-filter: none;
     box-shadow: none;
+    :global(ul) { gap: 0; }
     :global(a) {
+      color: #59637b;
       flex-direction: row;
       gap: g.$space-xs;
-      padding: g.$space-xs g.$space-2xs;
+      padding: g.$space-xs (g.$space-s + g.$space-xs);
       font-size: g.$small;
     }
+    :global([data-selector-indicator]) { background: var(--glass-accent-strong, #{g.$violetDark}); }
+    :global(a[aria-current="page"]) { color: g.$white; }
     svg { inline-size: g.$icon-s; block-size: g.$icon-s; }
   }
-  .tools > button { inline-size: g.$control; block-size: g.$control; }
-  .tools .parentButton {
-    min-inline-size: g.$grid * 5;
-    min-block-size: g.$grid * 5;
-    inline-size: g.$grid * 5;
-    block-size: g.$grid * 5;
+  .brand { color: #18223c; gap: calc(#{g.$space-xs} + 2px); }
+  .brand .cupilupMark { inline-size: g.$control; block-size: g.$control; }
+  .brand small, .brand .brandMark { color: var(--glass-accent, #{g.$violet}); }
+  .tools > button {
+    border-color: rgba(255, 255, 255, .5);
+    background: rgba(255, 255, 255, .58);
+    box-shadow: 0 .5625rem 1.375rem rgba(55, 65, 108, .2), inset 0 1px 0 rgba(255, 255, 255, .65);
   }
-  .tools .profile { inline-size: g.$grid * 10; gap: g.$space-xs; height: g.$control; font-size: g.$small; }
+  .tools :is(.parentButton, .soundButton) { --floating-button-diameter: #{g.$grid * 5}; }
+  .tools .profile { color: #18223c; font-size: g.$small; }
   .avatar { inline-size: g.$icon-l; block-size: g.$icon-l; font-size: g.$body; }
   .profileText { display: block; span { display: none; } }
 }
-@container menu-shell (min-width: 64rem) {
+@container menu-shell (#{g.$screen-intermediate} <= width < #{g.$screen-tablet}) {
+  .brand { padding-inline-start: g.$space-xs; }
+  .tools { gap: .375rem; }
+  .tools .profile { padding-block: .3125rem; }
   .tabletNavigation {
-    inline-size: g.$grid * 50;
+    :global(ul) { grid-auto-columns: max-content; justify-content: center; }
     :global(a) {
-      gap: g.$space-s;
-      padding-inline: g.$space-s;
-      font-size: g.$body;
+      gap: .4375rem;
+      padding-inline: .875rem;
+      white-space: nowrap;
+      font-size: .9375rem;
+      font-weight: g.$bold;
     }
-    svg { inline-size: g.$icon-m; block-size: g.$icon-m; }
+    :global([data-selector-indicator]) {
+      background: color-mix(in srgb, var(--glass-accent, #{g.$violet}) 13%, #fff);
+      box-shadow: none;
+    }
+    :global(a[aria-current="page"]) { color: var(--glass-accent-strong, #{g.$violetDark}); }
   }
-  .brand { font-size: g.$heading; gap: g.$space-m; }
-  .tools { gap: g.$space-s; }
-  .tools > button { inline-size: g.$control-large; block-size: g.$control-large; }
-  .tools .parentButton {
-    inline-size: g.$control;
-    block-size: g.$control;
+}
+@container menu-shell (min-width: #{g.$screen-tablet}) {
+  .tabletNavigation {
+    inline-size: g.$grid * 48;
+    :global(a) {
+      gap: .4375rem;
+      padding: .6875rem 1rem;
+      font-size: .9375rem;
+    }
+    svg { inline-size: 1.25rem; block-size: 1.25rem; }
   }
-  .tools .profile { width: auto; height: g.$control-large; gap: g.$space-s; padding-inline-end: g.$space-m; }
-  .avatar { inline-size: g.$control; block-size: g.$control; font-size: g.$heading; }
-  .profileText span, .profileChevron { display: block; }
+  .brand { font-size: 1.1875rem; gap: calc(.3125rem + 2px); font-weight: g.$black; }
+  .tools { gap: .5625rem; }
+  .tools :is(.parentButton, .soundButton) { --floating-button-diameter: 2.875rem; }
+  .tools .profile {
+    gap: .5625rem;
+    padding: .3125rem .625rem .3125rem .3125rem;
+    font-size: g.$small;
+    line-height: 1.15;
+  }
+  .avatar {
+    inline-size: 2.375rem;
+    block-size: 2.375rem;
+    color: #5539bd;
+    background: #ffdc72;
+    font-size: 1.125rem;
+    font-weight: g.$black;
+  }
+  .profileText {
+    b { display: block; font-weight: g.$black; padding-inline: 0; }
+    span { display: block; margin-block-start: .1875rem; font-size: .6875rem; }
+  }
+  .profileChevron { display: block; flex: none; }
 }
 
 
@@ -136,4 +186,21 @@
   .mobileOnly { display: inline-grid; }
   .title { display: inline-block; }
   .tabletNavigation, .brand, .tools { display: none; }
+}
+
+.cupilupMark { display: block; flex: none; border-radius: g.$radius-round; }
+
+.mobileOnly.mobileBrand {
+  inline-size: g.$compact-nav-item-size;
+  block-size: g.$compact-nav-item-size;
+  padding: 0;
+  border: 0;
+  @include g.brand-glass(#1c6a81);
+  .cupilupMark { inline-size: 100%; block-size: 100%; }
+}
+
+.mobileOnly.mobileSound {
+  // Match the more compact Figma sound control, without shrinking the logo.
+  --floating-button-diameter: 2.75rem;
+  @include g.navigation-glass;
 }

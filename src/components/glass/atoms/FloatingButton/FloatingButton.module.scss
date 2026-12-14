@@ -1,5 +1,43 @@
 @use "../../tokens" as g;
 
-.root { @include g.control; @include g.surface; width: g.$control-large; height: g.$control-large; display: inline-grid; place-items: center; border-radius: 50%; color: var(--glass-accent-strong, #{g.$violetDark}); @include g.control-states; @include g.frost;
-  @media (max-width: 480px) { width: g.$control; height: g.$control; }
+.root {
+  --float-button-size: #{g.$control-large};
+  @include g.control;
+  @include g.surface;
+  position: relative;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  --float-button-diameter: var(--floating-button-diameter, var(--float-button-size));
+  inline-size: var(--float-button-diameter);
+  block-size: var(--float-button-diameter);
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  border-radius: g.$radius-round;
+  color: var(--glass-accent-strong, #{g.$violetDark});
+  @include g.control-states;
+  @include g.frost;
+
+  > span { display: grid; place-items: center; }
+  > span[aria-hidden] > svg {
+    // Keep the 18:38 icon-to-button ratio at every diameter.
+    inline-size: calc(var(--float-button-diameter) * 18 / 38);
+    block-size: calc(var(--float-button-diameter) * 18 / 38);
+  }
+  @media (max-width: 480px) { --float-button-size: #{g.$control}; }
+}
+.root[data-size="compact"] {
+  --float-button-size: 2.375rem;
+  // Match the visible circle without shrinking the touch target.
+  &::before { content: ""; position: absolute; inset: -.1875rem; }
+}
+.root[data-variant="tinted"] {
+  border: 1px solid var(--floating-button-border, transparent);
+  color: var(--floating-button-ink, var(--glass-accent-strong, #{g.$violetDark}));
+  background: var(--floating-button-background, rgba(255,255,255,.74));
+  box-shadow: none;
+  &:focus-visible { outline-color: var(--floating-button-focus, var(--glass-accent-strong, #{g.$violetDark})); }
+  @media (hover: hover) { &:hover:enabled { background: #fff; } }
 }

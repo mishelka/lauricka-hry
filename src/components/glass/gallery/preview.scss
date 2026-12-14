@@ -1,5 +1,6 @@
 @use "../colors" as c;
 @use "../fonts" as f;
+@use "../font-faces";
 
 *, *::before, *::after { box-sizing: border-box; }
 body {

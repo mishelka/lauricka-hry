@@ -14,3 +14,14 @@ $icon-l: $grid * 4; // 32 px
 $icon-xl: $grid * 6; // 48 px
 $control: $grid * 6;
 $control-large: $grid * 7;
+$compact-nav-item-size: 3.125rem; // 50 px
+
+// Shared page layout breakpoints (768 and 1024 CSS px at a 16 px base).
+$screen-intermediate: 48rem;
+$screen-tablet: 64rem;
+// Shared shell: bottom navigation through 900 CSS px, upper navigation above it.
+$navigation-compact-max: 900px;
+$catalog-single-column-max: 390px;
+$progress-two-column-max: 640px;
+$progress-single-column-max: 420px;
+$screen-content-max: 78rem;

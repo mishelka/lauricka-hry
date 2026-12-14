@@ -11,6 +11,14 @@ $radius-s: s.$grid * 2;
 $radius-m: s.$grid * 3;
 $radius-l: s.$grid * 4;
 $radius-pill: s.$grid * 128;
+$radius-round: 50%;
+$radius-feature-card: 2.5rem;
+$radius-catalog-card: 1.75rem;
+$radius-catalog-card-compact: 1.1875rem;
+$radius-catalog-art: 1.375rem;
+$radius-catalog-art-compact: .875rem;
+$radius-profile-card: 1.875rem;
+$radius-floating-nav: $radius-l;
 $slide-time: 280ms;
 $slide-easing: cubic-bezier(.22, 1, .36, 1);
 $shadow: 0 s.$space-xs s.$space-m color.change(c.$shadow-base, $alpha: $shadow-opacity),
@@ -23,14 +31,106 @@ $shadow: 0 s.$space-xs s.$space-m color.change(c.$shadow-base, $alpha: $shadow-o
   @if $radius != null { border-radius: $radius; }
 }
 
-@mixin frost {
-  @supports (backdrop-filter: blur(1px)) {
-    background: color.change(c.$glass-base, $alpha: $opacity);
-    background: color-mix(in srgb, var(--glass-surface, #{c.$glass-base}) #{$opacity * 100%}, transparent);
-    backdrop-filter: blur($blur) saturate($saturation);
+@mixin frost($tint-opacity: $opacity, $radius: $blur, $color-saturation: $saturation, $tint: null) {
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @if $tint {
+      background: color.change($tint, $alpha: $tint-opacity);
+    } @else {
+      background: color.change(c.$glass-base, $alpha: $tint-opacity);
+      background: color-mix(in srgb, var(--glass-surface, #{c.$glass-base}) #{$tint-opacity * 100%}, transparent);
+    }
+    -webkit-backdrop-filter: blur($radius) saturate($color-saturation);
+    backdrop-filter: blur($radius) saturate($color-saturation);
   }
 }
 
+// Match the Figma Make navigation material without making cards more transparent.
+@mixin navigation-glass {
+  @include surface($radius-pill);
+  border-color: color.change(c.$white, $alpha: .5);
+  box-shadow: 0 .5625rem 1.375rem rgba(55, 65, 108, .2),
+    inset 0 1px 0 color.change(c.$white, $alpha: .65);
+  @include frost(.42, s.$space-l + s.$space-xs, 145%);
+}
+
+
+// Tinted glass behind opaque logo artwork.
+@mixin brand-glass($tint) {
+  background: $tint;
+  box-shadow: $shadow, inset 0 0 0 1px rgba(255, 255, 255, .36),
+    inset 0 -2px 4px rgba(14, 53, 65, .20);
+  @include frost(.78, s.$space-l + s.$space-xs, 145%, $tint);
+}
+
+@mixin paper-card($radius: $radius-l) {
+  border: 1px solid c.$white;
+  border-radius: $radius;
+  background: c.$white;
+  box-shadow: 0 .1875rem .5625rem rgba(55, 65, 108, .10), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+// The white fallback also keeps the text legible when backdrop-filter is unsupported.
+@mixin content-glass($kind: card, $radius: null) {
+  @include paper-card($radius);
+  $paint: rgba(255, 255, 255, .62);
+  $blur: 1.375rem;
+  $filter: saturate(135%);
+  border-color: rgba(255, 255, 255, .5);
+  @if $kind == catalog {
+    $paint: rgba(255, 255, 255, .86);
+  } @else if $kind == profile {
+    $paint: color-mix(in srgb, var(--glass-accent) 12%, transparent);
+    $filter: null;
+    border-color: rgba(255, 255, 255, .78);
+  } @else if $kind == summary {
+    $warmth: radial-gradient(ellipse at 8% 85%, rgba(255, 218, 134, .42), transparent 56%);
+    background: $warmth, c.$white;
+    $paint: ($warmth, rgba(255, 255, 255, .58));
+    $blur: s.$space-l;
+    $filter: null;
+  } @else if $kind == tile {
+    $paint: rgba(255, 255, 255, .68);
+    border-color: rgba(255, 255, 255, .76);
+    box-shadow: none;
+  } @else if $kind == inset {
+    $paint: rgba(255, 255, 255, .6);
+    box-shadow: none;
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background: $paint;
+    -webkit-backdrop-filter: blur($blur) $filter;
+    backdrop-filter: blur($blur) $filter;
+  }
+}
+
+@mixin glass-card-hover-shadow {
+  box-shadow: 0 .6875rem 1.625rem rgba(55, 65, 108, .19), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+
+// Figma's cards lift by 3px; glass controls keep their position and only deepen the shadow.
+@mixin glass-hover($lift: false) {
+  @media (hover: hover) {
+    @if $lift { position: relative; }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: box-shadow .2s ease, translate .2s ease;
+    }
+    &:hover {
+      @include glass-card-hover-shadow;
+      @if $lift {
+        @media (prefers-reduced-motion: no-preference) {
+          translate: 0 -3px;
+          // Keep the original bottom edge hoverable as the card moves away from it.
+          &::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 -3px;
+            block-size: 3px;
+          }
+        }
+      }
+    }
+  }
+}
 
 @mixin selection-surface {
   background: var(--glass-background, #{c.$selected});

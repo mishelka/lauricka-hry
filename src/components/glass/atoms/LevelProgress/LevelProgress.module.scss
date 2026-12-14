@@ -1,0 +1,18 @@
+@use "../../tokens" as g;
+.root {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: .1875rem;
+  min-inline-size: 0;
+  > span {
+    block-size: .375rem;
+    border-radius: g.$radius-pill;
+    background: var(--level-track, #{g.$track});
+  }
+  > [data-done] { background: var(--level-fill, var(--glass-accent-strong, #{g.$violet})); }
+}
+@media (forced-colors: active) {
+  .root > span { border: 1px solid CanvasText; }
+  .root > [data-done] { background: Highlight; forced-color-adjust: none; }
+}

@@ -1,7 +1,10 @@
 @use "../../components/glass/tokens" as g;
-.root { display: grid; gap: g.$space-l; }
-.intro { display: grid; justify-items: start; gap: g.$space-s; }
-.grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: g.$space-m;
-  article > :first-child { max-inline-size: 8rem; max-block-size: 8rem; justify-self: center; }
+.root { display: grid; gap: g.$space-m; }
+.heading { margin: 0; color: g.$ink; font: g.$black clamp(1.5rem, 3.5vw, 2rem)/1.1 g.$font; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: g.$space-m; }
+
+@media (width > #{g.$navigation-compact-max}) {
+  .root { gap: .75rem; }
+  .heading { font-size: 1.875rem; line-height: 1.12; letter-spacing: -.035em; }
 }
+.srOnly { @include g.srOnly; }

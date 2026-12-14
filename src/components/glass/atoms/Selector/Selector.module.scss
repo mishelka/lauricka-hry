@@ -6,11 +6,25 @@
   min-inline-size: 0;
   padding: g.$space-xs;
   @include g.frost;
+  @include g.glass-hover;
 }
-.track { display: flex; flex-wrap: wrap; gap: g.$space-xs; min-inline-size: 0; position: relative; }
+.track { --selection-gap: #{g.$space-xs}; display: flex; flex-wrap: wrap; gap: var(--selection-gap); min-inline-size: 0; position: relative; }
+.track[data-segmented] { flex-wrap: nowrap; }
 .legend, .input { @include g.srOnly; }
 
 .option { flex: 1 1 0; min-inline-size: 0; position: relative; }
+// Equal segments follow the floating track on phones; larger widths hug the label text.
+.track[data-adaptive-width] > :global([data-selector-geometry="measured"]) { display: none; }
+@container glass-screen (min-width: #{g.$screen-intermediate}) {
+  .track[data-adaptive-width] {
+    .option { flex: 0 0 auto; }
+    > :global([data-selector-geometry="segment"]) { display: none; }
+    > :global([data-selector-geometry="measured"]) { display: block; }
+  }
+}
+@media (forced-colors: active) {
+  .track[data-adaptive-width] > :global([data-selector-indicator]) { display: none; }
+}
 .label {
   @include g.control;
   display: grid;
@@ -23,6 +37,12 @@
   font-weight: g.$semibold;
   @include g.control-states;
   @media (max-width: 480px) { padding-inline: g.$space-s; font-size: g.$small; }
+}
+.label[data-selector-with-icon] {
+  display: flex;
+  justify-content: center;
+  gap: .375rem;
+  > svg { flex: none; }
 }
 .input:checked + .label { color: g.$ink; font-weight: g.$bold; }
 .root[data-has-indicator="false"] .input:checked + .label { @include g.selection-surface; }

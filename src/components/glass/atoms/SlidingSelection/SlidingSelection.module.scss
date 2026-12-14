@@ -9,6 +9,13 @@
   transition: transform g.$slide-time g.$slide-easing, width g.$slide-time g.$slide-easing, height g.$slide-time g.$slide-easing;
 }
 
+.segment {
+  inset-block: 0;
+  inset-inline: calc(var(--selection-index) * (100% + var(--selection-gap)) / var(--selection-count)) auto;
+  inline-size: calc((100% - (var(--selection-count) - 1) * var(--selection-gap)) / var(--selection-count));
+  transition: inset-inline-start g.$slide-time g.$slide-easing;
+}
+
 @media (prefers-reduced-motion: reduce) { .pill { transition: none; } }
 @media (forced-colors: active) { .pill { display: none; } }
 

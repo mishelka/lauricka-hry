@@ -1,0 +1,82 @@
+{
+  "mint-herb-flower": {
+    "file": "mint-herb-flower.jpg",
+    "taxon": "Mentha spicata",
+    "author": "Valugi",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mentha_spicata_flowers.jpg"
+  },
+  "thyme-herb-flower": {
+    "file": "thyme-herb-flower.jpg",
+    "taxon": "Thymus serpyllum",
+    "author": "Borealis55",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Thymus_serpyllum_flowering_plants.jpg"
+  },
+  "sage-herb-flower": {
+    "file": "sage-herb-flower.jpg",
+    "taxon": "Salvia officinalis",
+    "author": "Smartse",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Salvia_officinalis_close_up.jpg"
+  },
+  "lemon-balm-herb-flower": {
+    "file": "lemon-balm-herb-flower.jpg",
+    "taxon": "Melissa officinalis",
+    "author": "Manuel Anastácio",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Melissa_officinalis_flower.jpg"
+  },
+  "chamomile-herb-flower": {
+    "file": "chamomile-herb-flower.jpg",
+    "taxon": "Matricaria chamomilla",
+    "author": "Rasbak",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Matricaria_chamomilla_flower_(01).jpg"
+  },
+  "basil-herb-flower": {
+    "file": "basil-herb-flower.jpg",
+    "taxon": "Ocimum basilicum",
+    "author": "Sten",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ocimum-basilicum-flowers.jpg"
+  },
+  "rosemary-herb-flower": {
+    "file": "rosemary-herb-flower.jpg",
+    "taxon": "Salvia rosmarinus",
+    "author": "Remont",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Salvia_rosmarinus_(10-04-2020),_vue_en_gros_plan.jpg"
+  },
+  "oregano-herb-flower": {
+    "file": "oregano-herb-flower.jpg",
+    "taxon": "Origanum vulgare",
+    "author": "Sten Porse",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:2019-07-24_Origanum-vulgare-flower-head.jpg"
+  },
+  "marjoram-herb-flower": {
+    "file": "marjoram-herb-flower.jpg",
+    "taxon": "Origanum majorana",
+    "author": "Javier martin",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Origanum_majorana_FlowerCloseup_DehesaBoyaldePuertollano.jpg"
+  },
+  "chives-herb-flower": {
+    "file": "chives-herb-flower.jpg",
+    "taxon": "Allium schoenoprasum",
+    "author": "Donar Reiskoffer",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Allium_schoenoprasum,_flowers.jpg"
+  }
+}

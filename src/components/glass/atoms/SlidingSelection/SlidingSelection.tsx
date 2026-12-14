@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import s from "./SlidingSelection.module.scss";
 
 type Frame = { x: number; y: number; width: number; height: number };
@@ -41,9 +41,16 @@ export function useSlidingSelection(activeSelector: string, layout: unknown, cur
   return { track, frame };
 }
 
-export function SlidingSelection({ frame, tone = "soft" }: { frame: Frame | null; tone?: "soft" | "accent" }) {
+export function SlidingSelection({ frame, segment, tone = "soft" }: {
+  frame: Frame | null;
+  segment?: { index: number; count: number };
+  tone?: "soft" | "accent";
+}) {
+  // In an equal-width strip, geometry can follow the track directly instead of lagging a resize.
+  if (segment) return <span className={`${s.pill} ${s.segment}`} data-selector-indicator data-selector-geometry="segment" data-tone={tone} aria-hidden="true"
+    style={{ "--selection-index": segment.index, "--selection-count": segment.count } as CSSProperties} />;
   if (!frame) return null;
-  return <span className={s.pill} data-selector-indicator data-tone={tone} aria-hidden="true" style={{
+  return <span className={s.pill} data-selector-indicator data-selector-geometry="measured" data-tone={tone} aria-hidden="true" style={{
     transform: `translate(${frame.x}px, ${frame.y}px)`, width: frame.width, height: frame.height,
   }} />;
 }

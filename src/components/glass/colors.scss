@@ -1,5 +1,6 @@
 $ink: #1d2341;
 $muted: #4a5270;
+$progress-count-ink: #4a5672;
 $violet: #5846bd;
 $violetDark: #3d278e;
 $yellow: #ffd44f;
@@ -61,6 +62,12 @@ $game-counting-surface: #fff0dc;
 $game-counting-ink: #a44c12;
 $game-slovak-surface: #e4f3e8;
 $game-slovak-ink: #206247;
+
+// CupiLupi subject colors use the two faces from the logo.
+$catalog-math-tint: #ffd4e5;
+$catalog-math-text: #a82969;
+$catalog-slovak-tint: #c2f3f4;
+$catalog-slovak-text: #1c6a81;
 
 // Mastery colours are semantic and remain stable across colour themes.
 $mastery-mastered: #10b981;

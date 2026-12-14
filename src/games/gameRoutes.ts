@@ -1,16 +1,15 @@
 import type { ComponentType } from "react";
 import * as legacy from "../../react/src/games/index.js";
 import { getLevelStars } from "../../react/src/utils/player.js";
-import { VYBRANE_B_GROUPS } from "../../react/src/data/vybraneBSlova.js";
-import { VYBRANE_M_GROUPS } from "../../react/src/data/vybraneMSlova.js";
-import { VYBRANE_P_GROUPS } from "../../react/src/data/vybranePSlova.js";
-import { VYBRANE_R_GROUPS } from "../../react/src/data/vybraneRSlova.js";
-import { VYBRANE_S_GROUPS } from "../../react/src/data/vybraneSSlova.js";
-import { VYBRANE_V_GROUPS } from "../../react/src/data/vybraneVSlova.js";
+import { wordSections } from "../features/prototype/wordsResume";
+import { PreschoolMath } from "./PreschoolMath";
+import { PreschoolLetters } from "./PreschoolLetters";
 
 type Subject = "matematika" | "slovencina" | "odmeny";
 type GameDefinition = { route: `/${string}`; title: string; subject: Subject; component: ComponentType };
 export const gameRoutes = [
+  { route: "/predskolske-ratanie", title: "Plus a mínus do 10", subject: "matematika", component: PreschoolMath },
+  { route: "/predskolske-pismenka", title: "Písmenká", subject: "slovencina", component: PreschoolLetters },
   { route: "/ratanie", title: "Plus a mínus", subject: "matematika", component: legacy.RatanieGame },
   { route: "/adaptivne-opakovanie", title: "Krát a deleno", subject: "matematika", component: legacy.AdaptivneOpakovanieGame },
   { route: "/kvietkova-pyramida", title: "Kvietky", subject: "matematika", component: legacy.PyramidGardenGame },
@@ -35,18 +34,13 @@ export const gameRoutes = [
 ] as const satisfies readonly GameDefinition[];
 export type GameRoute = typeof gameRoutes[number]["route"];
 
-const letterOrder = ["B", "M", "P", "R", "S", "V", "Z"] as const;
-const prerequisiteCounts = [VYBRANE_B_GROUPS.length, VYBRANE_M_GROUPS.length, VYBRANE_P_GROUPS.length,
-  VYBRANE_R_GROUPS.length, VYBRANE_S_GROUPS.length, VYBRANE_V_GROUPS.length] as const;
-
 export function getPlayableRoute(path: string) {
   const match = /^\/vybrane-([bmprsvz])$/.exec(path);
   if (!match) return path;
-  const index = letterOrder.findIndex(letter => letter.toLowerCase() === match[1]);
-  const unlocked = letterOrder.slice(0, index).every((letter, previous) => {
-    const count = prerequisiteCounts[previous];
-    const stars: number[] = getLevelStars(`vybrane${letter}`, count);
-    return stars.filter(value => value === 5).length === count;
+  const index = wordSections.findIndex(section => section.route === path);
+  const unlocked = wordSections.slice(0, index).every(({ id, total }) => {
+    const stars: number[] = getLevelStars(id, total);
+    return stars.filter(value => value === 5).length === total;
   });
   return unlocked ? path : "/vybrane-b";
 }

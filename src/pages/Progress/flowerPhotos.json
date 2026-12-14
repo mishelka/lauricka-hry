@@ -1,0 +1,782 @@
+[
+  [
+    {
+      "file": "01-flower.webp",
+      "taxon": "Taraxacum officinale",
+      "author": "Greg Hume",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:DandelionFlower.jpg"
+    },
+    {
+      "file": "01-stages.webp",
+      "taxon": "Taraxacum officinale",
+      "author": "Kitten Goes Meow",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Two_stages_in_the_life_cycle_of_a_dandelion_(Taraxacum_officinale)_–_flower_head_and_seed_head.jpg"
+    },
+    {
+      "file": "01-2.webp",
+      "taxon": "Taraxacum officinale",
+      "author": "Jason Grant",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/127729932",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "02-2.webp",
+      "taxon": "Bellis perennis",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/103642455",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "file": "02-3.webp",
+      "taxon": "Bellis perennis",
+      "author": "Karim Haddad",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/107314466",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "02-4.webp",
+      "taxon": "Bellis perennis",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/643553693",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  [
+    {
+      "file": "03-2.webp",
+      "taxon": "Papaver rhoeas",
+      "author": "Eleftherios Katsillis",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/114734674",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "03-1.webp",
+      "taxon": "Papaver rhoeas",
+      "author": "Andrew Bazdyrev",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/77613327",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "03-3.webp",
+      "taxon": "Papaver rhoeas",
+      "author": "Kai Löhr",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/453568035",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "04-1.webp",
+      "taxon": "Centaurea cyanus",
+      "author": "Douglas Goldman",
+      "license": "CC BY-SA",
+      "source": "https://www.inaturalist.org/photos/143259272",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "04-2.webp",
+      "taxon": "Centaurea cyanus",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/411616276",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "file": "04-3.webp",
+      "taxon": "Centaurea cyanus",
+      "author": "Alexis Tinker-Tsavalas",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/107659241",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "chicory-flower.jpg",
+      "taxon": "Cichorium intybus",
+      "author": "Norbert Nagel, Mörfelden-Walldorf, Germany",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Cichorium_intybus_-_Chicory_flower_-_Wegwarte_01.jpg"
+    },
+    {
+      "file": "05-4.webp",
+      "taxon": "Cichorium intybus",
+      "author": "Karim Haddad",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/235072353",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "05-1.webp",
+      "taxon": "Cichorium intybus",
+      "author": "aarongunnar",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/4438199",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "06-1.webp",
+      "taxon": "Viola odorata",
+      "author": "Katerina Kalogerini",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/63654949",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "06-4.webp",
+      "taxon": "Viola odorata",
+      "author": "Patrick Hacker",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/115899053",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "06-2.webp",
+      "taxon": "Viola odorata",
+      "author": "Daniel Cahen",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/614313228",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "07-3.webp",
+      "taxon": "Ranunculus acris",
+      "author": "Douglas Goldman",
+      "license": "CC BY-SA",
+      "source": "https://www.inaturalist.org/photos/178823025",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "07-4.webp",
+      "taxon": "Ranunculus acris",
+      "author": "Antoine MARNAT",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/664320895",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "07-2.webp",
+      "taxon": "Ranunculus acris",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/448649013",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  [
+    {
+      "file": "08-4.webp",
+      "taxon": "Trifolium pratense",
+      "author": "Sandy Wolkenberg",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/53513214",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "08-3.webp",
+      "taxon": "Trifolium pratense",
+      "author": "Tom Norton",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/134548580",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "08-2.webp",
+      "taxon": "Trifolium pratense",
+      "author": "Tom Scavo",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/458215806",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "09-4.webp",
+      "taxon": "Myosotis sylvatica",
+      "author": "richyfourtytwo",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/191529848",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "09-2.webp",
+      "taxon": "Myosotis sylvatica",
+      "author": "Mara Christensen",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/72358563",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "09-3.webp",
+      "taxon": "Myosotis sylvatica",
+      "author": "Saryu Mae 前 朝琉",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/447484619",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "10-2.webp",
+      "taxon": "Achillea millefolium",
+      "author": "Kieran Roy Powell",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/328702748",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "10-3.webp",
+      "taxon": "Achillea millefolium",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/592777144",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "file": "yarrow-flower.jpg",
+      "taxon": "Achillea millefolium",
+      "author": "Jane S. Richardson ( talk · contribs )",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Yarrow_Achillea_millefolium_close.jpg"
+    }
+  ],
+  [
+    {
+      "file": "11-2.webp",
+      "taxon": "Tulipa gesneriana",
+      "author": "Joseph D Kurtz",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/17819774",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "11-1.webp",
+      "taxon": "Tulipa gesneriana",
+      "author": "Rebecca Ray",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/38071897",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "11-3.webp",
+      "taxon": "Tulipa gesneriana",
+      "author": "Георгий Виноградов (Georgy Vinogradov)",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/501064051",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "12-4.webp",
+      "taxon": "Iris sabina",
+      "author": "Vincenzo Lattanzi",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/196965167",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "12-1.webp",
+      "taxon": "Iris tingitana",
+      "author": "Valentin Moser",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/15092200",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "12-3.webp",
+      "taxon": "Iris thoroldii ionantha",
+      "author": "Carlos Martorell",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/23561788",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "13-1.webp",
+      "taxon": "Helianthus annuus",
+      "author": "Michelle W. （鍾偉瑋）",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/98056702",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "13-3.webp",
+      "taxon": "Helianthus annuus",
+      "author": "Jay Pruett",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/155296308",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "13-4.webp",
+      "taxon": "Helianthus annuus",
+      "author": "Michelle W. （鍾偉瑋）",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/80245832",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "rose-eden-flower.jpg",
+      "taxon": "Rosa ‘Pierre de Ronsard’",
+      "author": "JLPC",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Rose4_Ronsard_FR_2013.jpg"
+    },
+    {
+      "file": "rose-peace-flower.jpg",
+      "taxon": "Rosa ‘Peace’",
+      "author": "পাপৰি বৰা",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Rosa_%27Peace%27.jpg"
+    },
+    {
+      "file": "rose-ingrid-flower.jpg",
+      "taxon": "Rosa ‘Ingrid Bergman’",
+      "author": "Miguel Mendez from Malahide, Ireland",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Rosa_Ingrid_Bergman_(7376469430).jpg"
+    }
+  ],
+  [
+    {
+      "file": "15-4.webp",
+      "taxon": "Lilium candidum",
+      "author": "Teo Albert",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/659172404",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "15-2.webp",
+      "taxon": "Lilium candidum",
+      "author": "Ioannis Magouras",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/679582644",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "15-3.webp",
+      "taxon": "Lilium candidum",
+      "author": "Ioannis Magouras",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/679582621",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "16-1.webp",
+      "taxon": "Lavandula angustifolia",
+      "author": "Patrick Hacker",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/143927013",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "16-3.webp",
+      "taxon": "Lavandula angustifolia",
+      "author": "Joss Carr",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/412644508",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "16-4.webp",
+      "taxon": "Lavandula angustifolia",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/314800158",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  [
+    {
+      "file": "17-1.webp",
+      "taxon": "Paeonia officinalis",
+      "author": "Yves Bas",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/107571541",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "17-2.webp",
+      "taxon": "Paeonia officinalis huthii",
+      "author": "Clément Maouche",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/367665134",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "17-4.webp",
+      "taxon": "Paeonia officinalis",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/341605452",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  [
+    {
+      "file": "18-2.webp",
+      "taxon": "Aquilegia vulgaris",
+      "author": "Gabriele Pradelli",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/535296815",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "18-1.webp",
+      "taxon": "Aquilegia vulgaris",
+      "author": "xulescu_g",
+      "license": "CC BY-SA",
+      "source": "https://www.inaturalist.org/photos/208962549",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "18-4.webp",
+      "taxon": "Aquilegia vulgaris",
+      "author": "cigazze",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/380811150",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "19-2.webp",
+      "taxon": "Crocus heuffelianus",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/267768591",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "file": "19-1.webp",
+      "taxon": "Crocus heuffelianus",
+      "author": "Mario Zuti",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/476016657",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "19-3.webp",
+      "taxon": "Crocus heuffelianus",
+      "author": "olrett",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/184820613",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "20-2.webp",
+      "taxon": "Dahlia pinnata",
+      "author": "Chris Ecroyd",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/466857619",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "20-3.webp",
+      "taxon": "Dahlia pinnata",
+      "author": "Shaun Swanepoel",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/60711076",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "20-1.webp",
+      "taxon": "Dahlia pinnata",
+      "author": "Raúl A. Ruiz M.",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/567593402",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "21-1.webp",
+      "taxon": "Cypripedium calceolus",
+      "author": "Nigel Voaden",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/18869156",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "21-2.webp",
+      "taxon": "Cypripedium calceolus",
+      "author": "Dmitry Kulakov",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/53112035",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "21-4.webp",
+      "taxon": "Cypripedium calceolus",
+      "author": "Julien Renoult",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/14074745",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "22-2.webp",
+      "taxon": "Leontopodium nivale alpinum",
+      "author": "Ana Garcia",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/542379769",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "22-1.webp",
+      "taxon": "Leontopodium nivale alpinum",
+      "author": "Karsten Rohweder",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/147603169",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "22-3.webp",
+      "taxon": "Leontopodium nivale alpinum",
+      "author": "Gergely Nigg",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/156319805",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "23-2.webp",
+      "taxon": "Pulsatilla vulgaris",
+      "author": "Donald Davesne",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/275112526",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "23-3.webp",
+      "taxon": "Pulsatilla vulgaris",
+      "author": "bernhard_hiller",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/357547615",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "23-4.webp",
+      "taxon": "Pulsatilla vulgaris",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/190056756",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  [
+    {
+      "file": "24-2.webp",
+      "taxon": "Gentiana acaulis",
+      "author": "Jacek Pietruszewski",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/133858134",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "24-3.webp",
+      "taxon": "Gentiana acaulis",
+      "author": "Jacek Pietruszewski",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/96459787",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "24-1.webp",
+      "taxon": "Gentiana acaulis",
+      "author": "Wolfgang Jauch",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/74148202",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "25-1.webp",
+      "taxon": "Lilium martagon",
+      "author": "Matteo Negro",
+      "license": "CC BY-SA",
+      "source": "https://www.inaturalist.org/photos/528501501",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "25-2.webp",
+      "taxon": "Lilium martagon",
+      "author": "Katrin Simon",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/301913728",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "25-3.webp",
+      "taxon": "Lilium martagon",
+      "author": "Karsten Rohweder",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/50600497",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "26-1.webp",
+      "taxon": "Fritillaria imperialis",
+      "author": "Marco Zaccaria Di Fraia",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/633147358",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "26-3.webp",
+      "taxon": "Fritillaria imperialis",
+      "author": "David Pereira",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/633922078",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "26-2.webp",
+      "taxon": "Fritillaria imperialis",
+      "author": "Galyna Mykytynets",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/504429136",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "27-2.webp",
+      "taxon": "Nelumbo nucifera",
+      "author": "Radek Walkowiak",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/47429442",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "27-4.webp",
+      "taxon": "Nelumbo nucifera",
+      "author": "Sagnik Dutta Roy",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/485137767",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "27-3.webp",
+      "taxon": "Nelumbo nucifera",
+      "author": "Fabien Piednoir",
+      "license": "CC BY-SA",
+      "source": "https://www.inaturalist.org/photos/10033120",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "28-3.webp",
+      "taxon": "Meconopsis baileyi",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/672690611",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "file": "28-1.webp",
+      "taxon": "Meconopsis baileyi",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/677517770",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "file": "blue-poppy-flower.jpg",
+      "taxon": "Meconopsis baileyi",
+      "author": "Photo by and (c)2008 Derek Ramsey ( Ram-Man ). Co-attribution must be given to the Chanticleer Garden.",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Blue_Poppy_Meconopsis_sp_Pair_1000px.jpg"
+    }
+  ],
+  [
+    {
+      "file": "29-3.webp",
+      "taxon": "Cattleya trianae",
+      "author": "GERMAN LEONEL SARMIENTO CRUZ",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/47433788",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "29-1.webp",
+      "taxon": "Cattleya labiata",
+      "author": "Carlos Otávio Gussoni",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/253889943",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "29-2.webp",
+      "taxon": "Cattleya labiata",
+      "author": "Gustavo Sandres",
+      "license": "CC BY-SA",
+      "source": "https://www.inaturalist.org/photos/348451836",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  [
+    {
+      "file": "30-2.webp",
+      "taxon": "Passiflora caerulea",
+      "author": "",
+      "license": "CC0",
+      "source": "https://www.inaturalist.org/photos/472918577",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "file": "30-4.webp",
+      "taxon": "Passiflora caerulea",
+      "author": "Pablo Bombín",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/438573732",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "30-1.webp",
+      "taxon": "Passiflora caerulea",
+      "author": "Andrea Gantzer",
+      "license": "CC BY",
+      "source": "https://www.inaturalist.org/photos/484358495",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ]
+]

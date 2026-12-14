@@ -3,11 +3,14 @@
 .intro { justify-items: start; gap: g.$space-s; }
 .identity {
   grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  @include g.content-glass(profile, g.$radius-profile-card);
   .form { grid-column: 1 / -1; }
 }
+.age { display: flex; flex-wrap: wrap; gap: g.$space-xs g.$space-s; margin: g.$space-xs 0; color: g.$muted; }
+.age strong { color: g.$ink; }
 .avatar {
   display: grid; place-items: center;
-  inline-size: g.$control-large; aspect-ratio: 1; border-radius: 50%;
+  inline-size: g.$control-large; aspect-ratio: 1; border-radius: g.$radius-round;
   font-size: g.$heading; font-weight: g.$bold; color: g.$violetDark; background: g.$yellow;
 }
 .form {

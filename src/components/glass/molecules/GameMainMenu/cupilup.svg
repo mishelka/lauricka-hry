@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>#glass:target + .badge { display: none; }</style>
+  <g id="glass"/>
+  <circle class="badge" cx="32" cy="32" r="32" fill="#1C6A81"/>
+  <path d="M17 49.5c8.5-.7 23-5 30.5-12.5" fill="none" stroke="#E8FAFC" stroke-width="2.4" stroke-linecap="round"/>
+  <g stroke="#FFFFFF" stroke-width="1.7">
+    <circle cx="23" cy="34" r="9" fill="#C2F3F4"/>
+    <circle cx="41" cy="27.5" r="10.3" fill="#FFD4E5"/>
+  </g>
+  <g fill="#1C6A81">
+    <circle cx="21" cy="33.9" r="1.05"/><circle cx="25" cy="33.9" r="1.05"/>
+    <circle cx="38.7" cy="27.4" r="1.12"/><circle cx="43.3" cy="27.4" r="1.12"/>
+  </g>
+</svg>

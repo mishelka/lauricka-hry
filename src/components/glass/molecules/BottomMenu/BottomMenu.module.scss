@@ -8,15 +8,31 @@
   background: var(--glass-background);
   padding-block-end: max(#{g.$space-s}, env(safe-area-inset-bottom, 0px));
 }
-.menu { inline-size: 100%; }
+.root .menu { inline-size: 100%; @include g.navigation-glass; }
 @media (max-width: 480px) {
   .root[data-sticky] { padding-block-start: g.$space-xs; }
 }
 
 
-.root[data-compact="true"] .menu :global(a) {
-  flex-direction: column;
-  gap: g.$space-2xs;
-  font-size: g.$caption;
-  padding-inline: g.$space-xs;
+.root[data-compact="true"] .menu {
+  padding: .4375rem;
+  border-radius: g.$radius-floating-nav;
+  :global(ul) { gap: .125rem; }
+  :global([data-selector-indicator]) {
+    background: var(--glass-bottom-selection, #eee8ff);
+    box-shadow: none;
+  }
+  :global(a) {
+    flex-direction: column;
+    gap: .1875rem;
+    min-block-size: g.$compact-nav-item-size;
+    padding: .3125rem;
+    border: 0;
+    color: #6c7487;
+    font-size: .625rem;
+    font-weight: g.$black;
+    line-height: 1.5;
+  }
+  :global(a[aria-current="page"]) { color: var(--glass-accent-strong, #{g.$violetDark}); }
+  svg { inline-size: 1.375rem; block-size: 1.375rem; }
 }

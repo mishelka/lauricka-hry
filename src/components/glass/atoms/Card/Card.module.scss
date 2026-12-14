@@ -1,8 +1,17 @@
 @use "../../tokens" as g;
 
-.root { @include g.surface; padding: g.$space-l; border-radius: g.$radius-l; display: grid; align-content: start; gap: (g.$space-s + g.$space-xs); min-width: 0; @include g.frost;
+.root {
+  display: grid;
+  align-content: start;
+  gap: g.$space-s + g.$space-xs;
+  min-inline-size: 0;
+  padding: g.$space-l;
+  @include g.content-glass($radius: g.$radius-l);
+  &:not([data-static], [data-state="locked"], [data-state="comingSoon"], [aria-busy="true"], [role="status"]) {
+    @include g.glass-hover($lift: true);
+  }
   @media (max-width: 480px) { border-radius: g.$radius-m; gap: g.$space-s; padding: g.$space-m; }
 }
 
 .root[data-variant="highlighted"] { border-color: var(--glass-accent, #{g.$violet}); }
-.root[data-variant="muted"] { background: var(--glass-background, #{g.$neutral}); }
+.root[data-variant="muted"] { border-color: g.$neutral; }

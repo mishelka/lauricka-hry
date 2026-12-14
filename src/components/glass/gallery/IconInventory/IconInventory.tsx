@@ -4,16 +4,16 @@ import s from "./IconInventory.module.scss";
 const labels: Record<IconName, string> = {
   arrow: "Späť", backspace: "Zmazať znak", book: "Kniha", calculator: "Kalkulačka",
   check: "Potvrdiť", chevron: "Rozbaliť alebo ďalej", close: "Zavrieť", game: "Hry",
-  home: "Domov", lock: "Zamknuté", mail: "E-mail", menu: "Menu", music: "Hudba",
-  move: "Posunúť", plant: "Rastlinky", play: "Hrať", refresh: "Znova", smile: "Smajlík",
+  home: "Domov", infinity: "Nekonečný mód", lock: "Zamknuté", mail: "E-mail", menu: "Menu", music: "Hudba",
+  move: "Posunúť", plant: "Rastlinky", play: "Hrať", "play-outline": "Spustiť (obrys)", refresh: "Znova", smile: "Smajlík",
   star: "Hviezda", trophy: "Trofej", user: "Profil", volume: "Zvuk",
   "watering-can": "Poliať", mute: "Stlmený zvuk",
 };
 
 const groups: { title: string; names: IconName[] }[] = [
   { title: "Navigácia", names: ["home", "game", "trophy", "user", "menu", "arrow", "chevron"] },
-  { title: "Ovládanie", names: ["play", "check", "close", "backspace", "refresh", "move", "volume", "mute", "music", "lock", "mail"] },
-  { title: "Učenie a odmeny", names: ["book", "calculator", "plant", "watering-can", "smile", "star"] },
+  { title: "Ovládanie", names: ["play", "play-outline", "check", "close", "backspace", "refresh", "move", "volume", "mute", "music", "lock", "mail"] },
+  { title: "Učenie a odmeny", names: ["book", "calculator", "infinity", "plant", "watering-can", "smile", "star"] },
 ];
 
 export function IconInventory() {

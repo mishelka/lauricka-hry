@@ -1,20 +1,29 @@
-import { Badge, Card, MasteryProgress, ProgressBar, Typography } from "../../components/glass/atoms";
-import { GameArtwork } from "../GameArtwork";
+import { MathProgress } from "./MathProgress";
+import type { MathTables } from "./MathTablePicker";
+import type { IconName } from "../../components/glass/atoms/Icon/Icon";
 import type { PreviewProgress } from "../../features/prototype/previewProgress";
+import { GrammarProgress } from "./GrammarProgress";
+import { SmileysProgress } from "./SmileysProgress";
+import { PlantsProgress } from "./PlantsProgress";
 import style from "./ProgressPage.module.scss";
 
-export function ProgressPage({ results }: { results: PreviewProgress }) {
-  return <section className={style.root} aria-labelledby="progress-heading">
-    <header className={style.intro} id="progress-heading">
-      <Badge tone="violet">Tvoje úspechy</Badge>
-      <Typography as="h1" variant="title">Moje pokroky</Typography>
-      <Typography>Pozri sa, čo už vieš a čo si ešte môžeš precvičiť.</Typography>
-    </header>
-    <div className={style.grid}>
-      <Card><GameArtwork type="flowers" /><Typography as="h2" variant="heading">Vypestované kvietky</Typography><ProgressBar label="Vypestované kvietky" value={results.flowers} max={30} /></Card>
-      <Card><GameArtwork type="words" /><Typography as="h2" variant="heading">Vybrané slová</Typography><ProgressBar label="Dokončené úrovne Vybraných slov" value={results.words} max={63} /></Card>
-      <Card><GameArtwork type="addition" /><Typography as="h2" variant="heading">Plus a mínus</Typography><ProgressBar label="Dokončené úrovne Plus a mínus" value={results.plus} max={10} /></Card>
-    </div>
-    <Card><Typography as="h2" variant="heading">Malá násobilka</Typography><MasteryProgress label="Násobenie a delenie" {...results.mastery} /></Card>
+export const progressAreas = [
+  { value: "math", label: "Násobilka", icon: "calculator" },
+  { value: "smileys", label: "Smajlíky", icon: "smile" },
+  { value: "words", label: "Gramatika", icon: "book" },
+  { value: "plants", label: "Rastlinky", icon: "plant" },
+] as const satisfies readonly { value: string; label: string; icon: IconName }[];
+export type ProgressArea = typeof progressAreas[number]["value"];
+
+export function ProgressPage({ results, area, gardenPreviewCount, onPlay, tables, table, onTableChange }: {
+  results: PreviewProgress; area: ProgressArea; gardenPreviewCount?: number; onPlay: (route: string) => void;
+  tables: MathTables; table: number; onTableChange: (table: number) => void;
+}) {
+  return <section className={style.root} aria-labelledby="progress-area-heading">
+    {area !== "smileys" && area !== "plants" && <h2 className={area === "math" ? style.srOnly : style.heading} id="progress-area-heading">{progressAreas.find(option => option.value === area)?.label}</h2>}
+    {area === "words" && <GrammarProgress results={results} onPlay={onPlay} />}
+    {area === "math" && <MathProgress tables={tables} table={table} onTableChange={onTableChange} onPlay={() => onPlay("/adaptivne-opakovanie")} />}
+    {area === "smileys" && <SmileysProgress smileys={results.smileys} />}
+    {area === "plants" && <PlantsProgress finished={results.flowerLevels} plusLevels={results.plusLevels} onPlayHerbs={() => onPlay("/ratanie")} previewCount={gardenPreviewCount} onPlay={() => onPlay("/kvietkova-pyramida")} />}
   </section>;
 }

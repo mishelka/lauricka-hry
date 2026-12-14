@@ -1,0 +1,152 @@
+@use "../../components/glass/tokens" as g;
+
+.root { display: grid; gap: .75rem; }
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: g.$space-xs g.$space-s;
+  h2 { margin: 0; color: g.$ink; font: g.$black clamp(1.375rem, 3.5vw, 1.875rem)/1.12 g.$font; letter-spacing: -.035em; }
+}
+.heading .total {
+  gap: g.$space-xs;
+  padding: .25rem .5625rem;
+  color: g.$progress-count-ink;
+  font-size: .8125rem;
+  background: #f7f5ff;
+  @include g.frost(.62, g.$space-s, 125%, #fff);
+  strong { color: var(--glass-accent-strong, #{g.$violetDark}); }
+}
+.root .garden {
+  --garden-ink: #24664a;
+  --garden-tone: 103, 173, 127;
+  gap: g.$space-s;
+  padding: clamp(.75rem, 2vw, 1.125rem);
+  border-radius: 1.5rem;
+  background: radial-gradient(ellipse at 0 0, rgba(var(--garden-tone), .19), transparent 65%), rgba(255,255,255,.71);
+  &[data-tone="violet"] { --garden-tone: 179, 143, 188; --garden-ink: #665080; }
+  &[data-tone="sky"] { --garden-tone: 115, 160, 190; --garden-ink: #375c76; }
+  &[data-tone="herbs"] { --garden-tone: 140, 181, 78; --garden-ink: #435f19; }
+}
+.gardenHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: g.$space-s;
+  h3 { margin: 0; font: g.$black clamp(1.1875rem, 4vw, 1.625rem)/1.18 g.$font; letter-spacing: -.025em; }
+}
+.kicker { margin: 0; color: var(--garden-ink); font-size: .6875rem; font-weight: g.$black; letter-spacing: .1em; text-transform: uppercase; }
+.subtitle { margin: .125rem 0 0; color: g.$progress-count-ink; font-size: .875rem; font-weight: g.$bold; }
+.gardenHeading .badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .375rem;
+  padding: .3125rem .5625rem;
+  color: var(--garden-ink);
+  background: rgba(var(--garden-tone), .16);
+  font-size: .75rem;
+  strong { font-weight: g.$black; font-variant-numeric: tabular-nums; }
+}
+.divider { block-size: .4375rem; border-radius: g.$radius-pill; background: #dcece3; }
+.bed {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  justify-items: center;
+  gap: clamp(.375rem, 1.1vw, .75rem);
+  margin: 0;
+  padding: clamp(.4375rem, 2vw, .875rem);
+  list-style: none;
+  border: 1px solid #875638;
+  border-radius: 1.1875rem;
+  box-shadow: inset 0 2px 5px rgba(60,33,22,.28);
+  background:
+    radial-gradient(ellipse, rgba(249,207,150,.25) 0 1px, transparent 1.7px) 2px 5px / 13px 17px,
+    radial-gradient(ellipse, rgba(59,31,19,.28) 0 1.2px, transparent 2px) 7px 0 / 19px 23px,
+    radial-gradient(ellipse at 22% 110%, rgba(73,39,24,.43), transparent 58%),
+    linear-gradient(155deg, #aa7752, #795033);
+  li { display: grid; inline-size: 100%; min-inline-size: 0; place-items: center; }
+  @media (max-width: #{g.$progress-two-column-max}) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.bed .spot {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: min(100%, 4.75rem);
+  aspect-ratio: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  border-radius: g.$radius-round;
+  &:focus-visible { @include g.focus; outline-color: #fff3cc; }
+}
+.bed .grown {
+  padding: .125rem;
+  border: 1px solid rgba(var(--garden-tone), .7);
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 .1875rem .4375rem rgba(36,72,54,.18);
+  @media (hover: hover) { &:hover { box-shadow: 0 0 0 2px #fff3cc; } }
+}
+.portrait {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: g.$radius-round;
+  background: url("./flower-gardens.webp") no-repeat;
+  background-size: 600% 500%;
+}
+.herbPortrait {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: g.$radius-round;
+  object-fit: cover;
+}
+.empty { border: 1px dashed rgba(250,221,182,.48); background: rgba(69,34,20,.24); }
+[data-locked="true"] .empty { opacity: .7; }
+.bed .next {
+  position: relative;
+  color: #693f16;
+  border: 2px solid #ffdda0;
+  background: radial-gradient(circle at 40% 30%, #fff9e8, #edc684);
+  box-shadow: 0 0 0 2px #865639, 0 0 0 3px #ecc284, 0 .1875rem .5625rem rgba(55,28,12,.33);
+  @media (hover: hover) { &:hover { background: #fff1c6; } }
+  > :is(img, svg) { display: block; inline-size: 77%; aspect-ratio: 1; object-fit: contain; }
+}
+.playIcon {
+  position: absolute;
+  inset-inline-end: -.0625rem;
+  inset-block-end: -.0625rem;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(1rem, 2.6vw, 1.5rem);
+  aspect-ratio: 1;
+  border-radius: g.$radius-round;
+  color: #fff;
+  background: #24664a;
+  svg[data-size] { inline-size: .75rem; block-size: .75rem; }
+}
+.note {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  color: g.$progress-count-ink;
+  font-size: .8125rem;
+  font-weight: g.$semibold;
+  p { margin: 0; }
+  strong { color: var(--garden-ink); font-weight: g.$black; }
+  a { text-decoration: underline; text-underline-offset: 2px; }
+}
+.root .playMore {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: g.$space-s;
+  margin-block-start: g.$space-xs;
+  background: #24664a;
+  color: #fff;
+  font-weight: g.$black;
+}
+.srOnly { @include g.srOnly; }

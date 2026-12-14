@@ -4,6 +4,7 @@ import { FloatingButton, FloatingBox, Icon, Typography } from "../components/gla
 import { GameLayoutContext as legacyLayoutContext } from "../../react/src/atomic/GameLayout.jsx";
 import { getSoundPreferences, setSoundPreferences, subscribeSoundPreferences } from "../../react/src/utils/learningSounds.js";
 import { gameRoutes, getPlayableRoute } from "./gameRoutes";
+import { PreschoolLetters } from "./PreschoolLetters";
 import s from "./GamePlayer.module.scss";
 
 type Slot = HTMLDivElement | null;
@@ -13,6 +14,7 @@ const LayoutContext = legacyLayoutContext as unknown as Context<LegacyLayout>;
 type Props = {
   route: string;
   onExit: () => void;
+  exitLabel?: string;
   soundEnabled?: boolean;
   onSoundToggle?: () => void;
 };
@@ -24,7 +26,7 @@ export function GamePlayer({ route, ...props }: Props) {
   </MemoryRouter>;
 }
 
-function GameScene({ onExit, soundEnabled, onSoundToggle }: Omit<Props, "route">) {
+function GameScene({ onExit, exitLabel = "Späť na hry", soundEnabled, onSoundToggle }: Omit<Props, "route">) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const playable = getPlayableRoute(pathname);
@@ -83,7 +85,7 @@ function GameScene({ onExit, soundEnabled, onSoundToggle }: Omit<Props, "route">
     <section className={s.root} data-game-route={game?.route}>
       <header ref={toolbar} className={s.toolbar} aria-label="Ovládanie hry">
         <div className={s.navigation}>
-          <FloatingButton label="Späť na hry" icon={<Icon name="arrow" />} onClick={() => parent ? navigate(parent) : onExit()} />
+          <FloatingButton label={exitLabel} icon={<Icon name="arrow" />} onClick={() => parent ? navigate(parent) : onExit()} />
           <div className={s.back} ref={setBackSlot} />
         </div>
         <FloatingBox className={s.titleBox}>
@@ -97,7 +99,8 @@ function GameScene({ onExit, soundEnabled, onSoundToggle }: Omit<Props, "route">
       </header>
       <div className={s.legacy}>
         <div className={s.status} ref={setStatusSlot} />
-        {Engine ? <Engine key={playable} /> : pathname !== "/" && <p role="status">Táto hra nie je dostupná.</p>}
+        {playable === "/predskolske-pismenka" ? <PreschoolLetters soundEnabled={audible} />
+          : Engine ? <Engine key={playable} /> : pathname !== "/" && <p role="status">Táto hra nie je dostupná.</p>}
       </div>
     </section>
   </LayoutContext.Provider>;

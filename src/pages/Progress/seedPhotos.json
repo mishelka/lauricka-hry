@@ -1,0 +1,218 @@
+{
+  "dandelion": {
+    "file": "dandelion.jpg",
+    "taxon": "Taraxacum officinale",
+    "author": "-col-",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Taraxacum_officinale_-_seeds.jpg"
+  },
+  "cornflower": {
+    "file": "cornflower.jpg",
+    "taxon": "Centaurea cyanus",
+    "author": "SergeyBogatov R",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B5%D0%BC%D0%B5%D0%BD%D0%B0_Centaurea_cyanus..JPG"
+  },
+  "violet": {
+    "file": "violet.jpg",
+    "taxon": "Viola odorata",
+    "author": "Cptcv",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Viola_odorata_(seed).jpg"
+  },
+  "red-clover": {
+    "file": "red-clover.jpg",
+    "taxon": "Trifolium pratense",
+    "author": "Ninjatacoshell",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Trifolium_pratense_seeds.JPG"
+  },
+  "yarrow": {
+    "file": "yarrow.jpg",
+    "taxon": "Achillea millefolium",
+    "author": "Steve Hurst @ USDA-NRCS PLANTS Database",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Achillea_millefolium_seeds.jpg"
+  },
+  "tulip": {
+    "file": "tulip.jpg",
+    "taxon": "Tulipa agenensis",
+    "author": "DascyllusM",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fruits_and_seeds_of_Tulipa_agenensis.jpg"
+  },
+  "iris": {
+    "file": "iris.jpg",
+    "taxon": "Iris sibirica",
+    "author": "Chmee2",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Seeds_of_Iris_sibirica_(1).JPG"
+  },
+  "sunflower": {
+    "file": "sunflower.jpg",
+    "taxon": "Helianthus annuus",
+    "author": "Salil Kumar Mukherjee",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sunflower_(Helianthus_annuus)_seeds.jpg"
+  },
+  "white-lily": {
+    "file": "white-lily.jpg",
+    "taxon": "Lilium candidum",
+    "author": "Roger Culos",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lilium_candidum_MHNT.BOT.2011.18.27.jpg"
+  },
+  "peony": {
+    "file": "peony.jpg",
+    "taxon": "Paeonia mascula",
+    "author": "Secundum naturam",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:Paeonia_mascula_seeds.JPG"
+  },
+  "columbine": {
+    "file": "columbine.jpg",
+    "taxon": "Aquilegia vulgaris subsp. nevadensis",
+    "author": "Pbritti",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Aquilegia_vulgaris_subsp_nevadensis_seeds.jpg"
+  },
+  "gentian": {
+    "file": "gentian.jpg",
+    "taxon": "Gentiana triflora",
+    "author": "Hardyplants at English Wikipedia",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "source": "https://commons.wikimedia.org/wiki/File:SeedsGentianatriflora.jpg"
+  },
+  "turks-cap-lily": {
+    "file": "turks-cap-lily.jpg",
+    "taxon": "Lilium martagon",
+    "author": "Pipi69e",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Lilium_martagon_seed_(cropped).jpg"
+  },
+  "lotus": {
+    "file": "lotus.jpg",
+    "taxon": "Nelumbo nucifera",
+    "author": "そらみみ (Soramimi)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Seeds_of_Nelumbo_nucifera.jpg"
+  },
+  "cattleya": {
+    "file": "cattleya.jpg",
+    "taxon": "Cattleya walkeriana",
+    "author": "Alessandro Wagner Coelho Ferreira",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cattleya_walkeriana_sementes_1.jpg"
+  },
+  "passionflower": {
+    "file": "passionflower.jpg",
+    "taxon": "Passiflora caerulea",
+    "author": "Ineffablebookkeeper",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Passiflora_caerulea_seeds.jpg"
+  },
+  "crocus": {
+    "file": "crocus.jpg",
+    "taxon": "Crocus sp.",
+    "author": "Vincent van Zeijst",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Crocus_sp.,_capsules_(2).jpg"
+  },
+  "daisy": {
+    "file": "daisy.jpg",
+    "taxon": "Bellis perennis",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=62400&packageID=2289"
+  },
+  "poppy": {
+    "file": "poppy.jpg",
+    "taxon": "Papaver rhoeas",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=61920&packageID=2289"
+  },
+  "chicory": {
+    "file": "chicory.jpg",
+    "taxon": "Cichorium intybus",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=62264&packageID=2289"
+  },
+  "forget-me-not": {
+    "file": "forget-me-not.jpg",
+    "taxon": "Myosotis sylvatica",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=62698&packageID=2289"
+  },
+  "lavender": {
+    "file": "lavender.jpg",
+    "taxon": "Lavandula angustifolia",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=61700&packageID=2289"
+  },
+  "dahlia": {
+    "file": "dahlia.jpg",
+    "taxon": "Dahlia sp.",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=61309&packageID=2289"
+  },
+  "edelweiss": {
+    "file": "edelweiss.jpg",
+    "taxon": "Leontopodium nivale",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=61905&packageID=2289"
+  },
+  "pasqueflower": {
+    "file": "pasqueflower.jpg",
+    "taxon": "Pulsatilla vulgaris",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=61585&packageID=2289"
+  },
+  "rose": {
+    "file": "rose.jpg",
+    "taxon": "Rosa multiflora",
+    "author": "Pottorff, Larsen, Crowl · SeedImages / USDA APHIS ITP",
+    "license": "Public domain",
+    "licenseUrl": "https://idtools.org/seedimages/index.cfm?pageID=3760",
+    "source": "https://idtools.org/seedimages/index.cfm?entityID=62252&packageID=2289"
+  },
+  "buttercup": {
+    "file": "buttercup-seed.webp",
+    "taxon": "Ranunculus acris subsp. acris",
+    "author": "Stefan.lefnaer",
+    "license": "CC BY-SA 4.0 · výrez",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Ranunculus_acris_subsp._acris_sl27.jpg"
+  }
+}

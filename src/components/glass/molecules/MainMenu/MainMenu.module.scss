@@ -29,8 +29,8 @@
 
 .root[data-variant="toolbar"] {
   .grid {
-    --toolbar-control-size: #{g.$control-large};
-    grid-template-columns: minmax(auto, 1fr) minmax(0, 3fr) minmax(auto, 1fr);
+    --toolbar-control-size: var(--toolbar-mobile-control-size, #{g.$control-large});
+    grid-template-columns: var(--toolbar-control-size) minmax(0, 1fr) var(--toolbar-control-size);
     grid-template-areas: "left center right";
     align-items: center;
     min-block-size: calc(var(--toolbar-control-size) + #{g.$space-m} + 2px);
@@ -40,7 +40,7 @@
     backdrop-filter: none;
     transition: background-color g.$slide-time ease, box-shadow g.$slide-time ease,
       min-block-size g.$slide-time g.$slide-easing;
-    @media (max-width: 480px) { --toolbar-control-size: #{g.$control}; }
+    @media (max-width: 480px) { --toolbar-control-size: var(--toolbar-mobile-control-size, #{g.$control}); }
   }
   .center { position: relative; min-block-size: var(--toolbar-control-size); text-align: center; }
 }
@@ -58,26 +58,34 @@
   .root[data-variant="toolbar"] .grid { transition: none; }
 }
 
-@container menu-shell (min-width: 39rem) {
+@container menu-shell (min-width: #{g.$screen-intermediate}) {
   .root[data-variant="toolbar"] .grid {
     --toolbar-sides: #{g.$grid * 22};
-    @include g.surface(g.$radius-pill);
     grid-template-columns: minmax(var(--toolbar-sides), 1fr) max-content minmax(var(--toolbar-sides), 1fr);
     gap: g.$space-xs;
-    min-block-size: g.$grid * 9;
+    min-block-size: auto;
+    margin-inline: var(--toolbar-inline-gutter, #{g.$space-m});
     padding: g.$space-s;
-    @include g.frost;
-  }
-  .root[data-variant="toolbar"][data-compact="true"] .grid {
-    min-block-size: g.$grid * 9;
-    background-color: var(--glass-surface);
+    @include g.navigation-glass;
   }
 }
-@container menu-shell (min-width: 64rem) {
+@container menu-shell (#{g.$screen-intermediate} <= width < #{g.$screen-tablet}) {
+  .root[data-variant="toolbar"]:not([data-mobile-layout="true"]) .grid {
+    padding: .625rem .75rem;
+  }
+}
+
+@container menu-shell (min-width: #{g.$screen-intermediate}) {
+  .root[data-variant="toolbar"]:not([data-mobile-layout="true"]) .center {
+    display: grid;
+    place-items: center;
+    min-block-size: 0;
+  }
+}
+@container menu-shell (min-width: #{g.$screen-tablet}) {
   .root[data-variant="toolbar"] .grid {
-    --toolbar-sides: #{g.$grid * 35};
-    min-block-size: g.$grid * 12;
-    padding: g.$space-s g.$space-l;
+    --toolbar-sides: #{g.$grid * 32};
+    padding: .625rem;
   }
 }
 
@@ -85,6 +93,7 @@
 .root[data-variant="toolbar"][data-mobile-layout="true"] .grid {
   grid-template-columns: g.$control-large minmax(0, 1fr) g.$control-large;
   gap: g.$space-s;
+  margin-inline: 0;
   padding: g.$space-s;
   border-color: transparent;
   background: transparent;

@@ -2,16 +2,16 @@
 
 .root {
   --card-edge: #{g.$space-s};
-  --card-title-size: #{g.$heading};
+  --card-radius: #{g.$radius-catalog-card};
+  --card-title-size: 1.3125rem;
   --card-subject-surface: #{g.$game-math-surface};
   --card-subject-ink: #{g.$game-math-ink};
   position: relative;
-  padding: var(--card-edge);
-  gap: g.$space-s;
-  // Concentric curves: the outer radius equals the action radius plus its inset.
-  border-radius: calc(#{g.$control * .5} + var(--card-edge));
-  grid-template-rows: auto 1fr auto;
+  padding: 0 var(--card-edge);
+  gap: 0;
+  grid-template-rows: repeat(2, 1fr);
   min-height: 100%;
+  @include g.content-glass(catalog, var(--card-radius));
 
   &[data-subject="slovak"] {
     --card-subject-surface: #{g.$game-slovak-surface};
@@ -26,22 +26,33 @@
     --card-subject-ink: #{g.$game-slovak-ink};
   }
   &[data-state="locked"], &[data-state="comingSoon"] { filter: grayscale(1); }
-  &:has(.hitArea:hover) .action { filter: brightness(.94); }
+  @media (hover: hover) {
+    &:has(.hitArea:hover) .action { filter: brightness(.94); }
+  }
   &:has(.hitArea:active) .action { filter: brightness(.87); }
 }
 .hero {
   position: relative;
   display: grid;
   align-items: center;
-  aspect-ratio: 6 / 5;
-  border-radius: calc(#{g.$control * .5});
+  margin-inline: calc(-1 * var(--card-edge));
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
   overflow: hidden;
   color: var(--card-subject-ink);
   background: var(--card-subject-surface);
 }
-.subject { position: absolute; z-index: 1; inset-block-start: g.$space-s; inset-inline-start: g.$space-s; }
-.art { grid-area: 1 / 1; height: 100%; min-block-size: 0; display: grid; place-items: center; }
+.subject { position: absolute; z-index: 1; inset: g.$space-m auto auto g.$space-m; }
+.art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  > [data-game-sprite] { inline-size: min(100cqw, 100cqh); block-size: auto; }
+}
 .fallback { display: grid; place-items: center; width: g.$grid * 12; height: g.$grid * 12; border-radius: 50%; background: g.$white; }
+.details { display: grid; grid-template-rows: 1fr auto; min-inline-size: 0; padding-block: .5rem var(--card-edge); }
 .content { display: grid; align-content: start; gap: g.$space-xs; padding-inline: g.$space-xs; min-width: 0; }
 // Group the title and description tightly, while reserving two lines for each.
 .text {
@@ -60,21 +71,28 @@
 .title {
   margin: 0;
   max-block-size: 2.5em;
-  font: g.$bold var(--card-title-size) g.$font;
+  font: g.$black var(--card-title-size) g.$font;
   line-height: 1.25;
   color: var(--card-subject-ink);
 }
 .description { color: g.$muted; font-size: g.$small; line-height: 1.4; max-block-size: 2.8em; }
 .progressSlot { display: grid; align-content: center; min-block-size: g.$space-l; }
-.footer { display: flex; justify-content: space-between; align-items: center; gap: g.$space-s; padding-inline-start: g.$space-xs; }
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: g.$space-xs;
+  padding: g.$space-xs g.$space-xs g.$space-xs g.$space-s;
+  @include g.content-glass(inset, g.$radius-pill);
+}
 .caption { color: var(--card-subject-ink); font-size: g.$small; font-weight: g.$bold; }
 .action, .lock {
   display: grid;
   place-items: center;
   flex: none;
-  width: g.$control;
-  height: g.$control;
-  border-radius: 50%;
+  width: g.$control - g.$space-xs;
+  height: g.$control - g.$space-xs;
+  border-radius: g.$radius-round;
 }
 .action { background: var(--card-subject-ink); color: g.$white; }
 .lock { color: g.$muted; background: g.$neutral; }
@@ -91,14 +109,124 @@
   filter: none;
   &:hover, &:active { filter: none; }
 }
-@media (max-width: 480px) {
-  .hero { aspect-ratio: 8 / 5; }
+@media (width < #{g.$screen-intermediate}) {
   .fallback { width: g.$grid * 10; height: g.$grid * 10; }
-  .root { --card-title-size: #{g.$grid * 2.5}; }
+  .root { --card-title-size: 1rem; --card-radius: #{g.$radius-catalog-card-compact}; }
+  .description { font-size: g.$caption; }
+  .caption { font-size: .6875rem; overflow-wrap: anywhere; }
+  .action, .lock { width: 2.125rem; height: 2.125rem; }
 }
 
 @media (min-width: 40rem) {
   .root { --card-edge: #{g.$space-m}; }
   .content { padding-inline: g.$space-s; }
   .footer { padding-inline-start: g.$space-s; }
+}
+
+.catalogDetail, .catalogCaption, .catalogArtwork, .catalogPlay { display: none; }
+.titleRow { display: flex; justify-content: space-between; align-items: flex-start; gap: .25rem; }
+.endless { display: flex; align-items: center; flex: none; color: var(--card-subject-ink); }
+
+.root[data-catalog-preview] {
+  // The catalog uses the Figma game palette independently of the CupiLupi subject tags.
+  @each $name, $ink, $surface in (
+    ("orange", #e7730e, #fff0dd), ("violet", #7343d4, #eee6ff), ("green", #238057, #e3f5ec),
+    ("blue", #367eae, #e2f1fb), ("lime", #318f48, #e5f6e9), ("pink", #d9184a, #fde5ed), ("teal", #147c77, #e0f5f3)
+  ) {
+    &[data-catalog-palette="#{$name}"] { --card-subject-ink: #{$ink}; --card-subject-surface: #{$surface}; }
+  }
+  .catalogDetail[data-custom-detail] .catalogProgress > span { display: none; }
+  .catalogDetail[data-custom-detail] .catalogProgress { margin-block-start: .5rem; }
+  &[data-subject="math"] .subject { color: g.$catalog-math-text; background: g.$catalog-math-tint; }
+  &[data-subject="slovak"] .subject { color: g.$catalog-slovak-text; background: g.$catalog-slovak-tint; }
+}
+
+// Catalog titles should wrap rather than drop the end of the game name.
+.root[data-catalog-preview] .title {
+  display: block;
+  max-block-size: none;
+  overflow: visible;
+}
+
+@container glass-screen (min-width: #{g.$screen-intermediate}) {
+  .root[data-catalog-preview] {
+    --card-edge: .6875rem;
+    --progress-track: #e9e7e2;
+    --progress-fill: var(--card-subject-ink);
+    &[data-art-tone="consonants"] {
+      --card-subject-surface: #e6f3fc;
+      .art { display: none; }
+    }
+    .catalogArtwork { display: grid; position: absolute; inset: 2.5rem .75rem .75rem; }
+    .subject { font-size: .625rem; }
+    .content { gap: .375rem; padding: .1875rem .5rem .3125rem; }
+    .text { min-block-size: auto; }
+    .description, .progressSlot { display: none; }
+    .catalogDetail { display: block; min-inline-size: 0; font-size: .75rem; color: #667089; font-weight: g.$bold; }
+    .catalogProgress {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: .75rem;
+      > span { font-size: .75rem; font-weight: g.$bold; color: #667089; }
+      progress { flex: none; block-size: .4375rem; }
+    }
+    .caption, .catalogCaption { color: var(--card-subject-ink); font-size: .75rem; font-weight: g.$black; }
+    .footer:has(.catalogCaption) .caption { display: none; }
+    .catalogCaption { display: block; }
+    .action { box-shadow: 0 .375rem 1rem rgba(60, 52, 128, .20); }
+    .action:has(.catalogPlay) svg:not(.catalogPlay) { display: none; }
+    .catalogPlay { display: block; inline-size: 1.25rem; block-size: 1.25rem; }
+  }
+}
+
+@container glass-screen (width < #{g.$screen-intermediate}) {
+  .root[data-catalog-preview] {
+    --card-title-size: 1rem;
+    --progress-track: #e9e7e2;
+    --progress-fill: var(--card-subject-ink);
+    --card-edge: .5rem;
+    --card-radius: #{g.$radius-catalog-card};
+    &[data-art-tone="consonants"] {
+      --card-subject-surface: #e6f3fc;
+      .art { display: none; }
+    }
+    .catalogArtwork { display: grid; position: absolute; inset: 2.5rem .75rem .75rem; }
+    .subject {
+      padding: .3125rem .4375rem;
+      font-size: .5rem;
+      font-weight: g.$black;
+      box-shadow: 0 .125rem .5rem rgba(31, 34, 49, .08);
+    }
+    .content { gap: .1875rem; padding: .75rem .3125rem .625rem; }
+    .title { line-height: 1.15; }
+    .text { min-block-size: 2.25rem; }
+    .description, .progressSlot { display: none; }
+    .endless svg { inline-size: 1.25rem; block-size: 1.25rem; }
+    .catalogDetail { display: block; min-inline-size: 0; font-size: .625rem; color: #667089; font-weight: g.$bold; }
+    .catalogProgress {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: .75rem;
+      > span { font-size: .625rem; font-weight: g.$bold; color: #667089; line-height: 1.25; }
+      progress { flex: none; block-size: .4375rem; }
+    }
+    .footer { min-block-size: 2.75rem; padding: .3125rem .3125rem .3125rem .5625rem; gap: .375rem; }
+    .caption, .catalogCaption { color: var(--card-subject-ink); font-size: .5625rem; font-weight: g.$black; }
+    .footer:has(.catalogCaption) .caption { display: none; }
+    .catalogCaption { display: block; }
+    .action, .lock { inline-size: 2.125rem; block-size: 2.125rem; }
+    .action { box-shadow: 0 .375rem 1rem rgba(60, 52, 128, .20); }
+    .action:has(.catalogPlay) svg:not(.catalogPlay) { display: none; }
+    .catalogPlay { display: block; inline-size: 1.25rem; block-size: 1.25rem; }
+  }
+}
+
+@media (max-width: #{g.$catalog-single-column-max}) {
+  .root[data-catalog-preview] {
+    .content { padding-block: .5rem .375rem; }
+    .text { min-block-size: 2rem; }
+    .catalogProgress { row-gap: .5rem; }
+  }
 }

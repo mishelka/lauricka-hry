@@ -118,10 +118,9 @@
   // Styles for established game selectors, keeping feedback and game boards
   // recognizable and preserving existing animations in their owning engine.
   :global(.game-status), :global(.math-game-layout > .game-status) {
-    @include g.surface(g.$radius-m);
+    @include g.paper-card(g.$radius-m);
     color: g.$ink;
     margin-inline: auto;
-    @include g.frost;
   }
 
   @media (max-width: 760px), (max-width: 950px) and (max-height: 500px) {
@@ -162,8 +161,7 @@
   :global(section):has(> :global(#pyramid-heading)),
   :global(section):has(:global(#plant-heading)),
   :global(section):has(:global(#collection-heading)) {
-    @include g.surface(g.$radius-m);
-    @include g.frost;
+    @include g.paper-card(g.$radius-m);
   }
 
   :global(form):has(> :global(#pyramid-answer)) {

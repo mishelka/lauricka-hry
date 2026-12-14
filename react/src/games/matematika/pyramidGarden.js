@@ -3,15 +3,14 @@ import { getFactWeight, isMastered } from '../../utils/adaptiveRepetition.js';
 
 import { PYRAMID_STORAGE_KEY, writeGameStorage } from '../../utils/gameStorage.js';
 
-const LEGACY_SPECIES = 6;
-export const PYRAMID_LEVEL_COUNT = 30;
+import { PYRAMID_GARDEN_SIZE, PYRAMID_TIERS } from './pyramidGardenTiers.js';
 
-const TIERS = [
-  { maxTable: 5, limits: [6, 12, 24, 50] },
-  { maxTable: 7, limits: [6, 12, 24, 42, 70] },
-  { maxTable: 10, limits: [6, 12, 24, 42, 63, 100] }
-].map(({ maxTable, limits }) => ({
+const LEGACY_SPECIES = 6;
+export const PYRAMID_LEVEL_COUNT = PYRAMID_GARDEN_SIZE * PYRAMID_TIERS.length;
+
+const TIERS = PYRAMID_TIERS.map(({ maxTable, limits, guaranteedTables }) => ({
   maxTable,
+  guaranteedTables,
   pools: limits.map((limit, index) => NASOBENIE_DELENIE_FACTS.filter(fact => {
     const product = fact.op === 'multiply' ? fact.result : fact.a;
     const table = fact.op === 'multiply' ? Math.min(fact.a, fact.b) : fact.b;
@@ -19,6 +18,7 @@ const TIERS = [
   }))
 }));
 
+const ROW_COUNTS = new Set(PYRAMID_TIERS.map(tier => tier.limits.length));
 const FACTS_BY_ID = new Map(NASOBENIE_DELENIE_FACTS.map(fact => [fact.id, fact]));
 
 export function getMasteredPyramidLevels(garden) {
@@ -101,7 +101,7 @@ export function getPyramidMaxTable(level) {
 }
 
 function tierForLevel(level) {
-  return TIERS[Math.floor((level - 1) / 10)];
+  return TIERS[Math.floor((level - 1) / PYRAMID_GARDEN_SIZE)];
 }
 
 export function getPyramidFact(id) {
@@ -176,16 +176,14 @@ export function plantPyramid(garden, practiceProgress, selectedLevel) {
   );
 }
 
-const LATE_TABLE_ROWS = [[8, 2], [9, 3], [10, 4]];
-
 function usesTable(fact, table) {
   return fact.op === 'multiply' ? fact.a === table || fact.b === table : fact.b === table;
 }
 
 function ensureLateTables(garden, practiceProgress, previous = new Set()) {
   const level = getPyramidLevel(garden);
-  if (level < 21 || getMasteredPyramidLevels(garden).includes(level) || activePyramidRow(garden) < 0) return garden;
-  const { pools } = tierForLevel(level);
+  const { pools, guaranteedTables } = tierForLevel(level);
+  if (!guaranteedTables.length || getMasteredPyramidLevels(garden).includes(level) || activePyramidRow(garden) < 0) return garden;
   const frozen = new Set([...garden.solved, ...garden.missed]);
   if (garden.rows.length !== pools.length) {
     // Replace a stale unplayed board, but never erase answers already entered.
@@ -196,7 +194,7 @@ function ensureLateTables(garden, practiceProgress, previous = new Set()) {
   const existing = new Set(rows.flat());
   let changed = false;
   const mastered = id => Number(isMastered(practiceProgress[id]));
-  for (const [table, index] of LATE_TABLE_ROWS) {
+  for (const [table, index] of guaranteedTables) {
     if (rows[index].some(id => usesTable(getPyramidFact(id), table))) continue;
     const candidates = pools[index].filter(fact => usesTable(fact, table) && !existing.has(fact.id));
     const replaceable = rows[index].filter(id => !frozen.has(id) && candidates.some(fact => fact.op === getPyramidFact(id).op))
@@ -239,7 +237,7 @@ export function loadGarden(practiceProgress) {
   try {
     const garden = JSON.parse(localStorage.getItem(PYRAMID_STORAGE_KEY));
     if (garden && Number.isSafeInteger(garden.flowers) && garden.flowers >= 0
-      && Array.isArray(garden.rows) && [4, 5, 6].includes(garden.rows.length)
+      && Array.isArray(garden.rows) && ROW_COUNTS.has(garden.rows.length)
       && garden.rows.every((row, i) => Array.isArray(row) && row.length <= garden.rows.length - i
         && row.every(id => FACTS_BY_ID.has(id)))
       && [garden.solved, garden.missed].every(list => Array.isArray(list)

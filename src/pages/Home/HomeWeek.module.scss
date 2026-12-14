@@ -1,0 +1,67 @@
+@use "../../components/glass/tokens" as g;
+
+.root {
+  display: grid;
+  align-items: center;
+  gap: g.$space-m;
+  min-inline-size: 0;
+  padding: g.$space-m;
+  @include g.content-glass(summary, g.$radius-l);
+  @include g.glass-hover($lift: true);
+}
+.intro {
+  display: grid;
+  gap: g.$space-xs;
+  h2 {
+    margin: 0;
+    color: #18223c;
+    font: g.$black clamp(1.75rem, 3.5vw, 2.375rem) / 1.05 g.$font;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+}
+.intro .kicker {
+  color: var(--glass-accent-strong, #{g.$violetDark});
+  font-weight: g.$black;
+  letter-spacing: .11em;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: g.$space-s;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.stat {
+  display: grid;
+  align-content: start;
+  gap: g.$space-xs;
+  min-inline-size: 0;
+  padding: g.$space-s (g.$space-s + g.$space-xs);
+  color: var(--glass-accent-strong, #{g.$violetDark});
+  @include g.content-glass(tile, g.$radius-s);
+  &:nth-child(even) { color: #795506; }
+}
+.value {
+  display: flex;
+  align-items: center;
+  gap: g.$space-s;
+  font-size: 1.4375rem;
+  line-height: 1.15;
+  strong { font-weight: g.$black; }
+}
+.label {
+  color: #4a5672;
+  font-size: g.$caption;
+  font-weight: g.$bold;
+  overflow-wrap: anywhere;
+}
+@container glass-screen (min-width: #{g.$screen-intermediate}) {
+  .root { gap: g.$space-l; padding: g.$space-l; }
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container glass-screen (min-width: #{g.$screen-tablet}) {
+  .root { grid-template-columns: minmax(12rem, 3fr) minmax(0, 7fr); }
+  .intro h2 { max-inline-size: 12ch; }
+}

@@ -1,5 +1,5 @@
 import { Card, Typography } from "../../atoms";
-import { inventory } from "./plantInventory";
+import { inventory } from "./plantInventoryData";
 import { SeedIllustration } from "./SeedIllustration";
 import s from "./PlantInventory.module.scss";
 
