@@ -55,6 +55,14 @@ jobs:
           # Root entry points redirect legacy URLs into React routes.
           cp index.html obojake.html slova-yi.html yi.html ratanie.html public/
 
+          # Public entry only. The studio and recordings are owner-private.
+          mkdir -p public/sound-recorder
+          cat > public/sound-recorder/index.html <<'EOF'
+          <!doctype html>
+          <html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=https://cupilupi-nahravky.cabledflea.chatgpt.site/lauricka-hry/sound-recorder"><title>CupiLupi · Nahrávacie štúdio</title></head>
+          <body><p><a rel="noreferrer" href="https://cupilupi-nahravky.cabledflea.chatgpt.site/lauricka-hry/sound-recorder">Otvoriť súkromné nahrávacie štúdio CupiLupi</a></p></body></html>
+          EOF
+
           # SPA fallback for BrowserRouter deep links on GitHub Pages.
           cat > public/404.html <<'EOF'
           <!doctype html>
