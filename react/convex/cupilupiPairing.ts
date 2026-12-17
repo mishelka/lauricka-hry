@@ -50,23 +50,23 @@ export const openMailbox = mutation({
 export const claimFromPhone = mutation({
   args:{code:v.string(),browserId:v.string()},
   handler:async(ctx,{code,browserId})=>{
-    const identity=await getAuthUserId(ctx,components.auth), now=Date.now();
-    const owner=identity&&ctx.db.normalizeId('users',identity);
-    if(!bridgeKey()||!owner||!uuid.test(browserId))return {status:'unavailable'};
+    const owner=await getAuthUserId(ctx), now=Date.now();
+    if(!bridgeKey()||!owner||!uuid.test(browserId))return {status:'phone_not_ready'};
     const username=await ctx.runQuery(components.authUsername.public.getUsername,{userId:owner});
-    if(typeof username!=='string'||/testfigma/i.test(username.normalize('NFKC').replace(/[^a-z0-9]/gi,'')))
-      return {status:'unavailable'};
+    if(typeof username==='string'&&/testfigma/i.test(username.normalize('NFKC').replace(/[^a-z0-9]/gi,'')))
+      return {status:'wrong_account'};
     const attempt=await ctx.db.query('cupiPairAttempts').withIndex('by_user',q=>q.eq('userId',owner)).unique();
     const within=attempt && now-attempt.startedAt<cap;
-    if(within && attempt.count>=5)return {status:'unavailable'};
+    if(within && attempt.count>=5)return {status:'try_later'};
     if(attempt)await ctx.db.patch('cupiPairAttempts',attempt._id,{startedAt:within?attempt.startedAt:now,count:within?attempt.count+1:1});
     else await ctx.db.insert('cupiPairAttempts',{userId:owner,startedAt:now,count:1});
     if(!/^[2-9A-HJ-NP-Z]{8}$/.test(code))return {status:'unavailable'};
     const codeHash=await digest(JSON.stringify([prefix,'code',code]));
     const row=await ctx.db.query('cupiPairMailboxes').withIndex('by_code',q=>q.eq('codeHash',codeHash)).unique();
-    if(!row||row.expiresAt<=now||row.backupId)return {status:'unavailable'};
+    if(!row||row.expiresAt<=now)return {status:'code_inactive'};
+    if(row.backupId)return row.sourceOwner===owner&&row.browserId===browserId?{status:'pending_parent_confirmation'}:{status:'code_inactive'};
     const backup=await ctx.db.query('gameBackups').withIndex('by_user_browser',q=>q.eq('userId',owner).eq('browserId',browserId)).unique();
-    if(!backup||!Object.keys(backup.snapshot).length)return {status:'unavailable'};
+    if(!backup||!Object.keys(backup.snapshot).length)return {status:'backup_not_found'};
     await ctx.db.patch('cupiPairMailboxes',row._id,{backupId:backup._id,sourceOwner:owner,browserId,sourceUpdatedAt:backup.updatedAt});
     return {status:'pending_parent_confirmation'};
   }
