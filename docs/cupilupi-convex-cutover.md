@@ -175,3 +175,23 @@ start the legacy player, local smiley collection, or data reset. The
 mastered fact skipped, confirms newly mastered evidence after signing in
 again, verifies the fully mastered screen makes no writes, and hides the
 game below grade 3. This is an isolated fixture, not a public release.
+
+## Offline Pages URL rehearsal
+
+Use `assemble-route-rehearsal.mjs <sealed synthetic frontend> <legacy /old/
+build with all cloud flags off> <new rehearsal directory>` and run
+`test-route-rehearsal.py <rehearsal directory> <Chromium executable>`.
+This creates literal static entry documents and a custom 404 under a
+synthetic origin; redirect scripts refuse to run on production hosts.
+The rehearsal preserves the existing public pointer to the private audio
+studio without opening it or copying its contents.
+
+The browser verified `/react`, `/react/`, and `/react/index.html` reach
+the new sign-in screen with old query/fragment removed; a deep and an
+HTML bookmark open the archived game; the compiled archive shows the
+seeded score while the root never reads it. Unknown paths and missing
+assets stay 404. The test covers browser navigation through the
+assembled files, not GitHub's serving behavior; it emulates directory
+normalization and [the Pages custom 404](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site).
+No publication workflow includes this fixture. Actual Pages smoke
+tests remain necessary before switching the real URLs.
