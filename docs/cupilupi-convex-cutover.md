@@ -52,3 +52,11 @@ styles and scoped Convex read at 360/810/1280 pixels, and ensures seeded
 legacy storage is neither displayed nor overwritten by the new shell.
 The archive and final redirects still need an integrated release test
 with old bookmarks and the independent recording shortcut.
+
+For the offline archive half of this check, pass an optional fourth command-line
+argument (after the preview bundle and browser executable) pointing to a
+separate legacy build with `CUPILUPI_LEGACY_BASE=/lauricka-hry/old/` and
+`VITE_ENABLE_CONVEX_BACKUP=false`. The fixture proves that the parent
+preview does not change the seeded record and that /old/ reads its saved
+four-star result and routes to /old/yi. It does not emulate final Pages
+redirect behavior or the live archive's authenticated cloud backup.

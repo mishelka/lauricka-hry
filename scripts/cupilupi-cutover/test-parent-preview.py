@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 
 root=Path(sys.argv[1]).resolve()
 browser_path=sys.argv[2]
+archive=Path(sys.argv[3]).resolve() if len(sys.argv)>3 else None
 app_host="cupilupi-fixture.invalid"
 project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
@@ -34,8 +35,13 @@ def route(r):
             blocked.append(path)
             return r.fulfill(status=404,body="")
         rel=path[len(project):] or "index.html"
-        file=(root/rel).resolve()
-        if root not in file.parents or not file.is_file():
+        serving=root
+        if archive and (rel=="old" or rel.startswith("old/")):
+            serving=archive
+            rel=rel[len("old/"):] if rel.startswith("old/") else ""
+            if not rel or "." not in Path(rel).name: rel="index.html"
+        file=(serving/rel).resolve()
+        if serving not in file.parents or not file.is_file():
             blocked.append(path)
             return r.fulfill(status=404,body="")
         return r.fulfill(path=file,content_type=guess_type(file)[0] or "application/octet-stream")
@@ -97,6 +103,16 @@ with sync_playwright() as pw:
         page.get_by_text("1 z 11",exact=True).wait_for(timeout=6000)
         assert "cupilupiFamily:childProgress" in calls
         assert not blocked,blocked
-        print(width,"px: existing parent shell, scoped backend fixture, untouched legacy storage")
+        if archive:
+            page.goto("https://"+app_host+project+"old/")
+            stored_score=page.locator(".btn-menu-yi")
+            stored_score.wait_for(timeout=6000)
+            assert stored_score.inner_text().strip().endswith("4"),stored_score.inner_text()
+            assert json.loads(page.evaluate("localStorage.getItem('laurickaPlayerV1')"))["games"]["yi"]["bestStars"]==4
+            page.goto("https://"+app_host+project+"old/yi")
+            page.get_by_text("Mäkká alebo Tvrdá spoluhláska?",exact=True).wait_for(timeout=6000)
+            assert not blocked,blocked
+        print(width,"px: existing parent shell, scoped backend fixture, untouched legacy storage"+
+              (" and archive score/browser route" if archive else ""))
         page.close()
     browser.close()
