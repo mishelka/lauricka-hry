@@ -4,7 +4,9 @@ import {mkdir,readFile,writeFile,copyFile,readdir,lstat} from "node:fs/promises"
 import {resolve,relative,sep,dirname} from "node:path";
 import {createHash} from "node:crypto";
 
-const [source,bridge,output,cloud,childBuild]=process.argv.slice(2);
+const args=process.argv.slice(2);
+const enrollment=args.includes("--enrollment");
+const [source,bridge,output,cloud,childBuild]=args.filter(arg=>arg!=="--enrollment");
 if(!source||!bridge||!output||!cloud)throw new Error("Expected client artifact, bundled bridge, output and isolated Convex host");
 const backend=new URL(cloud);
 if(backend.protocol!=="https:"||!/^[a-z0-9.-]+\.convex\.cloud$/.test(backend.hostname)||
@@ -66,6 +68,12 @@ app=one(app,'response.status===400?"Skontroluj meno, ročník a dátum narodenia
 app=one(app,'error&&r.jsx("p",{role:"alert",children:error}),\n    r.jsxs("div",{className:"cupi-parent-form-actions",children:[r.jsx(L,{type:"submit",disabled:busy,children:busy?"Ukladám…":"Uložiť zmeny"})',
   'r.jsx(CupiInput,{password:true,name:"parentPassword",label:"Tvoje rodičovské heslo",required:true,maxLength:128,autoComplete:"section-guardian current-password",disabled:busy}),'+
   'error&&r.jsx("p",{role:"alert",children:error}),\n    r.jsxs("div",{className:"cupi-parent-form-actions",children:[r.jsx(L,{type:"submit",disabled:busy,children:busy?"Ukladám…":"Uložiť zmeny"})');
+if(enrollment){
+  app=one(app,'if(u==="forgot"&&!t)return','if(u==="enroll-transfer"&&!t)return r.jsx(CupiTransferEnrollment,{onBack:()=>{focusSignIn.current=true;H("sign-in");},onSuccess:account=>{i(account);E(account);}});if(u==="forgot"&&!t)return');
+  app=one(app,',t&&r.jsx(L,{variant:"quiet",type:"button",disabled:y,onClick:()=>void Z(),children:"Odhlásiť sa"})',
+    ',d&&!y&&!t&&u==="sign-in"&&r.jsx(L,{variant:"quiet",type:"button",onClick:()=>H("enroll-transfer"),children:"Mám kód na prenos"}),t&&r.jsx(L,{variant:"quiet",type:"button",disabled:y,onClick:()=>void Z(),children:"Odhlásiť sa"})');
+  app+="\n"+await readFile(new URL("transfer-enrollment-view.js",import.meta.url),"utf8");
+}
 let childCss="";
 if(childBuild){
   const childFolder=resolve(childBuild), entries=(await readdir(childFolder)).sort();
@@ -87,7 +95,7 @@ check(app,"parent entry");
 await writeFile(resolve(target,"assets","cupi-parent.js"),app);
 
 const html=`<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
-<meta name="cupilupi-convex-preview-url" content="${backend.origin}"><title>CupiLupi – skúšobný rodičovský profil</title>
+<meta name="cupilupi-convex-preview-url" content="${backend.origin}">${enrollment?'<meta name="cupilupi-preview-enrollment" content="1">':""}<title>CupiLupi – skúšobný rodičovský profil</title>
 <link rel="icon" href="./assets/cupilup-DoEDNZ3n.svg">${[...names,...(childCss?[childCss]:[])].filter(n=>n.endsWith(".css")).map(n=>`<link rel="stylesheet" href="./assets/${n}">`).join("")}
 <script type="module" src="./assets/cupi-parent.js"></script></head><body><p role="note">Skúšobná verzia · iba testovacie účty</p><div id="root"></div></body></html>`;
 await writeFile(resolve(target,"index.html"),html);

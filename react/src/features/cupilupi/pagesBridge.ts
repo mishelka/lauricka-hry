@@ -71,19 +71,32 @@ function detail(revision:number,progress:Record<string,any>,summaryOnly:boolean)
   if(Array.isArray(progress.games?.pyramid?.masteredLevels))school.pyramid={count:progress.games.pyramid.masteredLevels.length,total:30};
   return {revision,summary,totals:preschoolCatalogTotals,school,...(summaryOnly?{}:{progress})};
 }
-async function signedIn(reply:LoginReply,ctx:Awaited<ReturnType<typeof context>>,signal?:AbortSignal|null){
-  if(reply.status!=="complete")return reject(403,"invalid_credentials");
-  if(outOfScope(signal,ctx.epoch)){
-    await ctx.unauth.mutation(signOut,{refreshToken:reply.tokens.refreshToken}).catch(()=>null);
-    return reject(409,"scope_changed");
-  }
-  await ctx.auth.setSession(reply.tokens);
-  const client=ctx.cloud();client.setAuth(reply.tokens.accessToken);
-  if(outOfScope(signal,ctx.epoch))return reject(409,"scope_changed");
-  const account=await client.query(cupilupiApi.viewer,{});
-  if(outOfScope(signal,ctx.epoch))return reject(409,"scope_changed");
-  lastSession=account;
-  return account?json({account}):reject(403);
+let authenticating=false;
+async function establishSession(
+  start:()=>Promise<LoginReply>,ctx:Awaited<ReturnType<typeof context>>,expectedRole:"parent"|"child",
+  signal?:AbortSignal|null,
+){
+  if(authenticating||ctx.token||outOfScope(signal,ctx.epoch))return reject(409,"scope_changed");
+  authenticating=true;
+  try{
+    const reply=await start();
+    if(reply.status!=="complete")return reject(403,"invalid_credentials");
+    const discard=async()=>ctx.unauth.mutation(signOut,{refreshToken:reply.tokens.refreshToken}).catch(()=>null);
+    if(outOfScope(signal,ctx.epoch)){await discard();return reject(409,"scope_changed");}
+    const client=ctx.cloud();client.setAuth(reply.tokens.accessToken);
+    let account:CupiSession;
+    try{account=await client.query(cupilupiApi.viewer,{});}catch(error){await discard();throw error;}
+    if(outOfScope(signal,ctx.epoch)){await discard();return reject(409,"scope_changed");}
+    if(account?.role!==expectedRole||account.id!==reply.tokens.userId){await discard();return reject(403);}
+    await ctx.auth.setSession(reply.tokens);
+    if(outOfScope(signal,ctx.epoch)){
+      await ctx.auth.signOut().catch(()=>{});
+      await discard();
+      return reject(409,"scope_changed");
+    }
+    lastSession=account;
+    return json({account});
+  }finally{authenticating=false;}
 }
 
 // Module-scoped replacement for the existing parent screen only. Does not
@@ -107,9 +120,16 @@ export async function familyFetch(path:string,init:RequestInit={}):Promise<Respo
     if(path==="/api/family/sign-in"&&method==="POST"){
       const {identifier,password}=input();
       if(typeof identifier!=="string"||typeof password!=="string")return reject(400);
-      const reply=identifier.includes("@")?await ctx.unauth.mutation(cupilupiApi.signInParent,{email:identifier,password}):
-        await ctx.unauth.mutation(cupilupiApi.signInChild,{login:identifier,pin:password});
-      return signedIn(reply,ctx,init.signal);
+      const parent=identifier.includes("@");
+      return await establishSession(()=>parent?ctx.unauth.mutation(cupilupiApi.signInParent,{email:identifier,password}):
+        ctx.unauth.mutation(cupilupiApi.signInChild,{login:identifier,pin:password}),ctx,parent?"parent":"child",init.signal);
+    }
+    if(path==="/api/family/enroll-transfer"&&method==="POST"){
+      if(document.querySelector('meta[name="cupilupi-preview-enrollment"]')?.getAttribute("content")!=="1")return reject(404);
+      const {ticket,password}=input();
+      if(typeof ticket!=="string"||!/^[a-f0-9]{64}$/.test(ticket)||
+        typeof password!=="string"||password.length<12||password.length>128)return reject(400);
+      return await establishSession(()=>ctx.unauth.mutation(cupilupiApi.enrollParent,{ticket,password}),ctx,"parent",init.signal);
     }
     if(!ctx.token)return reject(403);
     if(path==="/api/family/parent-profile"&&method==="GET"){

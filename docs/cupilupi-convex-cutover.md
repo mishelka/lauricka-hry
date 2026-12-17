@@ -113,3 +113,21 @@ incorrect password leaves the child's profile unchanged, then saves all four
 fields at 360/810/1280 px. The synthetic Convex test also rejects an
 unauthenticated request, a child, another parent, a non-leap birth date and
 a rate-limited attempt; only the intended child's profile changes.
+
+## One-use parent transfer form
+
+Pass `--enrollment` to the fixture assembler to add a private test entry to
+the existing sign-in screen. The operator uses an already-issued one-use
+code and picks a new password; this is not open registration. The form
+submits to Convex without putting the code in a URL. The client confirms
+the returned session is for the expected account and role before retaining
+it in memory. The form clears the values on submission, and the transfer
+does not write credentials to shared-origin browser storage.
+
+Run `test-parent-preview.py <bundle> <browser> --enrollment` to verify the
+parent receives both synthetic profiles, wrong and consumed codes return
+no profiles, ordinary login still works, and the archive storage is
+unchanged at 360/810/1280 px. This does not create real accounts or
+provision credentials, and a real rehearsal still requires the isolated
+Convex preview and authorized source-side code issuance. Normal fixture
+builds leave the enrollment entry off.

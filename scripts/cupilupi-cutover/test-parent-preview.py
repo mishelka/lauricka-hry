@@ -14,6 +14,11 @@ browser_path=sys.argv[2]
 archive_args=[arg for arg in sys.argv[3:] if not arg.startswith("--")]
 archive=Path(archive_args[0]).resolve() if archive_args else None
 edit="--edit" in sys.argv
+enrollment="--enrollment" in sys.argv
+second_id="z12345678901234567890123456789012"
+ticket="a3"*32
+other_ticket="b4"*32
+consumed=False
 app_host="cupilupi-fixture.invalid"
 project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
@@ -30,6 +35,7 @@ tokens={"accessToken":access,"refreshToken":"synthetic-refresh-fixture","refresh
 auth={"role":"parent","id":parent,"email":"fixture-parent@example.invalid"}
 
 def route(r):
+    global consumed
     url=urlparse(r.request.url)
     path=url.path
     if url.hostname==app_host:
@@ -62,13 +68,26 @@ def route(r):
         assert args=={"email":auth["email"],"password":"a test-only password"}
         assert not token
         result={"status":"complete","tokens":tokens}
+    elif enrollment and call=="auth:enrollCupiLupiParent":
+        args=request["args"][0]
+        assert set(args)=={"ticket","password"} and args["password"]=="a test-only password" and not token
+        assert args["ticket"] in (ticket,other_ticket) and "?" not in r.request.url and "#" not in r.request.url
+        if args["ticket"]!=ticket or consumed:
+            result={"status":"error","userError":{"error":"INVALID_ENROLLMENT"}}
+        else:
+            consumed=True
+            result={"status":"complete","tokens":tokens}
     elif call=="auth:cupilupiSession" and token=="Bearer "+access:
         result=auth
     elif call=="cupilupiFamily:guardianChildren" and token=="Bearer "+access:
         result=[{"id":child_id,"profile":json.dumps(profile),"settings":'{"avatarId":"bunny"}',"pinUsername":None}]
+        if enrollment:
+            result.append({"id":second_id,"profile":json.dumps({"displayName":"Druhé skúšobné dieťa","grade":"preschool"}),
+                           "settings":'{"avatarId":"unicorn"}',"pinUsername":None})
     elif call=="cupilupiFamily:childProgress" and token=="Bearer "+access:
-        assert request["args"][0]=={"childId":child_id}
-        result={"revision":7,"progress":'{"numbers":{"5":3},"letters":{"upper":{},"lower":{}}}'}
+        asked=request["args"][0]["childId"]
+        assert asked==child_id or (enrollment and asked==second_id)
+        result={"revision":7 if asked==child_id else 3,"progress":'{"numbers":{"5":3},"letters":{"upper":{},"lower":{}}}'}
     elif edit and call=="auth:updateCupiLupiChildProfile" and token=="Bearer "+access:
         args=request["args"][0]
         assert args.pop("childId")==child_id
@@ -103,18 +122,53 @@ with sync_playwright() as pw:
             print("BODY:",page.locator("body").inner_text(),"BLOCKED:",blocked);raise
         assert page.evaluate("localStorage.getItem('laurickaPlayerV1')")==seed
         assert "LEGACY-ONLY-FIXTURE" not in page.locator("body").inner_text()
+        if enrollment:
+            consumed=False
+            def open_transfer():
+                page.get_by_role("button",name="Mám kód na prenos",exact=True).click()
+                page.get_by_role("heading",name="Prenos rodičovského účtu",exact=True).wait_for()
+            def transfer(code,successful=False):
+                opening=page.url
+                page.locator("#family-transfer-ticket").fill(code)
+                page.locator("#family-transfer-password").fill("a test-only password")
+                page.locator("#family-transfer-confirm").fill("a test-only password")
+                page.get_by_role("button",name="Pripojiť rodinu",exact=True).click()
+                if successful:
+                    page.get_by_text("Druhé skúšobné dieťa",exact=True).wait_for()
+                    page.get_by_text("Skúšobné dieťa",exact=True).wait_for()
+                else:
+                    page.get_by_role("alert").get_by_text("Kód neplatí",exact=False).wait_for()
+                    assert page.url==opening and page.locator("#family-transfer-ticket").input_value()==""
+                    assert page.locator("#family-transfer-password").input_value()==""
+                assert code not in page.url and "a test-only password" not in page.url
+                assert page.evaluate("localStorage.length")==1 and page.evaluate("sessionStorage.length")==0
+                assert page.evaluate("localStorage.getItem('laurickaPlayerV1')")==seed
+            open_transfer()
+            seen=len(calls)
+            transfer(other_ticket)
+            assert calls[seen:]==["auth:enrollCupiLupiParent"]
+            assert page.get_by_text("Skúšobné dieťa",exact=True).count()==0
+            transfer(ticket,successful=True)
+            assert consumed
+            assert calls.count("cupilupiFamily:childProgress")>=1 or page.locator(".cupi-child-avatar img").count()==2
+            page.reload()
+            open_transfer()
+            seen=len(calls)
+            transfer(ticket)
+            assert calls[seen:]==["auth:enrollCupiLupiParent"]
+            page.get_by_role("button",name="Späť na prihlásenie",exact=True).click()
         page.locator("#family-username").fill(auth["email"])
         page.locator("#family-password").fill("a test-only password")
         page.get_by_role("button",name="Prihlásiť sa",exact=True).click()
         page.get_by_text("Skúšobné dieťa",exact=True).wait_for(timeout=6000)
-        avatar=page.locator(".cupi-child-avatar img")
+        avatar=page.locator(".cupi-child-avatar img").first
         avatar.wait_for(timeout=4000)
         assert 30<=avatar.bounding_box()["width"]<=48
         assert page.evaluate("localStorage.getItem('laurickaPlayerV1')")==seed
         assert page.evaluate("localStorage.length")==1
         assert page.evaluate("sessionStorage.length")==0
         page.get_by_role("button",name="Pozrieť pokrok – Skúšobné dieťa").click()
-        page.get_by_text("1 z 11",exact=True).wait_for(timeout=6000)
+        page.get_by_text("1 z 11",exact=True).first.wait_for(timeout=6000)
         assert "cupilupiFamily:childProgress" in calls
         assert not blocked,blocked
         if edit and not archive:
@@ -155,6 +209,6 @@ with sync_playwright() as pw:
             page.get_by_text("Mäkká alebo Tvrdá spoluhláska?",exact=True).wait_for(timeout=6000)
             assert not blocked,blocked
         print(width,"px: existing parent shell, scoped backend fixture, untouched legacy storage"+
-              (" and archive score/browser route" if archive else " with protected editing" if edit else ""))
+              (" and archive score/browser route" if archive else " with protected editing" if edit else " with one-use enrollment and both profiles" if enrollment else ""))
         page.close()
     browser.close()
