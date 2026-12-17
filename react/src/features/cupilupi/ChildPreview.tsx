@@ -13,17 +13,24 @@ import { openCupiLupiGameStore } from "./childGameStore";
 import type { CupiSession } from "./convexTransport";
 import YiGame from "cupi-school/YiGame.jsx";
 import ObojakeGame from "cupi-school/ObojakeGame.jsx";
+import CudzieGame from "cupi-school/CudzieGame.jsx";
+import SlovaYiGame from "cupi-school/SlovaYiGame.jsx";
+import { GameControlsContext } from "cupi-game-ui/GameControls.jsx";
+import { GameChoices } from "cupi-games/GameChoices";
 import { gradeGames, canPlayAtGrade } from "cupi-catalog/gradeGames";
 import { setSoundPreferences } from "cupi-sounds";
-import { schoolQuizScore, type QuizId } from "./childSchoolProgress";
+import { schoolLevelScore, schoolQuizScore, type QuizId } from "./childSchoolProgress";
 import "./childPreview.css";
 
 const schoolQuizzes={yi:YiGame,obojake:ObojakeGame};
-const schoolRoutes=gradeGames["2"].filter(game=>game.id==="yi"||game.id==="obojake");
+const schoolRoutes=[...gradeGames["2"],...gradeGames["3"]]
+  .filter(game=>game.id==="yi"||game.id==="obojake"||game.id==="cudzie"||game.id==="slova");
+const levelGames={cudzie:CudzieGame,slova:SlovaYiGame};
+const controls={Choices:GameChoices};
 
 type Child=Extract<NonNullable<CupiSession>,{role:"child"}>;
 type Active=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
-type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId;
+type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId|"cudzie"|"slova";
 type Phase="loading"|"ready"|"saving"|"blocked"|"closed";
 const encodeLetters=({upper,lower}:LetterProgress)=>({upper,lower});
 
@@ -61,6 +68,9 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
   const arithmetic=engine&&canPlay?createPreschoolProgress(engine,{roundSize:PRESCHOOL_MATH_ROUND_SIZE,roundsRequired:PRESCHOOL_MATH_REQUIRED_ROUNDS,qualify:qualifyMathRound}):null;
   const school=screen==="yi"||screen==="obojake"?screen:null;
   const schoolScore=useMemo(()=>engine&&school?schoolQuizScore(engine,school):null,[engine,school]);
+  const level=screen==="cudzie"||screen==="slova"?screen:null;
+  const levelScore=useMemo(()=>engine&&level?schoolLevelScore(engine,level==="slova"?"slovaYi":level):null,[engine,level]);
+  const LevelGame=level?levelGames[level]:null;
   const SchoolGame=school?schoolQuizzes[school]:null;
   useEffect(()=>{setSoundPreferences({muted});},[muted]);
   const signOut=()=>{if(phase==="blocked"||phase==="loading")onSignOut();else void leave(onSignOut);};
@@ -84,11 +94,14 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
         <button type="button" onClick={()=>setScreen("garden")}>Mini kvietky</button>
       </div>:<div className="cupi-child-preview__choices">
         {schoolRoutes.filter(game=>canPlayAtGrade(game.route,profile.grade)).map(game=><button type="button" key={game.id}
-          onClick={()=>setScreen(game.id as QuizId)}>{game.title}</button>)}
+          onClick={()=>setScreen(game.id as Screen)}>{game.title}</button>)}
         {!schoolRoutes.some(game=>canPlayAtGrade(game.route,profile.grade))&&<p>Hry pre tento ročník ešte nie sú súčasťou skúšky.</p>}
       </div>}
     </section>}
     {canPlay&&SchoolGame&&schoolScore&&<section className="cupi-school-quiz"><SchoolGame key={school} progressStore={schoolScore}/></section>}
+    {canPlay&&LevelGame&&levelScore&&<section className="cupi-school-quiz cupi-school-level">
+      <GameControlsContext.Provider value={controls}><LevelGame key={level} progressStore={levelScore}/></GameControlsContext.Provider>
+    </section>}
     {arithmetic&&screen==="math"&&<PreschoolMath soundEnabled={!muted} persistence={arithmetic.math}/>}
     {arithmetic&&screen==="garden"&&<MiniFlowersGame soundEnabled={!muted} persistence={arithmetic.garden} onGarden={()=>void leave(()=>setScreen("home"))}/>}
     {canPlay&&engine&&screen==="letters"&&<PreschoolLetters soundEnabled={!muted} gender={gender}

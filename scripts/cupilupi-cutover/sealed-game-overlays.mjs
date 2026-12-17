@@ -54,11 +54,45 @@ export function sealSchoolSources(sourceRoot,code,id) {
       "  const saveResult=useCallback(stars=>{progressStore.write(stars);setBestStars(current=>Math.max(current,stars));},[progressStore]);");
     return swap(code,`onResult={stars => setBestStars(updateBestStars('${game}', stars))}`,"onResult={saveResult}");
   }
+  if(is("games/slovencina/CudzieGame.jsx")){
+    code=swap(code,"function CudzieGame()","function CudzieGame({progressStore})");
+    return swap(code,"<WordFillGame title=","<WordFillGame progressStore={progressStore} title=");
+  }
+  if(is("atomic/WordFillGame.jsx")||is("games/slovencina/SlovaYiGame.jsx")){
+    const fill=is("atomic/WordFillGame.jsx");
+    code=code.replace(/^import .* from ['"].*utils\/(?:player|useDevUnlock)['"];\s*$/gm,"");
+    if(code.includes('from "../utils/player')||code.includes("import useDevUnlock"))throw new Error("Unscoped level progress");
+    if(fill){
+      code=swap(code,"GameToolbar, GameStatus, GameLayoutContext","GameToolbar, GameStatus");
+      code=swap(code,"useContext, useMemo","useMemo");
+      code=swap(code,"{ title, gameId, levelGroups, sourceWords, blankFilter }","{ title, levelGroups, sourceWords, blankFilter, progressStore }");
+      code=swap(code,"  const layout = useContext(GameLayoutContext);\n  const paged = Boolean(layout.statusSlot?.closest('[data-game-route]'));","  const paged = true;");
+      code=swap(code,"  const [submitted, setSubmitted] = useState(false);","  const [submitted,setSubmitted]=useState(false);\n  const [resultStars,setResultStars]=useState(0);");
+      code=swap(code,"    const stars = getStarCount(mistakesCount);","    const stars=getStarCount(mistakesCount);\n    setResultStars(stars);");
+      code=swap(code,"const currentStars = submitted ? getStarCount(wrongWords.size) : 0;","const currentStars=submitted?resultStars:0;");
+
+    }else{
+      code=swap(code,"useMemo, useRef, useState","useEffect, useMemo, useRef, useState");
+      code=swap(code,"function SlovaYiGame()","function SlovaYiGame({progressStore})");
+      code=swap(code,"  const fireworksRef = useRef(null);",
+        "  const fireworksRef = useRef(null);\n  const nextTimer=useRef(null);\n"+
+        "  const clearNext=()=>clearTimeout(nextTimer.current);\n  useEffect(()=>clearNext,[]);\n"+
+        "  const exitLevel=()=>{clearNext();setSelectedLevel(null);};");
+      code=swap(code,"  function startLevel(level) {","  function startLevel(level) {\n    clearNext();");
+      code=swap(code,"      setTimeout(() => {","      nextTimer.current=setTimeout(() => {");
+      code=code.replaceAll("() => setSelectedLevel(null)","exitLevel");
+    }
+    const key=fill?"gameId":"'slovaYi'";
+    code=swap(code,`  const [levelStars, setLevelStars] = useState(() => getLevelStars(${key}, groups.length));\n  useDevUnlock({ ${fill?"gameId":"gameId: 'slovaYi'"}, levelCount: groups.length, onUnlock: setLevelStars });`,
+      "  if(!progressStore)throw new Error('Verified level store required');\n  const [levelStars,setLevelStars]=useState(()=>progressStore.read(groups.length));");
+    return swap(code,`updateLevelBestStars(${key}, selectedLevel, best, groups.length)`,
+      "progressStore.improve(selectedLevel,best,groups.length)");
+  }
   if(is("atomic/GameLayout.jsx")){
     // Only the child fixture's inline controls, never the legacy profile/router bootstrap.
     return `import React from 'react';
-export function GameToolbar({title,onRestart}){
-  return <div className="cupi-school-toolbar">{title&&<h1>{title}</h1>}
+export function GameToolbar({title,onRestart,onBack}){
+  return <div className="cupi-school-toolbar">{title&&<h1>{title}</h1>}{title&&onBack&&<button type="button" onClick={onBack}>Späť na úrovne</button>}
     {title&&onRestart&&<button type="button" onClick={onRestart} aria-label="Reštartovať hru">↻</button>}</div>;
 }
 export function GameStatus({children}){return <section aria-label="Stav hry">{children}</section>;}`;

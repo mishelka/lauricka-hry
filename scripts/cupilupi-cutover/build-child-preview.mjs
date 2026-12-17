@@ -21,7 +21,7 @@ const sealedProgress={
   enforce:"pre",
   transform(code,id){
     const sourcePath=id.split("?")[0];
-    for(const forbidden of ["react/src/main.jsx","react/src/App.jsx","react/src/utils/player.js","react/src/utils/gameStorage.js","react/src/utils/familyProgressScope.js"]){
+    for(const forbidden of ["react/src/main.jsx","react/src/App.jsx","react/src/utils/player.js","react/src/utils/gameStorage.js","react/src/utils/familyProgressScope.js","react/src/utils/useDevUnlock.js"]){
       if(sourcePath===resolve(sourceRoot,forbidden))throw new Error("Unscoped legacy module in child fixture: "+forbidden);
     }
     const overlay=sealPreschoolSources(sourceRoot,code,id)??sealSchoolSources(sourceRoot,code,id)??sealLearningSounds(sourceRoot,code,id);
@@ -49,6 +49,7 @@ await vite.build({
   resolve:{dedupe:["react","react-dom"],
     alias:[{find:/^cupi-games\//,replacement:sourceRoot+"/src/games/"},
       {find:/^cupi-school\//,replacement:sourceRoot+"/react/src/games/slovencina/"},
+      {find:/^cupi-game-ui\//,replacement:sourceRoot+"/react/src/atomic/"},
       {find:/^cupi-catalog\//,replacement:sourceRoot+"/src/features/prototype/"},
       {find:"cupi-sounds",replacement:sourceRoot+"/react/src/utils/learningSounds.js"}]},
   build:{outDir:output,assetsInlineLimit:0,sourcemap:false,

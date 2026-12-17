@@ -17,13 +17,18 @@ project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
 child_id="d12345678901234567890123456789012"
 seed=json.dumps({"playerName":"LEGACY-ONLY-FIXTURE","games":{"yi":{"bestStars":4}}})
-school="--school" in sys.argv
+levels="--levels" in sys.argv
+school=levels or "--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
     "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
     "miniFlowers":None,"recentGames":[],"games":{"player":{"yi":{"bestStars":5}}}}}
 if school:
     fixture["progress"]["games"]={"player":{"yi":{"bestStars":2,"levelPlays":[1]},"obojake":{"bestStars":1},
       "ratanie":{"bestStars":4}},"pyramid":{"masteredLevels":[1,2],"flowers":2}}
+if levels:
+    archived=[2]+[0]*27+[4]
+    fixture["progress"]["games"]["player"].update({"cudzie":{"bestStars":4,"levelStars":archived,"levelPlays":[7,2,1]},
+        "slovaYi":{"bestStars":3,"levelStars":[3],"levelPlays":[9]}})
 calls=[]
 blocked=[]
 def b64(obj):
@@ -97,7 +102,7 @@ with sync_playwright() as pw:
       Storage.prototype.setItem=function(key,value){{if(legacyKey(key))window.legacyWrites++;return set.call(this,key,value);}};
       if({str(school).lower()}){{
         const timeout=window.setTimeout;
-        window.setTimeout=(callback,ms,...args)=>timeout(callback,ms===2500?70:ms,...args);
+        window.setTimeout=(callback,ms,...args)=>timeout(callback,(ms===2500||ms===1200)?70:ms,...args);
       }}
       Math.random=()=>0;
       HTMLMediaElement.prototype.play=function(){{setTimeout(()=>this.dispatchEvent(new Event("ended")),30);return Promise.resolve();}};
@@ -111,6 +116,55 @@ with sync_playwright() as pw:
         except Exception: print(page.locator("body").inner_text(), "blocked:",blocked,"calls:",calls);raise
     page.goto("https://"+app_host+project)
     login()
+    if levels:
+        page.get_by_role("button",name="Cudzie slová",exact=True).click()
+        assert page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)")).is_disabled()
+        page.get_by_role("button",name=re.compile(r"^Level 1(?: |$)")).click()
+        words=["História","Chirurgia","Kino","Dinosaurus","Gitara","Cyrilika","detektív","Chiméra","Cynický","Disko"]
+        signatures={re.sub(r"[iíyýIÍYÝ]","_",word):re.findall(r"[iíyýIÍYÝ]",word) for word in words}
+        for step in range(len(words)):
+            word=page.locator(".dopln-word")
+            phrase=word.evaluate("el=>Array.from(el.children).map(node=>node.tagName==='SELECT'?'_':node.textContent).join('')")
+            assert phrase in signatures,phrase
+            slots=word.get_by_role("combobox")
+            for index,letter in enumerate(signatures[phrase]): slots.nth(index).select_option(letter)
+            if step<len(words)-1:
+                page.get_by_role("button",name="Ďalej",exact=True).click()
+        page.get_by_role("button",name="Skontrolovať",exact=True).click()
+        page.get_by_role("heading",name="Koniec levelu!").wait_for()
+        assert page.locator(".star-gold").count()==5
+        page.get_by_role("button",name="Menu levelov",exact=True).click()
+        assert page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)")).is_enabled()
+        page.get_by_role("button",name="Späť na hry",exact=True).click()
+        page.get_by_role("button",name="Doplň i/y",exact=True).click()
+        assert page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)")).is_disabled()
+        page.get_by_role("button",name=re.compile(r"^Level 1(?: |$)")).click()
+        answers={**dict.fromkeys(["Ľal_a","H_stória","Ch_rurgia","K_no","C_trón","N_tra","Ž_rafa"],"i"),
+                 **dict.fromkeys(["Ch_bný","T_mián","D_m"],"y")}
+        for _ in range(10):
+            word=page.locator(".prompt-words")
+            current=word.inner_text()
+            page.get_by_role("button",name=answers[current],exact=True).click()
+            page.wait_for_function("()=>!document.querySelector('.prompt-words')||document.querySelector('.prompt-words').textContent.includes('_')")
+        page.get_by_role("heading",name="Koniec hry!").wait_for()
+        assert page.locator(".star-gold").count()==5
+        page.get_by_role("button",name="Späť na hry",exact=True).click()
+        page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+        recorded=fixture["progress"]["games"]["player"]
+        assert recorded["cudzie"]=={"bestStars":5,"levelStars":[5]+archived[1:],"levelPlays":[7,2,1]}
+        assert recorded["slovaYi"]["bestStars"]==5 and recorded["slovaYi"]["levelStars"][0]==5
+        assert recorded["slovaYi"]["levelPlays"]==[9] and recorded["yi"]=={"bestStars":2,"levelPlays":[1]}
+        assert calls.count("cupilupiFamily:saveChildProgress")==2
+        page.reload()
+        login()
+        for name in ["Cudzie slová","Doplň i/y"]:
+            page.get_by_role("button",name=name,exact=True).click()
+            assert page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)")).is_enabled()
+            page.get_by_role("button",name="Späť na hry",exact=True).click()
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Both authored level games save five stars, preserve older history, and keep Level 2 unlocked after a new login.")
+        sys.exit(0)
     if school:
         hardness={
             **dict.fromkeys("H CH K G D T N L".split(),"Tvrdá Y"),

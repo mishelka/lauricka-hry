@@ -15,7 +15,7 @@ const snapshot = {
   sourceParent:"fixture-source-guardian",
   children:[
     {sourceKey:"fixture-a",sourceKind:"account-child",revision:2,
-      profile:'{"name":"Fixture A"}',progress:JSON.stringify({games:{player:{yi:{bestStars:5}}},...baseProgress}),settings:null},
+      profile:'{"name":"Fixture A"}',progress:JSON.stringify({games:{player:{yi:{bestStars:5},cudzie:{bestStars:5,levelStars:[5,3,2],levelPlays:[4,2]}}},...baseProgress}),settings:null},
     {sourceKey:"fixture-b",sourceKind:"linked-tablet",revision:4,
       profile:'{"name":"Fixture B"}',progress:JSON.stringify({...baseProgress,numbers:{5:3}}),settings:'{"theme":"blue"}'},
   ],
@@ -79,6 +79,12 @@ describe("Convex family progress boundaries", () => {
     const after=await guardian.query(anyApi.cupilupiFamily.childProgress,{childId:profileA.id});
     expect(after.revision).toBe(3);
     expect(JSON.parse(after.progress).games.player.yi.bestStars).toBe(5);
+    const regressed={...baseProgress,games:{player:{yi:{bestStars:1},cudzie:{bestStars:1,levelStars:[1,4],levelPlays:[1]}}}};
+    expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,{...saveArgs,expectedRevision:3,progress:JSON.stringify(regressed)}))
+      .toEqual({status:"saved",revision:4});
+    const retained=await guardian.query(anyApi.cupilupiFamily.childProgress,{childId:profileA.id});
+    expect(JSON.parse(retained.progress).games.player).toEqual({yi:{bestStars:5},cudzie:{bestStars:5,levelStars:[5,4,2],levelPlays:[4,2]}});
+
     expect(await t.mutation(anyApi.cupilupiFamily.promoteFamily,{guardianId,sourceParent,fingerprint}))
       .toEqual({status:"unchanged",familyId:promoted.familyId});
     await expect(t.mutation(anyApi.cupilupiFamily.promoteFamily,{guardianId:other.tokens.userId,sourceParent,fingerprint}))

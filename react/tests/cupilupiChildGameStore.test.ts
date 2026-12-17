@@ -1,7 +1,7 @@
 import {describe,it,expect,vi} from "vitest";
 import {openCupiLupiGameStore} from "../src/features/cupilupi/childGameStore";
 
-import {schoolQuizScore} from "../src/features/cupilupi/childSchoolProgress";
+import {schoolLevelScore,schoolQuizScore} from "../src/features/cupilupi/childSchoolProgress";
 
 describe("CupiLupi per-child gameplay",()=>{
   it("serializes real game updates and preserves server-owned lanes across reload",async()=>{
@@ -40,6 +40,22 @@ describe("CupiLupi per-child gameplay",()=>{
     expect(await engine.flush()).toBe(true);
     expect(port.save).toHaveBeenCalledTimes(2);
     expect(row.progress.games).toEqual({player:{yi:{bestStars:5,levelPlays:[2]},ratanie:{bestStars:4},obojake:{bestStars:4}},pyramid:{masteredLevels:[1]}});
+  });
+  it("preserves authored and archived level history while improving a single result",async()=>{
+    const saved:Record<string,unknown>[]=[];
+    const childId="fixture";
+    const engine=await openCupiLupiGameStore({
+      load:async()=>({childId,revision:2,progress:{games:{player:{slovaYi:{bestStars:4,levelStars:[2,0,4],levelPlays:[6,2,1]},
+        cudzie:{bestStars:3}}}}}),
+      save:async(before,progress)=>{saved.push(progress);return {childId,revision:before.revision+1,progress};},
+      close:()=>{},
+    },childId,()=>{});
+    const slova=schoolLevelScore(engine,"slovaYi");
+    expect(slova.read(2)).toEqual([2,0]);
+    expect(slova.improve(0,1,2)).toEqual([2,0]);
+    expect(slova.improve(0,5,2)).toEqual([5,0]);
+    expect(await engine.flush()).toBe(true);
+    expect(saved).toEqual([{games:{player:{slovaYi:{bestStars:5,levelStars:[5,0,4],levelPlays:[6,2,1]},cudzie:{bestStars:3}}}}]);
   });
   it("never opens a wrong-account result or replays a conflicted save",async()=>{
     const baseline={childId:"test-child-a",revision:2,progress:{numbers:{5:2}}};

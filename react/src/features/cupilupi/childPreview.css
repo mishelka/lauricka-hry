@@ -11,3 +11,11 @@
 .cupi-school-quiz .score-board,.cupi-school-quiz .best-stars{margin-block:.4rem}
 .cupi-school-quiz .stars{font-size:2rem}
 .cupi-school-quiz .star-gold{color:#9c5905}.cupi-school-quiz .star-grey{color:#737078}
+.cupi-school-level .levels-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.5rem}
+.cupi-school-level .level-btn{width:100%}
+.cupi-school-level .level-btn:disabled{opacity:.55}
+.cupi-school-level .level-btn small{display:block;font-weight:400}
+.cupi-school-level .dopln-word{font-weight:800;font-size:clamp(1.15rem,4vw,2.1rem);overflow-wrap:anywhere}
+.cupi-school-level .dopln-select{color:#30224e;font:inherit;min-height:44px;border-radius:.5rem}
+.cupi-school-level .dopln-pager,.cupi-school-level .result-actions-nav{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.55rem;margin-block:.8rem}
+.cupi-school-level button svg{width:1.25rem;height:1.25rem;vertical-align:middle}

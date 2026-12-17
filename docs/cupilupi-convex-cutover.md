@@ -131,3 +131,17 @@ unchanged at 360/810/1280 px. This does not create real accounts or
 provision credentials, and a real rehearsal still requires the isolated
 Convex preview and authorized source-side code issuance. Normal fixture
 builds leave the enrollment entry off.
+
+### Multi-level school games
+
+The partial grade-3 fixture also starts the original **Cudzie slová** and
+**Doplň i/y** activities. They preserve legacy per-level plays and extra
+archived level records, unlock levels only from saved stars and use no
+development unlock hook. The server merges best stars and existing level
+history monotonically for child writes. Any future authorized reset must
+be a separate guardian operation, not a side effect of saving a round.
+
+`--levels` completes both authored first levels in the browser, verifies
+the saved score and preserved archive, and confirms the next level stays
+unlocked after reauthentication. The fixture still does not contain the
+full school catalog.

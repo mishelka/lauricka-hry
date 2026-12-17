@@ -1,7 +1,8 @@
 import type { GameProgressStore, openCupiLupiGameStore } from "./childGameStore";
 
 export type QuizId="yi"|"obojake";
-type GameRecord={bestStars?:number;[field:string]:unknown};
+export type LevelGameId="cudzie"|"slovaYi";
+type GameRecord={bestStars?:number;levelStars?:number[];[field:string]:unknown};
 type SchoolGames={player?:Record<string,GameRecord>;pyramid?:unknown};
 type Engine=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
 
@@ -14,6 +15,26 @@ export function schoolQuizScore(engine:Engine,id:QuizId):GameProgressStore<numbe
       const current=games.read(), previous=current.player?.[id];
       if(stars<=(previous?.bestStars??0))return;
       games.write({...current,player:{...current.player,[id]:{...previous,bestStars:stars}}});
+    },
+  };
+}
+
+export function schoolLevelScore(engine:Engine,id:LevelGameId){
+  const games=engine.store<SchoolGames>("games",value=>(value as SchoolGames|undefined)??{},value=>value);
+  const levels=(record:GameRecord|undefined,count:number)=>
+    Array.from({length:count},(_,index)=>record?.levelStars?.[index]??0);
+  return {
+    read:(count:number)=>levels(games.read().player?.[id],count),
+    improve(index:number,stars:number,count:number){
+      const current=games.read(),previous=current.player?.[id];
+      const available=levels(previous,count);
+      if(!Number.isInteger(index)||index<0||index>=count||!Number.isInteger(stars)||stars>5||stars<=available[index])
+        return available;
+      available[index]=stars;
+      const archived=previous?.levelStars?.slice(count)??[];
+      games.write({...current,player:{...current.player,[id]:{...previous,
+        bestStars:Math.max(previous?.bestStars??0,stars),levelStars:[...available,...archived]}}});
+      return available;
     },
   };
 }

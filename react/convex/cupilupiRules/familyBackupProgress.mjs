@@ -132,7 +132,18 @@ export function projectSchoolGames(player,garden) {
 export function carrySchoolGames(before,after) {
   if(!before&&!after)return {};
   const player={...before?.player}, incoming=after?.player;
-  if(incoming)for(const id of Object.keys(incoming))player[id]={...player[id],...incoming[id]};
+  if(incoming)for(const id of Object.keys(incoming)){
+    const old=player[id], next=incoming[id], merged={...old,...next};
+    if(old?.bestStars!==undefined||next.bestStars!==undefined)
+      merged.bestStars=Math.max(old?.bestStars??0,next.bestStars??0);
+    for(const lane of ["levelStars","levelPlays"]){
+      if(old?.[lane]||next[lane])merged[lane]=Array.from(
+        {length:Math.max(old?.[lane]?.length??0,next[lane]?.length??0)},
+        (_,i)=>Math.max(old?.[lane]?.[i]??0,next[lane]?.[i]??0),
+      );
+    }
+    player[id]=merged;
+  }
   const games=validateSchoolGames({
     ...(before?.player||incoming?{player}:{}),
     ...(after?.pyramid||before?.pyramid?{pyramid:after?.pyramid??before.pyramid}:{}),
