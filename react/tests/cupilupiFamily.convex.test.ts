@@ -4,7 +4,7 @@ import { anyApi } from "convex/server";
 import { registerCore, sessionIdentity } from "@convex-dev/auth/test";
 import { registerPassword } from "@convex-dev/auth/components/password/test";
 import { registerUsername } from "@convex-dev/auth/components/username/test";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import schema from "../convex/schema";
 
 const modules = import.meta.glob("../convex/**/*.ts");
@@ -130,4 +130,28 @@ it("enrolls only through an attested single-use ticket, then issues a real owner
   expect(await childSession.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual([]);
   expect(await childSession.query(anyApi.cupilupiFamily.childProgress,{childId:family[1].id})).toBeNull();
   expect(await childSession.query(anyApi.cupilupiFamily.childProgress,{childId:family[0].id})).not.toBeNull();
+});
+
+
+it("rejects a tampered transfer and stages both profiles and the grant only after signed delivery",async()=>{
+  const t=convexTest(schema,modules);
+  const key="73".repeat(32);
+  vi.stubEnv("CUPILUPI_MIGRATION_KEY",key);
+  const path="/internal/cupilupi/migration";
+  const ticketHash="21".repeat(32);
+  const email="parent-fixture@example.invalid";
+  const stamp=String(Date.now());
+  const manifest={...snapshot,fingerprint};
+  const body=JSON.stringify({manifest,email,ticketHash});
+  const tag=createHmac("sha256",Buffer.from(key,"hex")).update(stamp+"\n"+path+"\n"+body).digest("hex");
+  const headers={"Content-Type":"application/json","X-Cupilupi-Sent-At":stamp,"X-Cupilupi-Signature":tag};
+  const malformed=await t.fetch(path,{method:"POST",headers,body:body.replace(email,"other@example.invalid")});
+  expect(malformed.status).toBe(403);
+  expect(await t.query(anyApi.cupilupiImport.stagedReceipt,{sourceParent:snapshot.sourceParent})).toBeNull();
+  const result=await t.fetch(path,{method:"POST",headers,body});
+  expect(result.status).toBe(200);
+  expect(await result.json()).toMatchObject({status:"staged",fingerprint,childCount:2});
+  const repeated=await t.fetch(path,{method:"POST",headers,body});
+  expect(repeated.status).toBe(200);
+  expect(await repeated.json()).toMatchObject({status:"unchanged",fingerprint,childCount:2});
 });

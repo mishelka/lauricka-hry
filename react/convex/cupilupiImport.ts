@@ -1,4 +1,5 @@
-import { v } from "convex/values";
+import { v, type ObjectType } from "convex/values";
+import type { MutationCtx } from "./_generated/server";
 import { internalMutation, internalQuery } from "./_generated/server";
 
 import { importRecord } from "./cupilupiImportFields";
@@ -21,9 +22,7 @@ const fingerprintOf = async (value: string) => {
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
-export const stageFamily = internalMutation({
-  args: importRecord,
-  handler: async (ctx, { sourceParent, fingerprint, children }) => {
+export async function stageFamilyRows(ctx:MutationCtx,{sourceParent,fingerprint,children}:ObjectType<typeof importRecord>) {
     if (!/^[\w-]{1,160}$/.test(sourceParent) || !/^[a-f0-9]{64}$/.test(fingerprint)
       || children.length < 1 || children.length > 12) throw new Error("Invalid migration manifest");
     const keys = new Set<string>();
@@ -48,8 +47,8 @@ export const stageFamily = internalMutation({
     }
     await ctx.db.insert("cupilupiImportInbox", {sourceParent,fingerprint,children:sorted});
     return { status: "staged" as const, fingerprint, childCount: sorted.length };
-  }
-});
+}
+export const stageFamily=internalMutation({args:importRecord,handler:stageFamilyRows});
 
 export const stagedReceipt = internalQuery({
   args: {sourceParent: v.string()},

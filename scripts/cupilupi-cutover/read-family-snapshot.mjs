@@ -6,7 +6,7 @@ WITH guardian AS (
   SELECT p.id FROM family_account_sessions s
   JOIN family_accounts p ON p.id=s.account_id
   JOIN family_linked_tablet_profiles l ON l.parent_id=p.id AND l.owner_id=?3
-  WHERE s.token_hash=?1 AND s.expires_at>?2 AND p.role='parent'
+  WHERE s.token_hash=?1 AND s.expires_at>?2 AND p.role='parent' AND p.login=?4
 )
 SELECT g.id AS sender, 'r-'||c.id AS source_key, 'account-child' AS source_kind,
   cp.display_name,cp.grade,cp.date_of_birth,cp.gender,b.revision,b.progress_json,settings.settings_json
@@ -38,13 +38,15 @@ async function digest(text) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),
     b=>b.toString(16).padStart(2,'0')).join('');
 }
-export async function readFamilySnapshot(db, { parentSession, trustedOwner, now=Date.now() }) {
+export async function readFamilySnapshot(db, { parentSession, trustedOwner, verifiedParentEmail, now=Date.now() }) {
   // Parent session and platform ownership are independent checks. The single,
   // read-only statement gives both children the same database snapshot.
+  const email=typeof verifiedParentEmail==="string"?verifiedParentEmail.trim().normalize("NFC").toLowerCase():"";
+  if (email.length>254||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return null;
   if (!db?.prepare || !/^[a-f0-9]{64}$/.test(parentSession??'') ||
     typeof trustedOwner!=='string' || !trustedOwner || trustedOwner.length>160 ||
     !Number.isSafeInteger(now)) return null;
-  const {results}=await db.prepare(selectSnapshot).bind(await digest(parentSession),now,trustedOwner).all();
+  const {results}=await db.prepare(selectSnapshot).bind(await digest(parentSession),now,trustedOwner,email).all();
   if (!results?.length) return null;
   if (results.length>12 || results.filter(x=>x.source_kind==='linked-tablet').length!==1 ||
       !results.some(x=>x.source_kind==='account-child')) throw new Error('Incomplete family snapshot');
