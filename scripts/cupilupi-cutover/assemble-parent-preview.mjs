@@ -88,5 +88,5 @@ const files=[...(await readdir(target,{recursive:true,withFileTypes:true}))
   .filter(f=>f.isFile()).map(f=>relative(target,resolve(f.parentPath,f.name)))].sort();
 const manifest=await Promise.all(files.map(async name=>[name,createHash("sha256").update(await readFile(resolve(target,name))).digest("hex")]));
 const marker=resolve(dirname(target),target.split(sep).at(-1)+".non-publishable.json");
-await writeFile(marker,JSON.stringify({kind:childBuild?"partial-parent-and-preschool-preview":"partial-parent-preview",publishable:false,manifest},null,2)+"\n");
+await writeFile(marker,JSON.stringify({kind:childBuild?"partial-parent-and-child-preview":"partial-parent-preview",publishable:false,manifest},null,2)+"\n");
 console.log("Prepared",files.length,"reviewed assets; not publishable.");

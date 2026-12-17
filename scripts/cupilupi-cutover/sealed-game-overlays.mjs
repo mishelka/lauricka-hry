@@ -40,3 +40,47 @@ export function sealPreschoolSources(sourceRoot,code,id) {
       .replace(/^const storage = .*;\s*$/m,"");
   }
 }
+
+export function sealSchoolSources(sourceRoot,code,id) {
+  const is=file=>id.split("?")[0]===resolve(sourceRoot,"react/src",file);
+  for(const [file,game] of [["YiGame","yi"],["ObojakeGame","obojake"]]){
+    if(!is("games/slovencina/"+file+".jsx"))continue;
+    code=swap(code,"import { getBestStars, updateBestStars } from '../../utils/player';","");
+    code=swap(code,"import { useState } from 'react';","import { useCallback, useState } from 'react';");
+    code=swap(code,`function ${file}() {`,`function ${file}({progressStore}) {`);
+    code=swap(code,`  const [bestStars, setBestStars] = useState(() => getBestStars('${game}'));`,
+      "  if(!progressStore)throw new Error('Verified quiz store required');\n"+
+      "  const [bestStars,setBestStars]=useState(()=>progressStore.read());\n"+
+      "  const saveResult=useCallback(stars=>{progressStore.write(stars);setBestStars(current=>Math.max(current,stars));},[progressStore]);");
+    return swap(code,`onResult={stars => setBestStars(updateBestStars('${game}', stars))}`,"onResult={saveResult}");
+  }
+  if(is("atomic/GameLayout.jsx")){
+    // Only the child fixture's inline controls, never the legacy profile/router bootstrap.
+    return `import React from 'react';
+export function GameToolbar({title,onRestart}){
+  return <div className="cupi-school-toolbar">{title&&<h1>{title}</h1>}
+    {title&&onRestart&&<button type="button" onClick={onRestart} aria-label="Reštartovať hru">↻</button>}</div>;
+}
+export function GameStatus({children}){return <section aria-label="Stav hry">{children}</section>;}`;
+  }
+}
+
+export function sealLearningSounds(sourceRoot,code,id) {
+  if(id.split("?")[0]!==resolve(sourceRoot,"react/src/utils/learningSounds.js"))return;
+  code=swap(code,"import { writeGameStorage } from './gameStorage.js';","");
+  code=swap(code,`function readPreferences() {
+  try { return normalize(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
+  catch { return normalize(null); }
+}`,"");
+  code=swap(code,"let preferences = readPreferences();","let preferences = normalize(null);");
+  code=swap(code,"  try { writeGameStorage(STORAGE_KEY, JSON.stringify(preferences)); } catch { /* Keep the setting for this session. */ }","");
+  code=swap(code,`if (typeof window !== 'undefined') {
+  window.addEventListener('storage', event => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    preferences = readPreferences();
+    applyMute();
+  });
+}`,"");
+  if(code.includes("localStorage")||code.includes("writeGameStorage"))throw new Error("Unexpected shared sound state");
+  return code;
+}

@@ -61,7 +61,7 @@ preview does not change the seeded record and that /old/ reads its saved
 four-star result and routes to /old/yi. It does not emulate final Pages
 redirect behavior or the live archive's authenticated cloud backup.
 
-## Two-game child fixture (also not a release artifact)
+## Partial child fixture (also not a release artifact)
 
 Build with `node scripts/cupilupi-cutover/build-child-preview.mjs <reviewed
 Glass checkout> <new child bundle dir>`. The assembler accepts this bundle
@@ -86,3 +86,17 @@ examples, plants a synthetic seed, solves two examples through a watering
 step, verifies retained facts and unchanged legacy state, and rechecks the
 number and letter games. These are not claims about real profiles, device
 media playback, the whole school catalog, or production release readiness.
+
+
+For grade 2 and above, the fixture offers the original **Mäkké či tvrdé?**
+and **Mäkké, tvrdé, obojaké** quizzes from the same grade catalog.
+The game score uses the authenticated child’s `games.player` record; a lower
+score or a second render never overwrites the saved best. Existing level
+history, other games and the archived pyramid checkpoint are preserved.
+The reviewed quiz uses the same prompts, answers, scoring and reward screen,
+but mounts inline instead of starting the legacy app. The child bundle does
+not import legacy persistence and keeps sound preferences in memory.
+An offline browser run with `--school` finishes both real quizzes and checks
+their scores on reauthentication plus the untouched synthetic legacy seed.
+This still leaves the rest of the school catalog, parent editing, durable
+sign-in and live Convex verification open.

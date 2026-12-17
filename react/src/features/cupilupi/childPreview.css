@@ -3,3 +3,11 @@
 .cupi-child-preview__bar span{margin-inline-end:auto;font-weight:800}
 .cupi-child-preview__bar button,.cupi-child-preview__choices button,.cupi-child-preview>section>button{padding:.65rem 1rem;border-radius:999px;border:1px solid #7d67a8;background:#fff;color:#30224e;font:inherit;min-height:44px}
 .cupi-child-preview__choices button{min-width:8rem;background:#eaddff;font-weight:800}
+.cupi-school-quiz{text-align:center;margin:1rem auto;padding:clamp(1rem,2vw,1.5rem);background:#ffffffa0;border-radius:1.5rem}
+.cupi-school-quiz .cupi-school-toolbar,.cupi-school-quiz .quiz-answer-list{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.75rem}
+.cupi-school-quiz h1{margin:.25rem 0}
+.cupi-school-quiz .prompt{font-weight:800;font-size:clamp(3rem,12vw,7rem);line-height:1.2}
+.cupi-school-quiz button{min-height:44px;padding:.55rem 1rem;color:#30224e;border:1px solid #9379b3;background:#eee5ff;border-radius:1.3rem;font:inherit;font-weight:700}
+.cupi-school-quiz .score-board,.cupi-school-quiz .best-stars{margin-block:.4rem}
+.cupi-school-quiz .stars{font-size:2rem}
+.cupi-school-quiz .star-gold{color:#9c5905}.cupi-school-quiz .star-grey{color:#737078}

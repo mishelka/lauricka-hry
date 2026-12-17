@@ -1,4 +1,4 @@
-"""Play the two real game components against synthetic Convex HTTP; no server."""
+"""Play real game components against synthetic Convex HTTP; no server."""
 import base64
 import json
 import re
@@ -17,16 +17,20 @@ project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
 child_id="d12345678901234567890123456789012"
 seed=json.dumps({"playerName":"LEGACY-ONLY-FIXTURE","games":{"yi":{"bestStars":4}}})
+school="--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
     "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
     "miniFlowers":None,"recentGames":[],"games":{"player":{"yi":{"bestStars":5}}}}}
+if school:
+    fixture["progress"]["games"]={"player":{"yi":{"bestStars":2,"levelPlays":[1]},"obojake":{"bestStars":1},
+      "ratanie":{"bestStars":4}},"pyramid":{"masteredLevels":[1,2],"flowers":2}}
 calls=[]
 blocked=[]
 def b64(obj):
     return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
 access=b64({"alg":"none"})+"."+b64({"sub":"fixture-child","exp":int(time.time())+360})+".fixture"
 child={"role":"child","id":"fixture-child","childId":child_id,
-       "profile":json.dumps({"displayName":"Skúšobný hráč","grade":"preschool"}),"settings":None}
+       "profile":json.dumps({"displayName":"Skúšobný hráč","grade":"3" if school else "preschool"}),"settings":None}
 tokens={"accessToken":access,"refreshToken":"unused-test-fixture","refreshTokenExpiresAt":int(time.time()*1000)+360000,
         "userId":child["id"]}
 
@@ -72,6 +76,8 @@ def request(r):
             blocked.append(name)
             return r.fulfill(status=403,body="")
         return r.fulfill(json={"status":"success","value":answer,"logLines":[]},headers={"access-control-allow-origin":"*"})
+    if school and url.hostname=="dse097yy69ach.cloudfront.net" and r.request.resource_type=="media":
+        return r.fulfill(status=200,content_type="audio/wav",body=b"")
     blocked.append(url.netloc+url.path)
     return r.fulfill(status=404,body="")
 
@@ -82,11 +88,17 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e: print("BROWSER:",str(e)))
     page.on("console",lambda e: print(e.text) if e.type=="error" else None)
     page.add_init_script(f'''if(location.hostname==="{app_host}"){{
-      const get=Storage.prototype.getItem;
+      const get=Storage.prototype.getItem, set=Storage.prototype.setItem;
       if(!get.call(localStorage,"laurickaPlayerV1"))localStorage.setItem("laurickaPlayerV1",{json.dumps(seed)});
       window.rawLegacyRecord=()=>get.call(localStorage,"laurickaPlayerV1");
-      window.legacyReads=0;
-      Storage.prototype.getItem=function(key){{if(key==="laurickaPlayerV1")window.legacyReads++;return get.call(this,key);}};
+      window.legacyReads=0;window.legacyWrites=0;
+      const legacyKey=key=>["laurickaPlayerV1","laurickaSoundPreferencesV1"].includes(key);
+      Storage.prototype.getItem=function(key){{if(legacyKey(key))window.legacyReads++;return get.call(this,key);}};
+      Storage.prototype.setItem=function(key,value){{if(legacyKey(key))window.legacyWrites++;return set.call(this,key,value);}};
+      if({str(school).lower()}){{
+        const timeout=window.setTimeout;
+        window.setTimeout=(callback,ms,...args)=>timeout(callback,ms===2500?70:ms,...args);
+      }}
       Math.random=()=>0;
       HTMLMediaElement.prototype.play=function(){{setTimeout(()=>this.dispatchEvent(new Event("ended")),30);return Promise.resolve();}};
       HTMLMediaElement.prototype.pause=function(){{}};
@@ -95,10 +107,44 @@ with sync_playwright() as pw:
         page.locator("#family-username").fill("test-hrac")
         page.locator("#family-password").fill("5834")
         page.get_by_role("button",name="Prihlásiť sa",exact=True).click()
-        try: page.get_by_role("button",name="Čísielka",exact=True).wait_for(timeout=6000)
+        try: page.get_by_role("button",name="Mäkké či tvrdé?" if school else "Čísielka",exact=True).wait_for(timeout=6000)
         except Exception: print(page.locator("body").inner_text(), "blocked:",blocked,"calls:",calls);raise
     page.goto("https://"+app_host+project)
     login()
+    if school:
+        hardness={
+            **dict.fromkeys("H CH K G D T N L".split(),"Tvrdá Y"),
+            **dict.fromkeys("C Č Š Ž Ď Ť Ň Ľ J DZ DŽ".split(),"Mäkká I"),
+            **dict.fromkeys("B M P R S V Z F".split(),"Obojaká"),
+        }
+        def complete_quiz(title,prior):
+            page.get_by_role("button",name=title,exact=True).click()
+            page.get_by_text(f"Najviac hviezd: {prior}/5 ★",exact=True).wait_for()
+            prompt=page.locator(".cupi-school-quiz .prompt")
+            seen=set()
+            while not page.get_by_role("heading",name="Koniec hry!").is_visible():
+                text=prompt.inner_text(timeout=1000)
+                assert text not in seen, text
+                seen.add(text)
+                page.get_by_role("button",name=hardness[text],exact=True).click(timeout=2000)
+                page.wait_for_function("prior=>document.querySelector('.cupi-school-quiz .prompt')?.textContent!==prior",arg=text)
+            assert len(seen)>=17
+            page.get_by_role("button",name="Späť na hry",exact=True).click()
+            page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+        complete_quiz("Mäkké či tvrdé?",2)
+        assert fixture["progress"]["games"]["player"]["obojake"]["bestStars"]==1
+        complete_quiz("Mäkké, tvrdé, obojaké",1)
+        assert fixture["revision"]==5 and calls.count("cupilupiFamily:saveChildProgress")==2
+        assert fixture["progress"]["games"]=={"player":{"yi":{"bestStars":5,"levelPlays":[1]},"obojake":{"bestStars":5},
+            "ratanie":{"bestStars":4}},"pyramid":{"masteredLevels":[1,2],"flowers":2}}
+        page.reload()
+        login()
+        page.get_by_role("button",name="Mäkké či tvrdé?",exact=True).click()
+        page.get_by_text("Najviac hviezd: 5/5 ★",exact=True).wait_for()
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Both original school quizzes save improved scores once; rerender/relogin reads the new score, child isolation preserves other checkpoints and legacy storage.")
+        sys.exit(0)
     page.get_by_role("button",name="Čísielka",exact=True).click()
     page.get_by_role("button",name="0",exact=True).click(timeout=6000)
     page.get_by_role("button",name="Späť na hry",exact=True).click()

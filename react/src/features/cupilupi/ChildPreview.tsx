@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PreschoolMath } from "cupi-games/PreschoolMath";
 import { MiniFlowersGame } from "cupi-games/MiniFlowersGame";
 import { PRESCHOOL_MATH_REQUIRED_ROUNDS, PRESCHOOL_MATH_ROUND_SIZE, qualifyMathRound } from "cupi-games/preschoolMathPractice";
@@ -11,11 +11,19 @@ import { parseNumberProgress } from "cupi-games/numberProgress";
 import { childProgressFor,currentCupiSession } from "./cupi-pages-bridge.js";
 import { openCupiLupiGameStore } from "./childGameStore";
 import type { CupiSession } from "./convexTransport";
+import YiGame from "cupi-school/YiGame.jsx";
+import ObojakeGame from "cupi-school/ObojakeGame.jsx";
+import { gradeGames, canPlayAtGrade } from "cupi-catalog/gradeGames";
+import { setSoundPreferences } from "cupi-sounds";
+import { schoolQuizScore, type QuizId } from "./childSchoolProgress";
 import "./childPreview.css";
+
+const schoolQuizzes={yi:YiGame,obojake:ObojakeGame};
+const schoolRoutes=gradeGames["2"].filter(game=>game.id==="yi"||game.id==="obojake");
 
 type Child=Extract<NonNullable<CupiSession>,{role:"child"}>;
 type Active=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
-type Screen="home"|"letters"|"numbers"|"math"|"garden";
+type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId;
 type Phase="loading"|"ready"|"saving"|"blocked"|"closed";
 const encodeLetters=({upper,lower}:LetterProgress)=>({upper,lower});
 
@@ -51,6 +59,10 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
     }finally{if(mounted.current)setLeavePending(false);}
   }
   const arithmetic=engine&&canPlay?createPreschoolProgress(engine,{roundSize:PRESCHOOL_MATH_ROUND_SIZE,roundsRequired:PRESCHOOL_MATH_REQUIRED_ROUNDS,qualify:qualifyMathRound}):null;
+  const school=screen==="yi"||screen==="obojake"?screen:null;
+  const schoolScore=useMemo(()=>engine&&school?schoolQuizScore(engine,school):null,[engine,school]);
+  const SchoolGame=school?schoolQuizzes[school]:null;
+  useEffect(()=>{setSoundPreferences({muted});},[muted]);
   const signOut=()=>{if(phase==="blocked"||phase==="loading")onSignOut();else void leave(onSignOut);};
   const gender=profile.gender==="girl"||profile.gender==="boy"?profile.gender:undefined;
   return <main className="cupi-child-preview">
@@ -65,13 +77,18 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
     {phase==="blocked"&&<section><p role="alert">Pokrok sa nepodarilo potvrdiť. Načítaj posledný uložený pokrok pred ďalšou hrou.</p>
       <button type="button" onClick={()=>tryAgain(n=>n+1)}>Načítať znova</button></section>}
     {canPlay&&engine&&screen==="home"&&<section><h1>Čo si dnes zahráme?</h1>
-      {profile.grade!=="preschool"?<p>Hry pre tento ročník ešte nie sú súčasťou skúšky.</p>:<div className="cupi-child-preview__choices">
+      {profile.grade==="preschool"?<div className="cupi-child-preview__choices">
         <button type="button" onClick={()=>setScreen("numbers")}>Čísielka</button>
         <button type="button" onClick={()=>setScreen("letters")}>Písmenká</button>
         <button type="button" onClick={()=>setScreen("math")}>Plus a mínus</button>
         <button type="button" onClick={()=>setScreen("garden")}>Mini kvietky</button>
+      </div>:<div className="cupi-child-preview__choices">
+        {schoolRoutes.filter(game=>canPlayAtGrade(game.route,profile.grade)).map(game=><button type="button" key={game.id}
+          onClick={()=>setScreen(game.id as QuizId)}>{game.title}</button>)}
+        {!schoolRoutes.some(game=>canPlayAtGrade(game.route,profile.grade))&&<p>Hry pre tento ročník ešte nie sú súčasťou skúšky.</p>}
       </div>}
     </section>}
+    {canPlay&&SchoolGame&&schoolScore&&<section className="cupi-school-quiz"><SchoolGame key={school} progressStore={schoolScore}/></section>}
     {arithmetic&&screen==="math"&&<PreschoolMath soundEnabled={!muted} persistence={arithmetic.math}/>}
     {arithmetic&&screen==="garden"&&<MiniFlowersGame soundEnabled={!muted} persistence={arithmetic.garden} onGarden={()=>void leave(()=>setScreen("home"))}/>}
     {canPlay&&engine&&screen==="letters"&&<PreschoolLetters soundEnabled={!muted} gender={gender}

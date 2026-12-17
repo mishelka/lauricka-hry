@@ -1,7 +1,7 @@
-// Build the established preschool games from the reviewed Glass source checkout,
+// Build the reviewed preschool and school games from the reviewed Glass source checkout,
 // with an injectable, Convex-only progress store. No Vite server is started.
 import {resolve} from "node:path";
-import {sealPreschoolSources} from "./sealed-game-overlays.mjs";
+import {sealLearningSounds,sealPreschoolSources,sealSchoolSources} from "./sealed-game-overlays.mjs";
 import {pathToFileURL,fileURLToPath} from "node:url";
 import {lstat} from "node:fs/promises";
 
@@ -13,14 +13,18 @@ if(output===sourceRoot||output.startsWith(sourceRoot+"/"))throw new Error("Do no
 try{await lstat(output);throw new Error("Expected a new, empty output");}catch(e){if(e.code!=="ENOENT")throw e;}
 const {execFileSync}=await import("node:child_process");
 if(execFileSync("git",["-C",sourceRoot,"rev-parse","HEAD"],{encoding:"utf8"}).trim()!==expected||
-  execFileSync("git",["-C",sourceRoot,"status","--porcelain","--","src/games","src/components","react/src/utils/learningSounds.js"],{encoding:"utf8"}).trim())
+  execFileSync("git",["-C",sourceRoot,"status","--porcelain","--","src/games","src/components","src/features/prototype/catalog.ts","src/features/prototype/gradeGames.ts","react/src"],{encoding:"utf8"}).trim())
   throw new Error("Review Glass source drift before packaging");
 const reactFolder=fileURLToPath(new URL("../../react/",import.meta.url));
 const sealedProgress={
   name:"require-convex-child-store",
   enforce:"pre",
   transform(code,id){
-    const overlay=sealPreschoolSources(sourceRoot,code,id);
+    const sourcePath=id.split("?")[0];
+    for(const forbidden of ["react/src/main.jsx","react/src/App.jsx","react/src/utils/player.js","react/src/utils/gameStorage.js","react/src/utils/familyProgressScope.js"]){
+      if(sourcePath===resolve(sourceRoot,forbidden))throw new Error("Unscoped legacy module in child fixture: "+forbidden);
+    }
+    const overlay=sealPreschoolSources(sourceRoot,code,id)??sealSchoolSources(sourceRoot,code,id)??sealLearningSounds(sourceRoot,code,id);
     if(overlay!==undefined)return overlay;
     for(const game of ["number","letter"]){
       if(id.split("?")[0]!==resolve(sourceRoot,"src/games",game+"Progress.ts"))continue;
@@ -43,7 +47,10 @@ const vite=await import(pathToFileURL(resolve(reactFolder,"node_modules/vite/dis
 await vite.build({
   configFile:false,root:reactFolder,base:"./",publicDir:false,define:{"process.env.NODE_ENV":JSON.stringify("production")},esbuild:{jsx:"automatic"},plugins:[sealedProgress],
   resolve:{dedupe:["react","react-dom"],
-    alias:[{find:/^cupi-games\//,replacement:sourceRoot+"/src/games/"}]},
+    alias:[{find:/^cupi-games\//,replacement:sourceRoot+"/src/games/"},
+      {find:/^cupi-school\//,replacement:sourceRoot+"/react/src/games/slovencina/"},
+      {find:/^cupi-catalog\//,replacement:sourceRoot+"/src/features/prototype/"},
+      {find:"cupi-sounds",replacement:sourceRoot+"/react/src/utils/learningSounds.js"}]},
   build:{outDir:output,assetsInlineLimit:0,sourcemap:false,
     rollupOptions:{
       input:resolve(reactFolder,"src/features/cupilupi/ChildPreview.tsx"),
