@@ -113,4 +113,21 @@ it("enrolls only through an attested single-use ticket, then issues a real owner
   const login=await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password});
   expect(login.status).toBe("complete");
   expect(login.tokens.userId).toBe(result.tokens.userId);
+  const family=await authenticated.query(anyApi.cupilupiFamily.guardianChildren,{});
+  const pinArgs={childId:family[0].id,login:"fixture-child",pin:"5834",guardianPassword:password};
+  expect(await t.mutation(anyApi.auth.setCupiLupiChildPin,pinArgs)).toMatchObject({status:"error"});
+  expect(await authenticated.mutation(anyApi.auth.setCupiLupiChildPin,{...pinArgs,guardianPassword:"wrong fixture password"}))
+    .toMatchObject({status:"error"});
+  expect(await authenticated.mutation(anyApi.auth.setCupiLupiChildPin,pinArgs)).toEqual({status:"saved"});
+  expect(await t.mutation(anyApi.auth.signInWithPortablePin,{username:pinArgs.login,password:pinArgs.pin}))
+    .toMatchObject({status:"error"});
+  expect(await t.mutation(anyApi.auth.signInCupiLupiChild,{login:pinArgs.login,pin:"2424"}))
+    .toMatchObject({status:"error"});
+  const child=await t.mutation(anyApi.auth.signInCupiLupiChild,{login:pinArgs.login,pin:pinArgs.pin});
+  if(child.status!=="complete")throw new Error("Missing child session");
+  const childSession=t.withIdentity(sessionIdentity(child.tokens));
+  expect(await childSession.query(anyApi.auth.cupilupiSession,{})).toMatchObject({role:"child",childId:pinArgs.childId});
+  expect(await childSession.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual([]);
+  expect(await childSession.query(anyApi.cupilupiFamily.childProgress,{childId:family[1].id})).toBeNull();
+  expect(await childSession.query(anyApi.cupilupiFamily.childProgress,{childId:family[0].id})).not.toBeNull();
 });

@@ -6,6 +6,10 @@ export const cupilupiFamilyTables = {
     ticketHash:v.string(), sourceParent:v.string(), fingerprint:v.string(), email:v.string(),
     expiresAt:v.number(), usedAt:v.optional(v.number())
   }).index("by_ticket",["ticketHash"]),
+  cupilupiChildLogin: defineTable({
+    login:v.string(), childId:v.id("cupilupiChildren"), userId:v.id("users"),
+    failures:v.number(), windowStart:v.number(),
+  }).index("by_login",["login"]).index("by_child",["childId"]),
   cupilupiParentLogin: defineTable({
     email:v.string(), userId:v.id("users"), failures:v.number(), windowStart:v.number(),
   }).index("by_email",["email"]).index("by_user",["userId"]),

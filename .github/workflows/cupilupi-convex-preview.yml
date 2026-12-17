@@ -1,0 +1,50 @@
+name: Test CupiLupi on Convex preview
+on:
+  push:
+    branches: [codex/cupilupi-pages-cutover]
+    paths:
+      - '.github/workflows/cupilupi-convex-preview.yml'
+      - 'react/convex/**'
+      - 'react/src/features/cupilupi/**'
+      - 'react/tests/cupilupi*'
+      - 'scripts/cupilupi-cutover/**'
+permissions:
+  contents: read
+concurrency:
+  group: cupilupi-convex-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: react
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: react/package-lock.json
+      - run: npm ci
+      - run: npm run test:pin
+      - run: node --test ../scripts/cupilupi-cutover/read-family-snapshot.test.mjs
+      - name: Deploy functions to isolated Convex preview only
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CUPILUPI_CONVEX_PREVIEW_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CONVEX_DEPLOY_KEY" ]]; then
+            echo "::notice::Missing CUPILUPI_CONVEX_PREVIEW_DEPLOY_KEY; nothing was deployed."
+            printf '### Convex preview was not deployed\n\nNo preview-only deploy key is configured.\n' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          case "$CONVEX_DEPLOY_KEY" in
+            "preview:"*"|"*) ;;
+            *) echo "::error::Not a preview deploy key. No deployment attempted."; exit 1 ;;
+          esac
+          keyfile="$(mktemp)"
+          trap 'rm -f "$keyfile"' EXIT
+          unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY
+          npx --no-install convex deploy --env-file "$keyfile" --preview-name cupilupi-cutover --typecheck enable

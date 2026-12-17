@@ -21,9 +21,10 @@ type Tokens = { accessToken: string; refreshToken: string; refreshTokenExpiresAt
 type PortableCtx = MutationCtx & { convexAuth: {
   completeSignUp(args: { profile: Record<string, never>; authenticatedBy: typeof components.portablePinPassword | typeof components.authPassword }): Promise<Tokens>;
   completeSignIn(args: { userId: string; profile: Record<string, never>; authenticatedBy: typeof components.portablePinPassword | typeof components.authPassword }): Promise<Tokens>;
+  signUpWithoutSession(args:{profile:Record<string,never>}):Promise<{userId:string}>;
   revokeOtherSessions(): Promise<number>;
 }};
-type BindPortable = (config: { name: 'portablePin' | 'cupilupiParent'; createUser: typeof internal.users.createUser }) => {
+type BindPortable = (config: { name: 'portablePin' | 'cupilupiParent' | 'cupilupiChild'; createUser: typeof internal.users.createUser }) => {
   authMutation<Args extends PropertyValidators, Result>(spec: {
     args: Args; handler: (ctx: PortableCtx, args: ObjectType<Args>) => Promise<Result>;
   }): RegisteredMutation<'public', ObjectType<Args>, Promise<Result>>;
@@ -45,12 +46,12 @@ function weak(pin: string) { return /^(\d)\1{3}$/.test(pin) || ['1234', '4321', 
 function isUsername(name: string) { return name === name.trim() && /^[\p{L}\p{N}_ -]{1,60}$/u.test(name); }
 const error = <T extends string>(code: T) => ({ status: 'error' as const, userError: { error: code } });
 
-async function pinDigest(userId: string, pin: string) {
+async function pinDigest(userId: string, pin: string, domain='portable-pin-v1') {
   const pepper = process.env.PORTABLE_PIN_PEPPER;
   if (!pepper || !/^[0-9a-f]{64}$/i.test(pepper)) throw new Error('PIN service is not configured.');
   const bytes = Uint8Array.from(pepper.match(/../g)!, pair => parseInt(pair, 16));
   const key = await crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(JSON.stringify(['portable-pin-v1', userId, pin])));
+  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(JSON.stringify([domain, userId, pin])));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
@@ -252,5 +253,82 @@ export const signInCupiLupiParent=cupilupiParent.authMutation({
     await ctx.db.patch(row._id,{failures:0,windowStart:now});
     const tokens=await ctx.convexAuth.completeSignIn({userId:row.userId,profile:{},authenticatedBy:parentPassword});
     return {status:"complete" as const,tokens};
+  },
+});
+
+const cupilupiChild=bind({name:"cupilupiChild",createUser:internal.users.createUser});
+const childLogin=(value:string)=>{
+  const login=value.trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_.-]{2,31}$/.test(login)?login:null;
+};
+const rateWindow=15*60_000;
+
+export const setCupiLupiChildPin=cupilupiChild.authMutation({
+  args:{childId:v.id("cupilupiChildren"),login:v.string(),pin:v.string(),guardianPassword:v.string()},
+  handler:async(ctx,{childId,login:raw,pin,guardianPassword})=>{
+    const denied=()=>error("INVALID_CREDENTIALS");
+    const guardianId=await getAuthUserId(ctx);
+    const login=childLogin(raw);
+    if(!guardianId||!login||!isPin(pin)||weak(pin)||!validParentPassword(guardianPassword))return denied();
+    const child=await ctx.db.get(childId);
+    if(!child||(await ctx.db.get(child.familyId))?.guardianId!==guardianId) return denied();
+    const parent=await ctx.db.query("cupilupiParentLogin").withIndex("by_user",q=>q.eq("userId",guardianId)).unique();
+    if(!parent)return denied();
+    const now=Date.now(),reset=parent.windowStart+rateWindow<=now,failures=reset?0:parent.failures;
+    if(failures>=8)return denied();
+    const checked=await ctx.runMutation(parentPassword.public.verifyPassword,{userId:guardianId,password:guardianPassword});
+    if(!checked.success){
+      await ctx.db.patch(parent._id,{failures:failures+1,windowStart:reset?now:parent.windowStart});
+      return denied();
+    }
+    await ctx.db.patch(parent._id,{failures:0,windowStart:now});
+    if(child.childUserId||await ctx.db.query("cupilupiChildLogin").withIndex("by_login",q=>q.eq("login",login)).unique())
+      return error("CHILD_LOGIN_ALREADY_BOUND");
+    const recorded=await ctx.convexAuth.signUpWithoutSession({profile:{}});
+    const userId=ctx.db.normalizeId("users",recorded.userId);
+    if(!userId)throw new Error("Cannot provision child");
+    const saved=await ctx.runMutation(portableStore.public._internal_dangerous_setPassword,
+      {userId,password:await pinDigest(userId,pin,"cupilupi-child-pin-v1"),minimumLength:10});
+    if(!saved.success)throw new Error("Cannot provision child");
+    await ctx.db.insert("cupilupiChildLogin",{login,childId,userId,failures:0,windowStart:now});
+    await ctx.db.patch(childId,{childUserId:userId,childConsentAt:now});
+    return {status:"saved" as const};
+  },
+});
+
+export const signInCupiLupiChild=cupilupiChild.authMutation({
+  args:{login:v.string(),pin:v.string()},
+  handler:async(ctx,{login:raw,pin})=>{
+    const invalid=()=>error("INVALID_CREDENTIALS");
+    const login=childLogin(raw);
+    if(!login||!isPin(pin))return invalid();
+    const row=await ctx.db.query("cupilupiChildLogin").withIndex("by_login",q=>q.eq("login",login)).unique();
+    if(!row)return invalid();
+    const child=await ctx.db.get(row.childId);
+    if(!child||child.childUserId!==row.userId||child.childConsentAt===undefined)return invalid();
+    const now=Date.now(),reset=row.windowStart+day<=now,failures=reset?0:row.failures;
+    if(failures>=maxAttempts)return invalid();
+    const verified=await ctx.runMutation(portableStore.public.verifyPassword,
+      {userId:row.userId,password:await pinDigest(row.userId,pin,"cupilupi-child-pin-v1")});
+    if(!verified.success){
+      await ctx.db.patch(row._id,{failures:failures+1,windowStart:reset?now:row.windowStart});
+      return invalid();
+    }
+    await ctx.db.patch(row._id,{failures:0,windowStart:now});
+    const tokens=await ctx.convexAuth.completeSignIn({userId:row.userId,profile:{},authenticatedBy:portableStore});
+    return {status:"complete" as const,tokens};
+  },
+});
+
+export const cupilupiSession=query({
+  args:{},
+  handler:async ctx=>{
+    const userId=await getAuthUserId(ctx);
+    if(!userId)return null;
+    const guardian=await ctx.db.query("cupilupiParentLogin").withIndex("by_user",q=>q.eq("userId",userId)).unique();
+    if(guardian)return {role:"parent" as const,id:userId,email:guardian.email};
+    const child=await ctx.db.query("cupilupiChildren").withIndex("by_child_user",q=>q.eq("childUserId",userId)).unique();
+    if(!child||child.childConsentAt===undefined)return null;
+    return {role:"child" as const,id:userId,childId:child._id,profile:child.profile,settings:child.settings};
   },
 });
