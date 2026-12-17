@@ -165,6 +165,64 @@ export function sealSchoolSources(sourceRoot,code,id) {
     code=swap(code,"            disabled={status === 'correct'}","            disabled={status !== 'idle'}");
     return code.replaceAll("() => setSelectedLevel(null)","exitLevel").replaceAll("setTimeout(() => {","nextTimer.current=setTimeout(() => {");
   }
+  if(is("games/matematika/AdaptivneOpakovanieGame.jsx")){
+    for(const line of [
+      "import { GamePrimaryAction } from '../../atomic/GameControls';",
+      "import { useNavigate } from 'react-router-dom';",
+      "import { HelpIcon, SmileyIcon } from '../../atomic/Icons';",
+      "import PlayerProfileModal from '../../atomic/PlayerProfileModal';",
+      "import { TopActionsContext } from '../../App';",
+      `import {
+  getAdaptiveProgress,
+  getBestStars,
+  recordNasobilkaAnswer,
+  resetAdaptiveProgress,
+  updateBestStars
+} from '../../utils/player';`
+    ])code=swap(code,line,"");
+    code=swap(code,"useContext, useEffect","useEffect");
+    code=swap(code,"countMastered, NASOBILKA_PROGRESS_ID as GAME_ID, pickAdaptiveRound","countMastered, pickAdaptiveRound");
+    code=swap(code,`function AdaptivneOpakovanieGame() {
+  const { setRightAction } = useContext(TopActionsContext);
+  const navigate = useNavigate();`,`function AdaptivneOpakovanieGame({progressStore,onLeave}) {
+  if(!progressStore)throw new Error("Verified adaptive progress is required");`);
+    code=code.replaceAll("getAdaptiveProgress(GAME_ID)","progressStore.read()");
+    code=swap(code,`  const [pendingRewards, setPendingRewards] = useState([]);
+  const [pendingNext, setPendingNext] = useState(null);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const fireworksRef = useRef(null);`,
+      "  const fireworksRef=useRef(null);\n  const nextTimer=useRef(null);\n"+
+      "  const clearNext=()=>clearTimeout(nextTimer.current);\n  useEffect(()=>clearNext,[]);");
+    const remove=(start,end,replacement="")=>{
+      const a=code.indexOf(start),b=code.indexOf(end,a+1);
+      if(a<0||b<=a)throw new Error("Unrecognized adaptive game UI");
+      code=code.slice(0,a)+replacement+code.slice(b);
+    };
+    remove("  useEffect(() => {\n    setRightAction(","  function startRound");
+    code=swap(code,"  function startRound(nextProgress = progress) {",
+      "  function startRound(nextProgress = progressStore.read()) {\n    clearNext();");
+    code=code.replaceAll("    setPendingRewards([]);\n    setPendingNext(null);","");
+    remove("  function startOver()","  function finishRound",
+      "  function recordAnswer(firstTry){setProgress(progressStore.record(current.id,firstTry));}\n");
+    code=swap(code,"updateBestStars(GAME_ID, stars);","progressStore.improve(stars);");
+    remove("      let earnedRewards = [];","    setStatus('wrong');",
+      "      if(isFirstAttempt){setHit(previous=>previous+1);recordAnswer(true);}\n"+
+      "      triggerFireworks(fireworksRef.current);\n      nextTimer.current=setTimeout(()=>nextQuestion(index+1,miss),1200);\n      return;\n    }\n\n");
+    code=swap(code,"    setTimeout(() => {","    nextTimer.current=setTimeout(() => {");
+    remove("  useEffect(() => {\n    if (pendingRewards","  if ((resultVisible");
+    code=swap(code,"roundStars ?? getBestStars(GAME_ID)","roundStars ?? progressStore.best()");
+    code=code.replaceAll("{profileModal}","")
+      .replaceAll('          <div className="result-actions-icons">{nasobilkaButton}</div>',"")
+      .replaceAll("onClick={() => navigate('/')}","onClick={onLeave}");
+    code=swap(code,". Môžeš začať odznova a precvičiť si ich znovu.\n          Získané smajlíky ti ostanú v zbierke.",".");
+    code=swap(code,'            <button className="btn-secondary" onClick={startOver}>Začať odznova</button>',"");
+    remove("      {pendingRewards.length > 0 && (","      <GameToolbar title=");
+    code=swap(code,'<GameToolbar title="Adaptívne rátanie" />',
+      '<GameToolbar title="Krát a deleno" actions={<button type="button" aria-expanded={showRules} onClick={()=>setShowRules(value=>!value)}>Pravidlá</button>} />');
+    code=swap(code,"ADAPTIVNE_OPAKOVANIE_RULES.map","ADAPTIVNE_OPAKOVANIE_RULES.slice(0,-1).map");
+    return swap(code,"disabled={status === 'correct' || pendingRewards.length > 0 || showProfileModal}",
+      "disabled={status!=='idle'} keyboardEnabled={!showRules}");
+  }
   if(is("atomic/GameLayout.jsx")){
     // Only the child fixture's inline controls, never the legacy profile/router bootstrap.
     return `import React from 'react';

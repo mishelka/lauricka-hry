@@ -15,6 +15,7 @@ import YiGame from "cupi-school/YiGame.jsx";
 import ObojakeGame from "cupi-school/ObojakeGame.jsx";
 import CudzieGame from "cupi-school/CudzieGame.jsx";
 import SlovaYiGame from "cupi-school/SlovaYiGame.jsx";
+import AdaptivneOpakovanieGame from "cupi-school-math/AdaptivneOpakovanieGame.jsx";
 import Nasobenie5Game from "cupi-school-math/Nasobenie5Game.jsx";
 import Delenie5Game from "cupi-school-math/Delenie5Game.jsx";
 import {applyAnswer} from "cupi-school-utils/adaptiveRepetition.js";
@@ -24,19 +25,19 @@ import { GameControlsContext } from "cupi-game-ui/GameControls.jsx";
 import { ChildGamePrimaryButton, GameChoices } from "cupi-games/GameChoices";
 import { gradeGames, canPlayAtGrade } from "cupi-catalog/gradeGames";
 import { setSoundPreferences } from "cupi-sounds";
-import { schoolFactPractice, schoolLevelScore, schoolQuizScore, type QuizId } from "./childSchoolProgress";
+import { schoolAdaptivePractice, schoolFactPractice, schoolLevelScore, schoolQuizScore, type QuizId } from "./childSchoolProgress";
 import "./childPreview.css";
 
 const schoolQuizzes={yi:YiGame,obojake:ObojakeGame};
 const schoolRoutes=[...gradeGames["1"],...gradeGames["2"],...gradeGames["3"]]
-  .filter(game=>game.id==="multiply5"||game.id==="divide5"||game.id==="plus"||game.id==="plus100"||game.id==="yi"||game.id==="obojake"||game.id==="cudzie"||game.id==="slova");
+  .filter(game=>game.id==="multiply"||game.id==="multiply5"||game.id==="divide5"||game.id==="plus"||game.id==="plus100"||game.id==="yi"||game.id==="obojake"||game.id==="cudzie"||game.id==="slova");
 const levelGames={cudzie:CudzieGame,slova:SlovaYiGame};
 const controls={Choices:GameChoices};
 const writtenControls={...controls,Primary:ChildGamePrimaryButton};
 
 type Child=Extract<NonNullable<CupiSession>,{role:"child"}>;
 type Active=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
-type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId|"cudzie"|"slova"|"plus"|"plus100"|"multiply5"|"divide5";
+type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId|"cudzie"|"slova"|"plus"|"plus100"|"multiply5"|"divide5"|"multiply";
 type Phase="loading"|"ready"|"saving"|"blocked"|"closed";
 const encodeLetters=({upper,lower}:LetterProgress)=>({upper,lower});
 
@@ -84,6 +85,8 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
   const FactGame=facts==="multiply5"?Nasobenie5Game:facts==="divide5"?Delenie5Game:null;
   const factPractice=useMemo(()=>engine&&facts?schoolFactPractice(engine,facts==="multiply5"?"nasobenie5":"delenie5",
     {accepts:validFact,answer:applyAnswer}):null,[engine,facts]);
+  const adaptive=screen==="multiply"&&canPlayAtGrade("/adaptivne-opakovanie",profile.grade);
+  const sharedFacts=useMemo(()=>engine&&adaptive?schoolAdaptivePractice(engine,{accepts:validFact,answer:applyAnswer}):null,[engine,adaptive]);
   const SchoolGame=school?schoolQuizzes[school]:null;
   useEffect(()=>{setSoundPreferences({muted});},[muted]);
   const signOut=()=>{if(phase==="blocked"||phase==="loading")onSignOut();else void leave(onSignOut);};
@@ -123,6 +126,11 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
     {canPlay&&FactGame&&factPractice&&<section className="cupi-school-quiz cupi-school-level cupi-school-written cupi-school-facts">
       <GameControlsContext.Provider value={writtenControls}>
         <FactGame key={facts} progressStore={factPractice}/>
+      </GameControlsContext.Provider>
+    </section>}
+    {canPlay&&sharedFacts&&<section className="cupi-school-quiz cupi-school-level cupi-school-written cupi-school-facts cupi-school-adaptive">
+      <GameControlsContext.Provider value={writtenControls}>
+        <AdaptivneOpakovanieGame progressStore={sharedFacts} onLeave={()=>void leave(()=>setScreen("home"))}/>
       </GameControlsContext.Provider>
     </section>}
     {arithmetic&&screen==="math"&&<PreschoolMath soundEnabled={!muted} persistence={arithmetic.math}/>}

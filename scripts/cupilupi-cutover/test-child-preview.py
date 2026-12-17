@@ -17,10 +17,11 @@ project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
 child_id="d12345678901234567890123456789012"
 seed=json.dumps({"playerName":"LEGACY-ONLY-FIXTURE","games":{"yi":{"bestStars":4}}})
+adaptive="--adaptive" in sys.argv
 facts="--facts" in sys.argv
 written="--written" in sys.argv
 levels="--levels" in sys.argv
-school=facts or levels or "--school" in sys.argv
+school=adaptive or facts or levels or "--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
     "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
     "miniFlowers":None,"recentGames":[],"games":{"player":{"yi":{"bestStars":5}}}}}
@@ -38,6 +39,10 @@ if facts:
     fixture["progress"]["games"]["player"].update({"nasobenie5":{"bestStars":2,"levelStars":[2],"levelPlays":[9]},
         "delenie5":{"bestStars":2,"levelStars":[2],"levelPlays":[11]},
         "adaptivneOpakovanie":{"adaptive":{"multiply-7-4":{"correct":4,"wrong":2,"streak":4,"masteryTarget":3}}}})
+if adaptive:
+    fixture["progress"]["games"]["player"].update({"nasobenie5":{"levelStars":[3],"levelPlays":[4]},
+      "adaptivneOpakovanie":{"bestStars":2,"adaptive":{"multiply-1-1":{"correct":2,"wrong":1,"streak":2},
+        "multiply-1-2":{"correct":1,"wrong":0,"streak":1}}}})
 calls=[]
 blocked=[]
 def b64(obj):
@@ -125,6 +130,63 @@ with sync_playwright() as pw:
         except Exception: print(page.locator("body").inner_text(), "blocked:",blocked,"calls:",calls);raise
     page.goto("https://"+app_host+project)
     login()
+    if adaptive:
+        def launch():
+            page.get_by_role("button",name="Krát a deleno",exact=True).click()
+        launch()
+        page.get_by_role("button",name="Pravidlá",exact=True).click()
+        assert page.locator(".rules-panel li").count()==4
+        page.get_by_title("Zavrieť pravidlá",exact=True).click()
+        page.get_by_text("Nekonečný mód • Zvládnuté: 1",exact=True).wait_for()
+        keypad=page.get_by_role("group",name="Číselná klávesnica")
+        def answer(value):
+            for digit in str(value):keypad.get_by_role("button",name=digit,exact=True).click()
+            keypad.get_by_role("button",name="Potvrdiť odpoveď",exact=True).click()
+            page.wait_for_function("()=>!document.querySelector('.math-input-box')||document.querySelector('.math-input-box.idle')")
+        encountered=set()
+        for _ in range(10):
+            prompt=page.locator(".math-expr-text").inner_text()
+            a,b=map(int,re.findall(r"\d+",prompt))
+            multiply="·" in prompt
+            key=f"{'multiply' if multiply else 'divide'}-{a}-{b}"
+            encountered.add(key)
+            assert key!="multiply-1-1"
+            answer(a*b if multiply else a//b)
+        page.get_by_role("heading",name="Koniec kola!").wait_for()
+        page.get_by_text("Správne na prvý pokus: 10 z 10. Zvládnuté: 2 z 200.",exact=True).wait_for()
+        page.get_by_role("button",name="Hlavné menu",exact=True).click()
+        data=fixture["progress"]["games"]["player"]
+        record=data["adaptivneOpakovanie"]
+        assert record["bestStars"]==5 and len(encountered)==10
+        assert record["adaptive"]["multiply-1-1"]=={"correct":2,"wrong":1,"streak":2}
+        assert record["adaptive"]["multiply-1-2"]=={"correct":2,"wrong":0,"streak":2}
+        assert data["nasobenie5"]=={"levelStars":[3],"levelPlays":[4]}
+        assert calls.count("cupilupiFamily:saveChildProgress")==11
+        page.reload()
+        login()
+        launch()
+        page.get_by_text("Nekonečný mód • Zvládnuté: 2",exact=True).wait_for()
+        page.get_by_role("button",name="Späť na hry",exact=True).click()
+        before=calls.count("cupilupiFamily:saveChildProgress")
+        full={
+            **{f"multiply-{a}-{b}":{"correct":3,"wrong":0,"streak":3,"masteryTarget":3} for a in range(1,11) for b in range(1,11)},
+            **{f"divide-{a*b}-{b}":{"correct":3,"wrong":0,"streak":3,"masteryTarget":3} for a in range(1,11) for b in range(1,11)},
+        }
+        record["adaptive"]=full
+        page.reload()
+        login()
+        launch()
+        page.get_by_role("heading",name=re.compile("Všetky príklady sú hotové")).wait_for()
+        assert page.get_by_role("button",name="Začať odznova",exact=True).count()==0
+        assert calls.count("cupilupiFamily:saveChildProgress")==before
+        child["profile"]=json.dumps({"displayName":"Skúšobný hráč","grade":"2"})
+        page.reload()
+        login()
+        assert page.get_by_role("button",name="Krát a deleno",exact=True).count()==0
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Original adaptive round skips mastered facts and retains new mastery on reauthentication; no resets or lower-grade access.")
+        sys.exit(0)
     if facts:
         progress=fixture["progress"]["games"]["player"]
         initial=progress["adaptivneOpakovanie"]["adaptive"]["multiply-7-4"].copy()

@@ -167,3 +167,11 @@ preserved. The isolated build intentionally does not start the legacy
 Block Out reward or smiley store; those still need a separate integration.
 `--facts` tests full rounds, a wrong answer and correction, correct
 evidence counts, reload, and the unchanged legacy browser record.
+
+**Krát a deleno** uses the original adaptive round sampler with the same
+child's shared fact history and retains the best round score. It does not
+start the legacy player, local smiley collection, or data reset. The
+`--adaptive` regression does a ten-question round with a previously
+mastered fact skipped, confirms newly mastered evidence after signing in
+again, verifies the fully mastered screen makes no writes, and hides the
+game below grade 3. This is an isolated fixture, not a public release.
