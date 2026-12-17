@@ -3,7 +3,9 @@ import { v } from 'convex/values';
 import { gameSnapshot } from './snapshotFields';
 import { playEventFields } from './playHistoryFields';
 
+import { cupilupiImportTable } from './cupilupiImportFields';
 export default defineSchema({
+  cupilupiImportInbox: cupilupiImportTable,
   users: defineTable({}),
   familyInvites: defineTable({ digest: v.string(), failures: v.number(), used: v.boolean() }).index('by_digest', ['digest']),
   portablePins: defineTable({

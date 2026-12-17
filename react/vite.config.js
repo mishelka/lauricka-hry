@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const BASE = '/lauricka-hry/react/';
+const BASE = process.env.CUPILUPI_LEGACY_BASE || '/lauricka-hry/react/';
 
 // Presmeruje /lauricka-hry/react (bez koncovej lomky) na /lauricka-hry/react/,
 // inak Vite dev server zobrazí len hlášku "did you mean to visit ... instead?".

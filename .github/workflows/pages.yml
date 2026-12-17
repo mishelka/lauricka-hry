@@ -42,15 +42,17 @@ jobs:
         run: |
           npm ci
           npm run build
+          CUPILUPI_LEGACY_BASE=/lauricka-hry/old/ npm run build -- --outDir dist-old
 
       - name: Prepare Pages artifact
         run: |
           rm -rf public
           mkdir -p public
-          mkdir -p public/react
+          mkdir -p public/react public/old
 
           # Publish built React app under /react.
           cp -r react/dist/* public/react/
+          cp -r react/dist-old/* public/old/
 
           # Root entry points redirect legacy URLs into React routes.
           cp index.html obojake.html slova-yi.html yi.html ratanie.html public/
@@ -75,7 +77,10 @@ jobs:
                 var path = window.location.pathname;
                 var search = window.location.search ? window.location.search.slice(1) : '';
                 var hash = window.location.hash ? window.location.hash.slice(1) : '';
-                var target = '/lauricka-hry/react/?p=' + encodeURIComponent(path);
+                var base = '/lauricka-hry';
+                var archive = base + '/old';
+                var isArchive = path === archive || path.startsWith(archive + '/');
+                var target = (isArchive ? archive : base + '/react') + '/?p=' + encodeURIComponent(path);
                 if (search) target += '&q=' + encodeURIComponent(search);
                 if (hash) target += '&h=' + encodeURIComponent(hash);
                 window.location.replace(target);
