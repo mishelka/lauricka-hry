@@ -8,6 +8,7 @@ import GameLayout, { GameLayoutContext } from './atomic/GameLayout';
 import SoundPreview from './atomic/SoundPreview';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { CloudAccountPage, isCloudBackupConfigured } from './account/CloudAccount';
+import HomeBackupButton from './account/HomeBackupButton';
 import { DOPLNOVACKY_DTNL_GROUPS, DOPLNOVACKY_B_GROUPS, SLOVA_YI_GROUPS } from './data/tasks';
 import { VYBRANE_B_GROUPS } from './data/vybraneBSlova';
 import { VYBRANE_M_GROUPS } from './data/vybraneMSlova';
@@ -174,6 +175,7 @@ function MenuPage() {
 
   return (
     <>
+      <HomeBackupButton />
       {parentMode && <p className="parent-menu-hint">
         Vyber posledný zvládnutý level a stlač Uložiť. Všetky vyššie levely budú nezvládnuté.
       </p>}

@@ -5,6 +5,7 @@ import { registerPassword } from '@convex-dev/auth/components/password/test';
 import { registerUsername } from '@convex-dev/auth/components/username/test';
 import schema from '../convex/schema';
 import { api } from '../convex/_generated/api';
+import { saveOwnedProgress } from '../src/account/ownedBackup.js';
 
 const modules = import.meta.glob('../convex/**/*.ts');
 
@@ -21,6 +22,42 @@ beforeEach(() => { vi.stubEnv('PORTABLE_PIN_PEPPER', 'ae'.repeat(32)); vi.stubEn
 afterEach(() => vi.unstubAllEnvs());
 
 describe('portable PIN on an isolated Convex database', () => {
+  it('confirms the legacy home backup via the real owned Convex mutation even with an unchanged cache', async () => {
+    const t = fixture();
+    const credentials = { username: 'backup-home-fixture', password: '7352' };
+    const register = await t.mutation(api.auth.createPortablePinAccount, credentials);
+    if (register.status !== 'complete') throw new Error('test account was not created');
+    const owner = t.withIdentity(sessionIdentity(register.tokens));
+    const accountId = await owner.query(api.gameBackups.viewer, {});
+    if (!accountId) throw new Error('test account has no game profile');
+    const browserId = crypto.randomUUID();
+    const snapshot = { player: JSON.stringify({ playerName: 'Test hráč', games: { yi: { bestStars: 5 } } }) };
+    const save = vi.fn(args => owner.mutation(api.gameBackups.save, args));
+    let stillOwner = false;
+    const options = { accountId, browserId, stillOwns: () => stillOwner, readSnapshot: () => snapshot,
+      save, lastSaved: JSON.stringify(snapshot) };
+    expect(await saveOwnedProgress({ ...options, force: true })).toEqual({ state: 'not_ready' });
+    expect(save).not.toHaveBeenCalled();
+    stillOwner = true;
+    expect(await saveOwnedProgress(options)).toEqual({ state: 'unchanged' });
+    expect(save).not.toHaveBeenCalled();
+    const result = await saveOwnedProgress({ ...options, force: true });
+    expect(result).toMatchObject({ state: 'saved', updatedAt: expect.any(Number) });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith({ accountId, browserId, snapshot });
+    const [backup] = await owner.query(api.gameBackups.listForAccount, { accountId });
+    expect(backup).toMatchObject({ browserId, updatedAt: result.updatedAt });
+    expect(await owner.query(api.gameBackups.readForAccount, { accountId, backupId: backup.id })).toEqual(snapshot);
+    expect(await t.query(api.gameBackups.readForAccount, { backupId: backup.id })).toBeNull();
+
+    await expect(saveOwnedProgress({ ...options, force: true, save: async () => undefined }))
+      .rejects.toThrow('Zálohu nepotvrdil server.');
+    await expect(saveOwnedProgress({ ...options, force: true, save: async () => {
+      stillOwner = false;
+      return result.updatedAt;
+    } })).resolves.toEqual({ state: 'not_ready' });
+  });
+
   it('creates a personal PIN and reads the same saved game from a second session', async () => {
     const t = fixture();
     const credentials = { username: 'Test hráč', password: '7352' };

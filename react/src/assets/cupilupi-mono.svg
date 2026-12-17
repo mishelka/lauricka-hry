@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>CupiLupi</title>
+  <mask id="mark" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+    <rect width="64" height="64" fill="white"/>
+    <path d="M17 49.5c8.5-.7 23-5 30.5-12.5" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="round"/>
+    <g fill="black" stroke="white" stroke-width="1.7">
+      <circle cx="23" cy="34" r="9"/>
+      <circle cx="41" cy="27.5" r="10.3"/>
+    </g>
+    <g fill="white">
+      <circle cx="21" cy="33.9" r="1.05"/><circle cx="25" cy="33.9" r="1.05"/>
+      <circle cx="38.7" cy="27.4" r="1.12"/><circle cx="43.3" cy="27.4" r="1.12"/>
+    </g>
+  </mask>
+  <circle cx="32" cy="32" r="32" fill="#171717" mask="url(#mark)"/>
+</svg>

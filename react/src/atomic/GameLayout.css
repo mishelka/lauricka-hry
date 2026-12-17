@@ -29,6 +29,12 @@ html { scroll-padding-top: calc(var(--game-chrome-height, 0px) + 8px); }
 }
 .header-title-slot { min-width: 0; }
 .header-navigation { grid-column: 1; grid-row: 1; }
+.legacy-cupilupi-logo {
+  display: block;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+}
 .header-title-slot { grid-column: 2; grid-row: 1; }
 .header-action-slot { grid-column: 3; grid-row: 1; justify-self: end; margin-right: 104px; }
 .header-sound { grid-column: 3; grid-row: 1; justify-self: end; margin-right: 52px !important; }

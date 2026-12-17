@@ -6,6 +6,7 @@ import PlayerProfileModal from './PlayerProfileModal';
 import SoundToggle from './SoundToggle';
 import { getPlayerName } from '../utils/player';
 import { useParentMode } from '../parent/ParentMode';
+import cupilupiLogo from '../assets/cupilupi-mono.svg';
 import './GameLayout.css';
 
 export const GameLayoutContext = createContext({ setRightAction: () => {} });
@@ -84,6 +85,7 @@ export default function GameLayout({ children }) {
       <div className="game-chrome" ref={chromeRef}>
         <header className="main-game-header" aria-label="Hlavné menu">
           <nav className="header-navigation" aria-label="Navigácia">
+            {pathname === '/' && <img className="legacy-cupilupi-logo" src={cupilupiLogo} alt="CupiLupi" width="36" height="36" />}
             {pathname !== '/' && <button type="button" className="header-icon-button header-home" onClick={() => navigate('/')} title="Domov" aria-label="Domov"><HomeIcon /></button>}
             <div className="header-back-slot" ref={setBackSlot}>
               {parentPath && <button type="button" className="header-icon-button header-back" onClick={() => navigate(parentPath)} title="Späť na výber doplňovačiek" aria-label="Späť"><BackIcon /></button>}

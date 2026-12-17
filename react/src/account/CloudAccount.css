@@ -60,3 +60,26 @@
 }
 
 .cloud-activation { padding: clamp(18px, 5vw, 40px); }
+
+/* Primary backup action on the legacy home page, above the games. */
+.home-progress-backup { margin: 0 0 18px; }
+.home-progress-backup-button {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #1d4ed8;
+  color: #fff;
+  font: inherit;
+  font-size: 1.12rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.home-progress-backup-button:hover:not(:disabled) { background: #1e40af; }
+.home-progress-backup-button:focus-visible { outline: 3px solid #1e293b; outline-offset: 3px; }
+.home-progress-backup-button:disabled { opacity: .8; cursor: wait; }
+.home-progress-backup p { margin: 8px 0 0; color: #1e293b; }
+.home-progress-backup a { display: inline-block; margin-top: 6px; color: #1e40af; }

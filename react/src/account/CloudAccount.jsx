@@ -8,6 +8,7 @@ import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_P
 import CloudRestore from './CloudRestore';
 import GameProgressTransfer from './GameProgressTransfer';
 import { activateProgressAccount } from './automaticProgress';
+import { saveOwnedProgress } from './ownedBackup';
 import { connectPlayHistory } from './playHistory.js';
 import { validatePinSetup } from './localProgressMigration';
 import './CloudAccount.css';
@@ -47,6 +48,7 @@ function CloudBackup({ children }) {
   const session = useRef(null);
   session.current = isAuthenticated ? accountId : null;
   const requestBackup = useRef(null);
+  const requestHomeBackup = useRef(null);
 
   async function enableBackup() {
     if (!accountId) return;
@@ -113,7 +115,7 @@ function CloudBackup({ children }) {
         (isCloudRestoreEnabled && activation?.accountId !== accountId)) return;
 
     let active = true;
-    let running = false;
+    let inFlight;
     let changed = false;
     let timer;
     let lastSaved = isCloudRestoreEnabled && !activation?.seed ? activation?.baseline : undefined;
@@ -123,46 +125,53 @@ function CloudBackup({ children }) {
       if (!active) return;
       changed = true;
       clearTimeout(timer);
-      if (!running) timer = setTimeout(upload, delay);
+      if (!inFlight) timer = setTimeout(upload, delay);
     }
 
-    async function upload() {
-      if (running || !active) return;
+    function upload(force = false) {
+      if (inFlight || !active) return Promise.resolve({ state: 'not_ready' });
       if (navigator.onLine === false) {
         setStatus('Záloha počká na internetové pripojenie.');
-        return;
+        return Promise.resolve({ state: 'offline' });
       }
 
-      running = true;
       changed = false;
       let failed = false;
-      try {
-        await withBrowserLock(async () => {
-          const stillOwns = () => {
-            const current = readOwner();
-            return active && session.current === accountId && current?.accountId === accountId && current?.browserId === owner.browserId;
-          };
-          if (!stillOwns()) return;
-          const snapshot = readGameSnapshot();
-          const serialized = JSON.stringify(snapshot);
-          if (lastSaved === serialized) {
-            setStatus('Pokrok z tohto prehliadača je uložený.');
-            return;
-          }
-          setStatus('Ukladám zálohu…');
-          const updatedAt = await save({ accountId, browserId: owner.browserId, snapshot });
-          lastSaved = serialized;
-          if (active) setStatus('Pokrok bol zálohovaný ' + new Intl.DateTimeFormat('sk-SK', {
-            dateStyle: 'medium', timeStyle: 'short'
-          }).format(updatedAt) + '.');
+      inFlight = withBrowserLock(async () => {
+        const stillOwns = () => {
+          const current = readOwner();
+          return active && session.current === accountId && current?.accountId === accountId && current?.browserId === owner.browserId;
+        };
+        const result = await saveOwnedProgress({
+          accountId, browserId: owner.browserId, stillOwns, readSnapshot: readGameSnapshot,
+          save: args => { setStatus('Ukladám zálohu…'); return save(args); },
+          lastSaved, force,
         });
-      } catch {
+        if (result.state === 'unchanged') setStatus('Pokrok z tohto prehliadača je uložený.');
+        if (result.state === 'saved') {
+          lastSaved = result.serialized;
+          setStatus('Pokrok bol zálohovaný ' + new Intl.DateTimeFormat('sk-SK', {
+            dateStyle: 'medium', timeStyle: 'short'
+          }).format(result.updatedAt) + '.');
+        }
+        return { state: result.state };
+      }).catch(() => {
         failed = true;
         if (active) setStatus('Záloha sa nepodarila. Skúsim to znova.');
-      } finally {
-        running = false;
+        return { state: 'failed' };
+      }).finally(() => {
+        inFlight = undefined;
         if (failed || changed) schedule(failed ? 30000 : 800);
-      }
+      });
+      return inFlight;
+    }
+
+    async function backupFromHome() {
+      while (active && inFlight) await inFlight;
+      if (!active) return { state: 'not_ready' };
+      clearTimeout(timer);
+      // The manual action must get a server reply, even for an unchanged save.
+      return upload(true);
     }
 
     const onWrite = () => schedule();
@@ -175,10 +184,12 @@ function CloudBackup({ children }) {
     window.addEventListener('pageshow', onOpen);
     document.addEventListener('visibilitychange', onVisibility);
     requestBackup.current = onOpen;
+    requestHomeBackup.current = backupFromHome;
     onOpen();
 
     return () => {
       requestBackup.current = null;
+      requestHomeBackup.current = null;
       active = false;
       clearTimeout(timer);
       window.removeEventListener(GAME_STORAGE_EVENT, onWrite);
@@ -199,7 +210,8 @@ function CloudBackup({ children }) {
   }, [isAuthenticated, accountId, owner, activation, submitHistory]);
 
   const showGames = !isCloudRestoreEnabled || (isAuthenticated && accountId && activation?.accountId === accountId);
-  return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), status }}>
+  return <CloudContext.Provider value={{ isLoading, isAuthenticated, accountId, owner, enableBackup, backupNow: () => requestBackup.current?.(), backupHomeNow: () => navigator.onLine === false
+      ? Promise.resolve({ state: 'offline' }) : requestHomeBackup.current?.() ?? Promise.resolve({ state: 'not_ready' }), status }}>
     {showGames ? children : <main className="cloud-activation">
       {isLoading || isAuthenticated
         ? <p role="status">{status || 'Načítavam pokrok…'}</p>
