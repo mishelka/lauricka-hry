@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useMutation } from 'convex/react';
 import { makeFunctionReference } from 'convex/server';
 import { CupiLupiPairing } from './CupiLupiPairing';
@@ -48,12 +48,9 @@ function HomeCupiLupiPairing({ cloud }) {
 
 export default function HomeBackupButton() {
   const cloud = useCloudAccount();
-  const migration=new URLSearchParams(useLocation().search).get('prenos')==='1';
   const canPair=cloud?.isAuthenticated&&cloud?.accountId&&cloud.owner?.accountId===cloud.accountId&&cloud.owner?.browserId;
   return <>
     <BackupControl key={cloud?.accountId || 'no-account'} cloud={cloud} />
-    {migration && canPair && <HomeCupiLupiPairing key={'pair-'+cloud.accountId} cloud={cloud} />}
-    {migration && !canPair && !cloud?.isLoading &&
-      <p role="status">Na prenos otvor tento odkaz v prehliadači, kde je Laurička prihlásená a má uloženú zálohu.</p>}
+    {canPair && <HomeCupiLupiPairing key={'pair-'+cloud.accountId} cloud={cloud} />}
   </>;
 }
