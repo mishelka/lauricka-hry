@@ -64,10 +64,16 @@ export const claimFromPhone = mutation({
     const codeHash=await digest(JSON.stringify([prefix,'code',code]));
     const row=await ctx.db.query('cupiPairMailboxes').withIndex('by_code',q=>q.eq('codeHash',codeHash)).unique();
     if(!row||row.expiresAt<=now)return {status:'code_inactive'};
-    if(row.backupId)return row.sourceOwner===owner&&row.browserId===browserId?{status:'pending_parent_confirmation'}:{status:'code_inactive'};
-    const backup=await ctx.db.query('gameBackups').withIndex('by_user_browser',q=>q.eq('userId',owner).eq('browserId',browserId)).unique();
-    if(!backup||!Object.keys(backup.snapshot).length)return {status:'backup_not_found'};
-    await ctx.db.patch('cupiPairMailboxes',row._id,{backupId:backup._id,sourceOwner:owner,browserId,sourceUpdatedAt:backup.updatedAt});
+    if(row.backupId)return row.sourceOwner===owner?{status:'pending_parent_confirmation'}:{status:'code_inactive'};
+    const here=await ctx.db.query('gameBackups').withIndex('by_user_browser',q=>q.eq('userId',owner).eq('browserId',browserId)).unique();
+    // A reinstall or successful restore can change the local browser id.
+    // Consider only readable backups indexed under the authenticated account.
+    // The parent must preview and explicitly approve before creating a copy.
+    const owned=here&&Object.keys(here.snapshot).length?[]:
+      await ctx.db.query('gameBackups').withIndex('by_user_updated',q=>q.eq('userId',owner)).order('desc').take(20);
+    const backup=here&&Object.keys(here.snapshot).length?here:owned.find(x=>Object.keys(x.snapshot).length);
+    if(!backup||backup.userId!==owner)return {status:'backup_not_found'};
+    await ctx.db.patch('cupiPairMailboxes',row._id,{backupId:backup._id,sourceOwner:owner,browserId:backup.browserId,sourceUpdatedAt:backup.updatedAt});
     return {status:'pending_parent_confirmation'};
   }
 });
