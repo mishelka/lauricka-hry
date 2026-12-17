@@ -19,3 +19,27 @@
 .cupi-school-level .dopln-select{color:#30224e;font:inherit;min-height:44px;border-radius:.5rem}
 .cupi-school-level .dopln-pager,.cupi-school-level .result-actions-nav{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.55rem;margin-block:.8rem}
 .cupi-school-level button svg{width:1.25rem;height:1.25rem;vertical-align:middle}
+.cupi-school-written .game-status{box-sizing:border-box}
+.cupi-school-written .vertical-math{display:inline-flex;flex-direction:column;align-items:stretch}
+.cupi-school-written .math-row,.cupi-school-written .math-number{display:grid;align-items:center}
+.cupi-school-written .math-number{grid-auto-flow:column}
+.cupi-school-written .vertical-math[data-digits="3"] .math-number{grid-template-columns:repeat(3,minmax(2rem,1fr))}
+.cupi-school-written .digit-box,.cupi-school-written button.digit-input{box-sizing:border-box;display:grid;place-items:center;background:#fff;border:1px solid #9379b3;border-radius:.55rem;padding:0;min-height:0;font-weight:800}
+.cupi-school-written button.digit-input.active{outline:2px solid #59438a;outline-offset:1px}
+.cupi-school-written .math-line{background:#4c3b67}
+.cupi-school-written [data-game-density="keypad"]{width:100%;height:var(--math-key-height,60px);font-size:clamp(20px,4vh,26px)}
+.cupi-school-written [role="group"][aria-label="Číselná klávesnica"] button{height:var(--math-key-height,60px);padding:0}
+.cupi-child-preview:has(.cupi-school-written) .cupi-child-preview__bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:.3rem}
+.cupi-child-preview:has(.cupi-school-written) .cupi-child-preview__bar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:100%}
+.cupi-child-preview:has(.cupi-school-written) .cupi-child-preview__bar button{padding:.35rem .5rem;max-width:7rem;line-height:1.05}
+.cupi-school-written{margin-block:.5rem;padding:.5rem}
+.cupi-school-written .cupi-school-toolbar{gap:.35rem;min-height:44px}
+.cupi-school-written .cupi-school-toolbar h1{font-size:clamp(1rem,4.1vw,1.4rem);margin:0}
+.cupi-school-written .cupi-school-toolbar button{padding:.25rem .45rem}
+.cupi-school-written .math-game-layout[data-variant="written"]{--math-key-height:clamp(44px,8vh,60px);--math-status-height:156px;--math-key-gap:5px;gap:.35rem}
+.cupi-school-written .math-game-layout .game-status .prompt-ratanie{font-size:1rem;line-height:1}
+.cupi-school-written .math-game-layout .game-status .math-row{grid-template-columns:1.2rem auto;height:2.15rem}
+.cupi-school-written .math-game-layout .game-status .math-line{margin-left:1.55rem}
+@media (max-height:460px) and (min-aspect-ratio:4/3){
+  .cupi-school-written .math-game-layout[data-variant="written"]{margin-top:.2rem;align-items:center;--math-status-height:156px}
+}

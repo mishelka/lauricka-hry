@@ -57,6 +57,25 @@ describe("CupiLupi per-child gameplay",()=>{
     expect(await engine.flush()).toBe(true);
     expect(saved).toEqual([{games:{player:{slovaYi:{bestStars:5,levelStars:[5,0,4],levelPlays:[6,2,1]},cudzie:{bestStars:3}}}}]);
   });
+  it("keeps the original written-math ranges and reads a legacy best without writing at mount",async()=>{
+    const write=vi.fn(async (before,progress)=>({...before,revision:before.revision+1,progress}));
+    const childId="same-fixture";
+    const engine=await openCupiLupiGameStore({
+      load:async()=>({childId,revision:1,progress:{games:{player:{ratanie:{bestStars:4,levelPlays:[5]}}}}}),
+      save:write,close:()=>{},
+    },childId,()=>{});
+    const lower=schoolLevelScore(engine,"ratanie",[0,3]);
+    const higher=schoolLevelScore(engine,"ratanie",[3,10]);
+    expect(lower.read(10)).toEqual([4,0,0,0,0,0,0,0,0,0]);
+    lower.improve(3,5,10);
+    higher.improve(0,5,10);
+    expect(write).not.toHaveBeenCalled();
+    higher.improve(3,5,10);
+    expect(await engine.flush()).toBe(true);
+    expect(write.mock.calls[0][1].games.player.ratanie)
+      .toEqual({bestStars:5,levelStars:[4,0,0,5,0,0,0,0,0,0],levelPlays:[5]});
+    expect(lower.read(10)[0]).toBe(4);
+  });
   it("never opens a wrong-account result or replays a conflicted save",async()=>{
     const baseline={childId:"test-child-a",revision:2,progress:{numbers:{5:2}}};
     const port={load:async()=>baseline,save:vi.fn(async()=>{throw new Error("stale");}),close:vi.fn()};

@@ -17,6 +17,7 @@ project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
 child_id="d12345678901234567890123456789012"
 seed=json.dumps({"playerName":"LEGACY-ONLY-FIXTURE","games":{"yi":{"bestStars":4}}})
+written="--written" in sys.argv
 levels="--levels" in sys.argv
 school=levels or "--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
@@ -29,13 +30,16 @@ if levels:
     archived=[2]+[0]*27+[4]
     fixture["progress"]["games"]["player"].update({"cudzie":{"bestStars":4,"levelStars":archived,"levelPlays":[7,2,1]},
         "slovaYi":{"bestStars":3,"levelStars":[3],"levelPlays":[9]}})
+if written:
+    fixture["progress"]["games"]["player"]["ratanie"]={"bestStars":4,
+      "levelStars":[2,0,0,3,0,0,0,0,0,4,4],"levelPlays":[7,2,0,5,0,0,0,0,0,1,3]}
 calls=[]
 blocked=[]
 def b64(obj):
     return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
 access=b64({"alg":"none"})+"."+b64({"sub":"fixture-child","exp":int(time.time())+360})+".fixture"
 child={"role":"child","id":"fixture-child","childId":child_id,
-       "profile":json.dumps({"displayName":"Skúšobný hráč","grade":"3" if school else "preschool"}),"settings":None}
+       "profile":json.dumps({"displayName":"Skúšobný hráč","grade":"1" if written else "3" if school else "preschool"}),"settings":None}
 tokens={"accessToken":access,"refreshToken":"unused-test-fixture","refreshTokenExpiresAt":int(time.time()*1000)+360000,
         "userId":child["id"]}
 
@@ -81,14 +85,14 @@ def request(r):
             blocked.append(name)
             return r.fulfill(status=403,body="")
         return r.fulfill(json={"status":"success","value":answer,"logLines":[]},headers={"access-control-allow-origin":"*"})
-    if school and url.hostname=="dse097yy69ach.cloudfront.net" and r.request.resource_type=="media":
+    if (school or written) and url.hostname in ("dse097yy69ach.cloudfront.net","podcasts.captivate.fm") and r.request.resource_type=="media":
         return r.fulfill(status=200,content_type="audio/wav",body=b"")
     blocked.append(url.netloc+url.path)
     return r.fulfill(status=404,body="")
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=browser_path,args=["--no-sandbox"])
-    page=browser.new_page(viewport={"width":810,"height":709})
+    page=browser.new_page(viewport={"width":360,"height":640} if written else {"width":810,"height":709})
     page.route("**/*",request)
     page.on("pageerror",lambda e: print("BROWSER:",str(e)))
     page.on("console",lambda e: print(e.text) if e.type=="error" else None)
@@ -100,11 +104,11 @@ with sync_playwright() as pw:
       const legacyKey=key=>["laurickaPlayerV1","laurickaSoundPreferencesV1"].includes(key);
       Storage.prototype.getItem=function(key){{if(legacyKey(key))window.legacyReads++;return get.call(this,key);}};
       Storage.prototype.setItem=function(key,value){{if(legacyKey(key))window.legacyWrites++;return set.call(this,key,value);}};
-      if({str(school).lower()}){{
+      if({str(school or written).lower()}){{
         const timeout=window.setTimeout;
         window.setTimeout=(callback,ms,...args)=>timeout(callback,(ms===2500||ms===1200)?70:ms,...args);
       }}
-      Math.random=()=>0;
+      window.testRand={0.1 if written else 0};Math.random=()=>window.testRand;
       HTMLMediaElement.prototype.play=function(){{setTimeout(()=>this.dispatchEvent(new Event("ended")),30);return Promise.resolve();}};
       HTMLMediaElement.prototype.pause=function(){{}};
     }}''')
@@ -112,10 +116,65 @@ with sync_playwright() as pw:
         page.locator("#family-username").fill("test-hrac")
         page.locator("#family-password").fill("5834")
         page.get_by_role("button",name="Prihlásiť sa",exact=True).click()
-        try: page.get_by_role("button",name="Mäkké či tvrdé?" if school else "Čísielka",exact=True).wait_for(timeout=6000)
+        try: page.get_by_role("button",name="Plus a mínus do 20" if written else "Mäkké či tvrdé?" if school else "Čísielka",exact=True).wait_for(timeout=6000)
         except Exception: print(page.locator("body").inner_text(), "blocked:",blocked,"calls:",calls);raise
     page.goto("https://"+app_host+project)
     login()
+    if written:
+        def begin(title,first,last,play,value):
+            page.get_by_role("button",name=title,exact=True).click()
+            levels=page.locator(".level-btn")
+            nums=[int(re.search(r"Level (\d+)",item.inner_text())[1]) for item in levels.all()]
+            assert nums==list(range(first,last+1)),nums
+            page.evaluate("(n)=>window.testRand=n",value)
+            page.get_by_role("button",name=re.compile(fr"^Level {play}(?: |$)")).click()
+        def solve(expected,max_value):
+            board=page.locator(".vertical-math")
+            keypad=page.get_by_role("group",name="Číselná klávesnica")
+            screen=page.viewport_size
+            for _ in range(5):
+                board.wait_for()
+                bounds=keypad.bounding_box()
+                assert bounds and bounds["y"]>=0 and bounds["y"]+bounds["height"]<=screen["height"]+1 and bounds["x"]+bounds["width"]<=screen["width"]+1,(bounds,screen)
+                assert page.locator('input:visible').count()==0
+                rows=board.locator(".math-row")
+                a=int(re.sub(r"\s","",rows.nth(0).locator(".math-number").inner_text()))
+                b=int(re.sub(r"\s","",rows.nth(1).locator(".math-number").inner_text()))
+                result=a+b if rows.nth(1).locator(".math-operator").inner_text()=="+" else a-b
+                assert result==expected and 0<=a<=max_value and 0<=b<=max_value and 0<=result<=max_value
+                for digit in str(result): keypad.get_by_role("button",name=digit,exact=True).click()
+                keypad.get_by_role("button",name="Potvrdiť odpoveď",exact=True).click()
+                page.wait_for_function("()=>!document.querySelector('.vertical-math')||!document.querySelector('.vertical-math .digit-input[disabled]')")
+            page.get_by_role("heading",name="Koniec hry!").wait_for()
+            assert page.locator(".star-gold").count()==5
+            page.get_by_role("button",name="Späť na hry",exact=True).click()
+            page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+        assert page.get_by_role("button",name="Plus a mínus do 100",exact=True).count()==0
+        begin("Plus a mínus do 20",1,3,1,0.1)
+        solve(6,20)
+        assert fixture["progress"]["games"]["player"]["ratanie"]["levelStars"]==[5,0,0,3,0,0,0,0,0,4,4]
+        page.set_viewport_size({"width":850,"height":430})
+        child["profile"]=json.dumps({"displayName":"Skúšobný hráč","grade":"2"})
+        page.reload()
+        login()
+        begin("Plus a mínus do 100",4,10,10,0.49)
+        assert page.locator(".math-answer .digit-input").count()==3
+        solve(100,100)
+        assert fixture["progress"]["games"]["player"]["ratanie"]=={"bestStars":5,
+          "levelStars":[5,0,0,3,0,0,0,0,0,5,4],"levelPlays":[7,2,0,5,0,0,0,0,0,1,3]}
+        assert calls.count("cupilupiFamily:saveChildProgress")==2
+        child["profile"]=json.dumps({"displayName":"Skúšobný hráč","grade":"1"})
+        page.reload()
+        login()
+        assert page.get_by_role("button",name="Plus a mínus do 100",exact=True).count()==0
+        page.get_by_role("button",name="Plus a mínus do 20",exact=True).click()
+        level_one=page.get_by_role("button",name=re.compile(r"^Level 1(?: |$)"))
+        assert "★★★★★" in level_one.inner_text()
+        assert page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)")).is_enabled()
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Original written math saved two separate grade windows, including 100 via the fitting three-digit keypad; after downgrade, the higher-grade data survived.")
+        sys.exit(0)
     if levels:
         page.get_by_role("button",name="Cudzie slová",exact=True).click()
         assert page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)")).is_disabled()

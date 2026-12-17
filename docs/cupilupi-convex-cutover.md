@@ -145,3 +145,13 @@ be a separate guardian operation, not a side effect of saving a round.
 the saved score and preserved archive, and confirms the next level stays
 unlocked after reauthentication. The fixture still does not contain the
 full school catalog.
+
+The written math options use the authored **Plus a mínus do 20** and **Plus
+a mínus do 100** rounds. The existing grade catalog admits only the
+appropriate range (3 original entries at indices 0–2, 7 at indices
+3–9). A grade change does not erase earlier results. Isolated
+`--written` browser regression solves all five examples in both rounds,
+including an answer of exactly 100; the numeric keypad stays in view
+at 360×640 portrait and 850×430 landscape in this fixture. After a
+simulated downgrade only the lower route is offered, with older and
+higher-level scores preserved. This does not verify native Safari.

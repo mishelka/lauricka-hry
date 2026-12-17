@@ -49,6 +49,7 @@ await vite.build({
   resolve:{dedupe:["react","react-dom"],
     alias:[{find:/^cupi-games\//,replacement:sourceRoot+"/src/games/"},
       {find:/^cupi-school\//,replacement:sourceRoot+"/react/src/games/slovencina/"},
+      {find:/^cupi-school-math\//,replacement:sourceRoot+"/react/src/games/matematika/"},
       {find:/^cupi-game-ui\//,replacement:sourceRoot+"/react/src/atomic/"},
       {find:/^cupi-catalog\//,replacement:sourceRoot+"/src/features/prototype/"},
       {find:"cupi-sounds",replacement:sourceRoot+"/react/src/utils/learningSounds.js"}]},

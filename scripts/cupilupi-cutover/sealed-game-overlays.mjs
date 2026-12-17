@@ -88,6 +88,32 @@ export function sealSchoolSources(sourceRoot,code,id) {
     return swap(code,`updateLevelBestStars(${key}, selectedLevel, best, groups.length)`,
       "progressStore.improve(selectedLevel,best,groups.length)");
   }
+  if(is("games/matematika/RatanieGame.jsx")){
+    code=swap(code,"import { getBestStars, getLevelStars, updateLevelBestStars } from '../../utils/player';","");
+    code=swap(code,"import useDevUnlock from '../../utils/useDevUnlock';","");
+    code=swap(code,"useRef, useState","useEffect, useRef, useState");
+    code=swap(code,"function RatanieGame({ gradeRange } = {})","function RatanieGame({ gradeRange,progressStore })");
+    const from=code.indexOf("  const [levelStars, setLevelStars] = useState");
+    const to=code.indexOf("  const [selectedLevel, setSelectedLevel]",from);
+    if(from<0||to<=from)throw new Error("Unrecognized written score setup");
+    code=code.slice(0,from)+
+      "  if(!progressStore||(gradeRange!==1&&gradeRange!==2))throw new Error('Verified written game range and store required');\n"+
+      "  const [levelStars,setLevelStars]=useState(()=>progressStore.read(LEVELS.length));\n"+code.slice(to);
+    code=swap(code,"  const fireworksRef = useRef(null);",
+      "  const fireworksRef=useRef(null);\n  const nextTimer=useRef(null);\n"+
+      "  const clearNext=()=>clearTimeout(nextTimer.current);\n  useEffect(()=>clearNext,[]);\n"+
+      "  const exitLevel=()=>{clearNext();setSelectedLevel(null);};");
+    code=swap(code,"  function startLevel(level) {","  function startLevel(level) {\n    clearNext();");
+    code=swap(code,"      setTimeout(nextQuestion, 1200);","      nextTimer.current=setTimeout(nextQuestion,1200);");
+    code=swap(code,"updateLevelBestStars('ratanie', selectedLevel, best, LEVELS.length)",
+      "progressStore.improve(selectedLevel,best,LEVELS.length)");
+    code=swap(code,'<div className="vertical-math">','<div className="vertical-math" data-digits={digitCount}>');
+    code=swap(code,'                        onClick={() => !locked && setActiveDigit(i)}',
+      '                        aria-label={`Číslica ${i+1}`} aria-pressed={activeDigit===i} disabled={locked}\n                        onClick={() => !locked && setActiveDigit(i)}');
+    return code.replaceAll("() => setSelectedLevel(null)","exitLevel");
+  }
+  if(is("atomic/NumericKeypad.jsx"))return swap(code,
+    "input, textarea, select, [contenteditable=", ".cupi-child-preview__bar, input, textarea, select, [contenteditable=");
   if(is("atomic/GameLayout.jsx")){
     // Only the child fixture's inline controls, never the legacy profile/router bootstrap.
     return `import React from 'react';
@@ -95,7 +121,7 @@ export function GameToolbar({title,onRestart,onBack}){
   return <div className="cupi-school-toolbar">{title&&<h1>{title}</h1>}{title&&onBack&&<button type="button" onClick={onBack}>Späť na úrovne</button>}
     {title&&onRestart&&<button type="button" onClick={onRestart} aria-label="Reštartovať hru">↻</button>}</div>;
 }
-export function GameStatus({children}){return <section aria-label="Stav hry">{children}</section>;}`;
+export function GameStatus({children,variant}){return <section className={variant==="written"?"game-status game-status-written":undefined} aria-label="Stav hry">{children}</section>;}`;
   }
 }
 
