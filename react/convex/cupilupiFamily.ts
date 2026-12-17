@@ -58,7 +58,10 @@ export const guardianChildren = query({
     if (!family) return [];
     const children = await ctx.db.query("cupilupiChildren")
       .withIndex("by_family",q=>q.eq("familyId",family._id)).take(12);
-    return children.map(({_id,profile,settings})=>({id:_id,profile,settings}));
+    return Promise.all(children.map(async ({_id,profile,settings})=>{
+      const credential=await ctx.db.query("cupilupiChildLogin").withIndex("by_child",q=>q.eq("childId",_id)).unique();
+      return {id:_id,profile,settings,pinUsername:credential?.login??null};
+    }));
   }
 });
 

@@ -30,3 +30,25 @@ is explicitly skipped. Use a project with an isolated preview deployment
 and no real profiles. After deployment, run a generated fixture on this
 preview and verify account isolation, resume after reload and revision-safe
 writes; an Actions run without the preview deploy step is not verification.
+
+## Parent shell fixture (not a release artifact)
+
+Assemble from the confirmed private v77 client checkout using
+`scripts/cupilupi-cutover/assemble-parent-preview.mjs` and a single ES
+module bundle of `react/src/features/cupilupi/pagesBridge.ts`. Never copy
+the original Site wholesale, the private HTML, or arbitrary asset paths.
+The assembler picks the existing form and profile styles and only the
+selected assets, removes the local demonstration path, and emits a
+non-publishable manifest. The module redirects the parent's ordinary
+account and progress requests to Convex while leaving window.fetch and all
+unrelated modules alone. It does not mount child games or profile edits;
+those are still release blockers. It keeps credentials in memory while the
+production same-origin storage model is being reviewed.
+
+Run the offline Playwright fixture with a browser executable and the
+assembled directory built with `https://synthetic-fixture.convex.cloud`.
+It intercepts requests without starting a server, verifies the v77 parent
+styles and scoped Convex read at 360/810/1280 pixels, and ensures seeded
+legacy storage is neither displayed nor overwritten by the new shell.
+The archive and final redirects still need an integrated release test
+with old bookmarks and the independent recording shortcut.

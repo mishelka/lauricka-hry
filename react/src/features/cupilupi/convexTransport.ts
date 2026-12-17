@@ -5,7 +5,7 @@ export type CupiSession = (
   | {role:"parent";id:string;email:string}
   | {role:"child";id:string;childId:string;profile:string;settings:string|null}
 ) | null;
-export type CupiChild = {id:string;profile:string;settings:string|null};
+export type CupiChild = {id:string;profile:string;settings:string|null;pinUsername:string|null};
 export type ChildSnapshot = {childId:string;revision:number;progress:Record<string,unknown>};
 export type LoginReply = {status:"complete";tokens:TokenBundle} | {status:"error";userError:{error:string}};
 export type SaveReply = {status:"saved";revision:number}|{status:"stale"|"forbidden"|"invalid"};
