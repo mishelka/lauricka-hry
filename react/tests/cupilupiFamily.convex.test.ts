@@ -6,6 +6,7 @@ import { registerPassword } from "@convex-dev/auth/components/password/test";
 import { registerUsername } from "@convex-dev/auth/components/username/test";
 import { createHash, createHmac } from "node:crypto";
 import schema from "../convex/schema";
+import type { Id } from "../convex/_generated/dataModel";
 
 const modules = import.meta.glob("../convex/**/*.ts");
 const baseProgress = {letters:{lower:{},upper:{}},math:{consecutiveRounds:0,minus:0,minusUnlocked:false,plus:0},
@@ -130,6 +131,42 @@ it("enrolls only through an attested single-use ticket, then issues a real owner
   expect(await childSession.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual([]);
   expect(await childSession.query(anyApi.cupilupiFamily.childProgress,{childId:family[1].id})).toBeNull();
   expect(await childSession.query(anyApi.cupilupiFamily.childProgress,{childId:family[0].id})).not.toBeNull();
+  const target=family[0].id as Id<"cupilupiChildren">;
+  const nonTarget=family[1].id as Id<"cupilupiChildren">;
+  const before=await t.run(async ctx=>({
+    child:await ctx.db.get(target),other:await ctx.db.get(nonTarget),
+  }));
+  if(!before.child)throw new Error("Missing fixture profile");
+  const progress=await authenticated.query(anyApi.cupilupiFamily.childProgress,{childId:target});
+  const edit={childId:target,guardianPassword:password,displayName:"  Skúšobná prezývka  ",
+    dateOfBirth:"2016-02-29",grade:"3",gender:"girl"};
+  const apply=(caller:Pick<typeof t,"mutation">,args=edit)=>caller.mutation(anyApi.auth.updateCupiLupiChildProfile,args);
+  const second=await t.mutation(anyApi.auth.createPortablePinAccount,{username:"fixture other parent",password:"5386"});
+  if(second.status!=="complete")throw new Error("Missing unrelated account");
+  await t.run(async ctx=>{
+    await ctx.db.insert("cupilupiFamilies",{guardianId:second.tokens.userId as Id<"users">,sourceParent:"other-source",importFingerprint:"e".repeat(64)});
+    await ctx.db.insert("cupilupiParentLogin",{email:"other-fixture@example.invalid",userId:second.tokens.userId as Id<"users">,failures:0,windowStart:Date.now()});
+  });
+  expect(await apply(t)).toEqual({status:"forbidden"});
+  expect(await apply(childSession)).toEqual({status:"forbidden"});
+  expect(await apply(t.withIdentity(sessionIdentity(second.tokens)))).toEqual({status:"forbidden"});
+  expect(await apply(authenticated,{...edit,dateOfBirth:"2017-02-29"})).toEqual({status:"invalid"});
+  expect(await apply(authenticated,{...edit,guardianPassword:"incorrect test password"})).toEqual({status:"password"});
+  expect(await t.run(ctx=>ctx.db.get(target))).toEqual(before.child);
+  expect(await apply(authenticated)).toEqual({status:"rate"});
+  // The password component permits five immediate verifications across sign-in,
+  // PIN setup and edits, then replenishes at one per minute.
+  const time=vi.spyOn(Date,"now").mockReturnValue(Date.now()+61_000);
+  let edited;
+  try{edited=await apply(authenticated);}finally{time.mockRestore();}
+  expect(edited).toMatchObject({status:"saved",child:{id:target,pinUsername:pinArgs.login,settings:before.child.settings}});
+  expect(JSON.parse(edited.child.profile)).toEqual({...JSON.parse(before.child.profile),displayName:"Skúšobná prezývka",
+    dateOfBirth:"2016-02-29",grade:"3",gender:"girl"});
+  expect(await t.run(ctx=>ctx.db.get(target))).toEqual({...before.child,profile:edited.child.profile});
+  expect(await t.run(ctx=>ctx.db.get(nonTarget))).toEqual(before.other);
+  expect(await authenticated.query(anyApi.cupilupiFamily.childProgress,{childId:target})).toEqual(progress);
+  expect(await childSession.query(anyApi.auth.cupilupiSession,{})).toMatchObject({profile:edited.child.profile});
+
 });
 
 

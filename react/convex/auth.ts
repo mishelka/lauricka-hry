@@ -263,6 +263,55 @@ const childLogin=(value:string)=>{
 };
 const rateWindow=15*60_000;
 
+export const updateCupiLupiChildProfile=cupilupiParent.authMutation({
+  args:{
+    childId:v.id("cupilupiChildren"),guardianPassword:v.string(),
+    displayName:v.string(),dateOfBirth:v.union(v.string(),v.null()),
+    grade:v.union(v.literal("preschool"),v.literal("1"),v.literal("2"),v.literal("3")),
+    gender:v.union(v.literal("unspecified"),v.literal("girl"),v.literal("boy")),
+  },
+  handler:async(ctx,{childId,guardianPassword,displayName:raw,dateOfBirth,grade,gender})=>{
+    const guardianId=await getAuthUserId(ctx);
+    const denied=()=>({status:"forbidden" as const});
+    if(!guardianId)return denied();
+    const child=await ctx.db.get(childId);
+    if(!child||(await ctx.db.get(child.familyId))?.guardianId!==guardianId)return denied();
+    const guardian=await ctx.db.query("cupilupiParentLogin")
+      .withIndex("by_user",q=>q.eq("userId",guardianId)).unique();
+    if(!guardian)return denied();
+
+    const displayName=raw.trim();
+    if(raw.length>100||!displayName||displayName.length>24||/[\u0000-\u001f\u007f-\u009f]/u.test(raw))
+      return {status:"invalid" as const};
+    if(dateOfBirth!==null){
+      const nowDate=new Date().toISOString().slice(0,10);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)||dateOfBirth<"1900-01-01"||dateOfBirth>nowDate)
+        return {status:"invalid" as const};
+      const date=new Date(dateOfBirth+"T00:00:00Z");
+      if(!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==dateOfBirth)
+        return {status:"invalid" as const};
+    }
+    const prior:unknown=JSON.parse(child.profile);
+    if(!prior||typeof prior!=="object"||Array.isArray(prior))return {status:"invalid" as const};
+
+    const now=Date.now(),reset=guardian.windowStart+rateWindow<=now,failures=reset?0:guardian.failures;
+    if(!validParentPassword(guardianPassword))return {status:"password" as const};
+    if(failures>=8)return {status:"rate" as const};
+    const checked=await ctx.runMutation(parentPassword.public.verifyPassword,{userId:guardianId,password:guardianPassword});
+    if(!checked.success){
+      if(checked.userError.error==="RATE_LIMITED")return {status:"rate" as const};
+      await ctx.db.patch(guardian._id,{failures:failures+1,windowStart:reset?now:guardian.windowStart});
+      return {status:"password" as const};
+    }
+    await ctx.db.patch(guardian._id,{failures:0,windowStart:now});
+    const profile=JSON.stringify({...prior,displayName,dateOfBirth,grade,gender});
+    const credential=await ctx.db.query("cupilupiChildLogin")
+      .withIndex("by_child",q=>q.eq("childId",childId)).unique();
+    await ctx.db.patch(childId,{profile});
+    return {status:"saved" as const,child:{id:childId,profile,settings:child.settings,pinUsername:credential?.login??null}};
+  },
+});
+
 export const setCupiLupiChildPin=cupilupiChild.authMutation({
   args:{childId:v.id("cupilupiChildren"),login:v.string(),pin:v.string(),guardianPassword:v.string()},
   handler:async(ctx,{childId,login:raw,pin,guardianPassword})=>{

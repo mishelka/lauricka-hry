@@ -7,6 +7,9 @@ export type CupiSession = (
 ) | null;
 export type CupiChild = {id:string;profile:string;settings:string|null;pinUsername:string|null};
 export type ChildSnapshot = {childId:string;revision:number;progress:Record<string,unknown>};
+export type ChildProfileEdit = {
+  displayName:string;dateOfBirth:string|null;grade:"preschool"|"1"|"2"|"3";gender:"unspecified"|"girl"|"boy";
+};
 export type LoginReply = {status:"complete";tokens:TokenBundle} | {status:"error";userError:{error:string}};
 export type SaveReply = {status:"saved";revision:number}|{status:"stale"|"forbidden"|"invalid"};
 
@@ -17,6 +20,8 @@ export const cupilupiApi = {
   enrollParent:makeFunctionReference<"mutation",{ticket:string;password:string},LoginReply>("auth:enrollCupiLupiParent"),
   setChildPin:makeFunctionReference<"mutation",{childId:string;login:string;pin:string;guardianPassword:string},
     {status:"saved"}|{status:"error";userError:{error:string}}>("auth:setCupiLupiChildPin"),
+  editChild:makeFunctionReference<"mutation",ChildProfileEdit&{childId:string;guardianPassword:string},
+    {status:"saved";child:CupiChild}|{status:"forbidden"|"invalid"|"password"|"rate"}>("auth:updateCupiLupiChildProfile"),
   children:makeFunctionReference<"query",Record<string,never>,CupiChild[]>("cupilupiFamily:guardianChildren"),
   progress:makeFunctionReference<"query",{childId:string},{revision:number;progress:string}|null>("cupilupiFamily:childProgress"),
   saveProgress:makeFunctionReference<"mutation",{childId:string;expectedRevision:number;progress:string},SaveReply>("cupilupiFamily:saveChildProgress"),

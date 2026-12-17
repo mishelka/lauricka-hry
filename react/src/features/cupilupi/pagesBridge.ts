@@ -124,6 +124,16 @@ export async function familyFetch(path:string,init:RequestInit={}):Promise<Respo
       if(!result)return end(reject(404));
       return end(json(detail(result.revision,JSON.parse(result.progress),child[2]==="summary")));
     }
+    if(child&&!child[2]&&method==="PATCH"){
+      const {displayName,dateOfBirth,grade,gender,parentPassword}=input();
+      if(typeof displayName!=="string"||(dateOfBirth!==null&&typeof dateOfBirth!=="string")||
+        (grade!=="preschool"&&grade!=="1"&&grade!=="2"&&grade!=="3")||
+        (gender!=="unspecified"&&gender!=="girl"&&gender!=="boy")||typeof parentPassword!=="string")return reject(400);
+      const result=await ctx.client.mutation(cupilupiApi.editChild,
+        {childId:child[1],guardianPassword:parentPassword,displayName,dateOfBirth,grade,gender});
+      if(result.status!=="saved")return end(reject(result.status==="invalid"?400:result.status==="password"?401:result.status==="rate"?429:403));
+      return end(json({child:profile(result.child)}));
+    }
     if(child&&child[2]==="pin"&&method==="POST"){
       const {username,pin,confirmPin,parentPassword}=input();
       if(typeof username!=="string"||typeof pin!=="string"||pin!==confirmPin||typeof parentPassword!=="string")return reject(400);

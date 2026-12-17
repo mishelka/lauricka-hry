@@ -11,7 +11,9 @@ from playwright.sync_api import sync_playwright
 
 root=Path(sys.argv[1]).resolve()
 browser_path=sys.argv[2]
-archive=Path(sys.argv[3]).resolve() if len(sys.argv)>3 else None
+archive_args=[arg for arg in sys.argv[3:] if not arg.startswith("--")]
+archive=Path(archive_args[0]).resolve() if archive_args else None
+edit="--edit" in sys.argv
 app_host="cupilupi-fixture.invalid"
 project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
@@ -67,6 +69,16 @@ def route(r):
     elif call=="cupilupiFamily:childProgress" and token=="Bearer "+access:
         assert request["args"][0]=={"childId":child_id}
         result={"revision":7,"progress":'{"numbers":{"5":3},"letters":{"upper":{},"lower":{}}}'}
+    elif edit and call=="auth:updateCupiLupiChildProfile" and token=="Bearer "+access:
+        args=request["args"][0]
+        assert args.pop("childId")==child_id
+        password=args.pop("guardianPassword")
+        if password!="a test-only password":
+            result={"status":"password"}
+        else:
+            assert args=={"displayName":"Nová prezývka","grade":"2","dateOfBirth":"2016-10-27","gender":"girl"}
+            profile.update(args)
+            result={"status":"saved","child":{"id":child_id,"profile":json.dumps(profile),"settings":'{"avatarId":"bunny"}',"pinUsername":None}}
     elif call=="auth:signOut":
         result=None
     else:
@@ -77,7 +89,9 @@ def route(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=browser_path,args=["--no-sandbox"])
     for width in (360,810,1280):
+        profile.update({"displayName":"Skúšobné dieťa","grade":"preschool","dateOfBirth":"2016-09-27","gender":"unspecified"})
         page=browser.new_page(viewport={"width":width,"height":720})
+        page.set_default_timeout(6000)
         page.route("**/*",route)
         page.on("pageerror",lambda error: print("ERROR:",str(error)))
         page.on("console",lambda msg: print("CONSOLE:",msg.text) if msg.type=="error" else None)
@@ -103,6 +117,34 @@ with sync_playwright() as pw:
         page.get_by_text("1 z 11",exact=True).wait_for(timeout=6000)
         assert "cupilupiFamily:childProgress" in calls
         assert not blocked,blocked
+        if edit and not archive:
+            page.get_by_role("button",name="Späť na Moje deti").click()
+            page.get_by_role("button",name="Upraviť profil – Skúšobné dieťa").click()
+            form=page.locator("form").filter(has=page.get_by_role("heading",name="Upraviť profil dieťaťa"))
+            form.locator('[name="displayName"]').fill("Nová prezývka")
+            form.locator('[name="grade"]').select_option("2")
+            form.locator('[name="gender"]').select_option("girl")
+            month=form.locator('[data-part="month"]')
+            if month.locator("select").count():
+                month.locator("select").select_option("10")
+            else:
+                month.get_by_role("combobox").click()
+                month.get_by_role("option",name="október",exact=True).click()
+            password_box=form.locator('[name="parentPassword"]')
+            assert password_box.get_attribute("type")=="password"
+            assert password_box.get_attribute("autocomplete")=="section-guardian current-password"
+            password_box.fill("incorrect test password")
+            form.get_by_role("button",name="Uložiť zmeny").click()
+            form.get_by_text("Heslo sa nepodarilo overiť. Skús to znova.",exact=True).wait_for()
+            assert password_box.input_value()==""
+            assert profile["displayName"]=="Skúšobné dieťa"
+            password_box.fill("a test-only password")
+            form.get_by_role("button",name="Uložiť zmeny").click()
+            page.get_by_text("Nová prezývka",exact=True).wait_for()
+            assert profile["dateOfBirth"]=="2016-10-27"
+            assert page.evaluate("sessionStorage.length")==0 and page.evaluate("localStorage.length")==1
+            assert page.evaluate("localStorage.getItem('laurickaPlayerV1')")==seed
+            assert not blocked,blocked
         if archive:
             page.goto("https://"+app_host+project+"old/")
             stored_score=page.locator(".btn-menu-yi")
@@ -113,6 +155,6 @@ with sync_playwright() as pw:
             page.get_by_text("Mäkká alebo Tvrdá spoluhláska?",exact=True).wait_for(timeout=6000)
             assert not blocked,blocked
         print(width,"px: existing parent shell, scoped backend fixture, untouched legacy storage"+
-              (" and archive score/browser route" if archive else ""))
+              (" and archive score/browser route" if archive else " with protected editing" if edit else ""))
         page.close()
     browser.close()

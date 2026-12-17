@@ -56,9 +56,16 @@ app=one(app,'profile.canSetChildPin&&selected!==child.key','profile.canSetChildP
 app=one(app,'e?"E-mail rodiča":"E-mail rodiča alebo prihlasovacie meno dieťaťa"','"E-mail rodiča alebo prihlasovacie meno dieťaťa"');
 app=one(app,'V=f||e&&!t','V=f');
 app=one(app,'!t&&d&&(!P||!!m)&&r.jsx(L,{variant:"quiet",type:"button",disabled:y,onClick:()=>H(f||P?"sign-in":"register")','false&&r.jsx(L,{variant:"quiet",type:"button",disabled:y,onClick:()=>H(f||P?"sign-in":"register")');
-// Profile writes and gameplay are not part of this parent shell fixture. Do not
-// advertise controls that cannot commit or allow a child into an unscoped demo.
-app=one(app,'child.key&&r.jsxs("div",{className:"cupi-child-actions",hidden:adding||!!inline,children:[\n        r.jsx(L,{type:"button",variant:"quiet",onClick:event=>onEdit(child,event.currentTarget),"aria-label":"Upraviť profil – "+name,children:"Upraviť"}),','child.key&&r.jsxs("div",{className:"cupi-child-actions",hidden:adding||!!inline,children:[');
+// Preserve the established parent editor, but require the current password
+// in the same authenticated mutation as the write; no reusable unlock token.
+app=one(app,'dateOfBirth,gender:String(values.get("gender")??"unspecified")};',
+  'dateOfBirth,gender:String(values.get("gender")??"unspecified"),parentPassword:String(values.get("parentPassword")??"")};'+
+  'const confirmation=event.currentTarget.elements.namedItem("parentPassword");if(confirmation)confirmation.value="";');
+app=one(app,'response.status===400?"Skontroluj meno, ročník a dátum narodenia.":',
+  'response.status===429?"Priveľa pokusov. Počkaj chvíľu a skús znova.":response.status===401?"Heslo sa nepodarilo overiť. Skús to znova.":response.status===400?"Skontroluj meno, ročník a dátum narodenia.":');
+app=one(app,'error&&r.jsx("p",{role:"alert",children:error}),\n    r.jsxs("div",{className:"cupi-parent-form-actions",children:[r.jsx(L,{type:"submit",disabled:busy,children:busy?"Ukladám…":"Uložiť zmeny"})',
+  'r.jsx(CupiInput,{password:true,name:"parentPassword",label:"Tvoje rodičovské heslo",required:true,maxLength:128,autoComplete:"section-guardian current-password",disabled:busy}),'+
+  'error&&r.jsx("p",{role:"alert",children:error}),\n    r.jsxs("div",{className:"cupi-parent-form-actions",children:[r.jsx(L,{type:"submit",disabled:busy,children:busy?"Ukladám…":"Uložiť zmeny"})');
 let childCss="";
 if(childBuild){
   const childFolder=resolve(childBuild), entries=(await readdir(childFolder)).sort();

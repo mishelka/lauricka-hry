@@ -100,3 +100,16 @@ An offline browser run with `--school` finishes both real quizzes and checks
 their scores on reauthentication plus the untouched synthetic legacy seed.
 This still leaves the rest of the school catalog, parent editing, durable
 sign-in and live Convex verification open.
+
+## Parent child-profile edits
+
+The fixture now connects the existing parent editor to Convex. The server
+allows only display name, optional birth date, grade and gender. It verifies
+ownership and the current parent password in the same transaction and uses
+the existing password verification limits. No unlock token, archive write,
+child credential change, or progress revision is issued. A separate
+`--edit` browser regression selects the actual month picker, verifies an
+incorrect password leaves the child's profile unchanged, then saves all four
+fields at 360/810/1280 px. The synthetic Convex test also rejects an
+unauthenticated request, a child, another parent, a non-leap birth date and
+a rate-limited attempt; only the intended child's profile changes.
