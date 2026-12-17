@@ -1,0 +1,88 @@
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { mutation, query } from './_generated/server';
+import { v } from 'convex/values';
+import { components } from './_generated/api';
+
+declare const process: { env: Record<string, string | undefined> };
+
+const hex64 = /^[a-f0-9]{64}$/;
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const text = new TextEncoder();
+const digest = async (value: string) => Array.from(
+  new Uint8Array(await crypto.subtle.digest('SHA-256',text.encode(value))),
+  n=>n.toString(16).padStart(2,'0')
+).join('');
+const fromHex = (value: string) => Uint8Array.from(value.match(/../g)??[], c=>parseInt(c,16));
+const bridgeKey = () => process.env.CUPILUPI_PAIR_VERIFY_KEY;
+const cap = 600_000;
+const prefix='cupilupi-legacy-mailbox-v1';
+
+export const available = query({
+  args:{},
+  handler:async ctx => Boolean(bridgeKey() && await getAuthUserId(ctx))
+});
+
+// Caller may create a mailbox only with a fresh signature from the exact
+// CupiLupi guardian service. Code and parent read proof are never stored raw.
+export const openMailbox = mutation({
+  args: {id:v.string(),codeHash:v.string(),readHash:v.string(),issued:v.number(),expires:v.number(),signature:v.string()},
+  handler:async (ctx,{id,codeHash,readHash,issued,expires,signature})=>{
+    const pub=bridgeKey(), now=Date.now();
+    if(!pub||!uuid.test(id)||!hex64.test(codeHash)||!hex64.test(readHash)||!/^[a-f0-9]{128}$/.test(signature)||
+      !Number.isSafeInteger(issued)||!Number.isSafeInteger(expires)||issued>now+5_000||
+      now>=expires||expires-issued<1||expires-issued>cap)return false;
+    const key=await crypto.subtle.importKey('jwk',JSON.parse(pub),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,fromHex(signature),text.encode(JSON.stringify([prefix,id,codeHash,readHash,issued,expires]))))return false;
+    const existing=await ctx.db.query('cupiPairMailboxes').withIndex('by_pair',q=>q.eq('pairId',id)).unique();
+    if(existing)return existing.codeHash===codeHash&&existing.readHash===readHash&&existing.expiresAt===expires;
+    const collision=await ctx.db.query('cupiPairMailboxes').withIndex('by_code',q=>q.eq('codeHash',codeHash)).unique();
+    if(collision)return false;
+    const expired=await ctx.db.query('cupiPairMailboxes').withIndex('by_expiry',q=>q.lt('expiresAt',now-60_000)).take(15);
+    for(const row of expired)await ctx.db.delete('cupiPairMailboxes',row._id);
+    await ctx.db.insert('cupiPairMailboxes',{pairId:id,codeHash,readHash,expiresAt:expires});
+    return true;
+  },
+});
+
+// This never writes the user's backup. The original signed-in device
+// supplies its browser ID, and the server derives the account from auth.
+export const claimFromPhone = mutation({
+  args:{code:v.string(),browserId:v.string()},
+  handler:async(ctx,{code,browserId})=>{
+    const identity=await getAuthUserId(ctx,components.auth), now=Date.now();
+    const owner=identity&&ctx.db.normalizeId('users',identity);
+    if(!bridgeKey()||!owner||!uuid.test(browserId))return {status:'unavailable'};
+    const username=await ctx.runQuery(components.authUsername.public.getUsername,{userId:owner});
+    if(typeof username!=='string'||/testfigma/i.test(username.normalize('NFKC').replace(/[^a-z0-9]/gi,'')))
+      return {status:'unavailable'};
+    const attempt=await ctx.db.query('cupiPairAttempts').withIndex('by_user',q=>q.eq('userId',owner)).unique();
+    const within=attempt && now-attempt.startedAt<cap;
+    if(within && attempt.count>=5)return {status:'unavailable'};
+    if(attempt)await ctx.db.patch('cupiPairAttempts',attempt._id,{startedAt:within?attempt.startedAt:now,count:within?attempt.count+1:1});
+    else await ctx.db.insert('cupiPairAttempts',{userId:owner,startedAt:now,count:1});
+    if(!/^[2-9A-HJ-NP-Z]{8}$/.test(code))return {status:'unavailable'};
+    const codeHash=await digest(JSON.stringify([prefix,'code',code]));
+    const row=await ctx.db.query('cupiPairMailboxes').withIndex('by_code',q=>q.eq('codeHash',codeHash)).unique();
+    if(!row||row.expiresAt<=now||row.backupId)return {status:'unavailable'};
+    const backup=await ctx.db.query('gameBackups').withIndex('by_user_browser',q=>q.eq('userId',owner).eq('browserId',browserId)).unique();
+    if(!backup||!Object.keys(backup.snapshot).length)return {status:'unavailable'};
+    await ctx.db.patch('cupiPairMailboxes',row._id,{backupId:backup._id,sourceOwner:owner,browserId,sourceUpdatedAt:backup.updatedAt});
+    return {status:'pending_parent_confirmation'};
+  }
+});
+
+// Only the CupiLupi server possesses this 256-bit read proof, which is not
+// the short code. Readback is bound to the exact selected unchanged backup.
+export const readMailbox = query({
+  args:{id:v.string(),proof:v.string()},
+  handler:async(ctx,{id,proof})=>{
+    if(!bridgeKey()||!uuid.test(id)||!hex64.test(proof))return null;
+    const row=await ctx.db.query('cupiPairMailboxes').withIndex('by_pair',q=>q.eq('pairId',id)).unique();
+    if(!row||row.expiresAt<=Date.now()||await digest(JSON.stringify([prefix,'read',proof]))!==row.readHash)return null;
+    if(!row.backupId)return {status:'waiting'};
+    const backup=await ctx.db.get('gameBackups',row.backupId);
+    if(!backup||backup.userId!==row.sourceOwner||backup.browserId!==row.browserId||backup.updatedAt!==row.sourceUpdatedAt)
+      return {status:'source_changed'};
+    return {status:'ready',id,backupId:backup._id,owner:backup.userId,browserId:backup.browserId,updatedAt:backup.updatedAt,snapshot:backup.snapshot};
+  }
+});
