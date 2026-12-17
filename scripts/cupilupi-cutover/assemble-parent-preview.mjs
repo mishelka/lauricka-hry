@@ -62,10 +62,13 @@ app=one(app,'child.key&&r.jsxs("div",{className:"cupi-child-actions",hidden:addi
 let childCss="";
 if(childBuild){
   const childFolder=resolve(childBuild), entries=(await readdir(childFolder)).sort();
-  if(entries.length!==2||!entries.includes("cupi-child-play.js")||!entries.some(n=>/^style-[A-Za-z0-9_-]+\.css$/.test(n)))
+  const styles=entries.filter(n=>/^(?:style|ChildPreview)-[A-Za-z0-9_-]+\.css$/.test(n));
+  const assetPattern=/^[a-zA-Z0-9-]+-[a-zA-Z0-9_-]{8}\.(?:png|svg|webp|jpg|jpeg|mp3|woff2)$/;
+  if(entries.length>230||!entries.includes("cupi-child-play.js")||styles.length!==1||
+    entries.some(n=>n!=="cupi-child-play.js"&&n!==styles[0]&&!assetPattern.test(n)))
     throw new Error("Unreviewed child preview bundle");
   for(const name of entries)await copyFile(resolve(childFolder,name),resolve(target,"assets",name));
-  childCss=entries.find(n=>n.endsWith(".css"));
+  childCss=styles[0];
   app=one(app,'if(e&&t?.role==="parent")return','if(t?.role==="child")return r.jsx(CupiChildPreviewHost,{id:t.id,signOut:()=>void Z()});if(e&&t?.role==="parent")return');
   app+= `\nfunction CupiChildPreviewHost({id,signOut}){const node=v.useRef(null),action=v.useRef(signOut),[error,setError]=v.useState(false);action.current=signOut;v.useEffect(()=>{let clean=null,live=true;import("./cupi-child-play.js").then(mod=>{if(live&&node.current)clean=mod.mountChildPreview(node.current,id,()=>action.current());}).catch(()=>{if(live)setError(true);});return ()=>{live=false;if(clean)clean();};},[id]);return error?r.jsxs("main",{children:[r.jsx("p",{role:"alert",children:"Hru sa nepodarilo načítať."}),r.jsx("button",{type:"button",onClick:signOut,children:"Odhlásiť sa"})]}):r.jsx("div",{ref:node});}\n`;
   const clips="a a-long a-umlaut b c c-caron ch d d-caron dz dz-caron e-sk-elektricka e-long f g h-sk-hroch-v2 i-sk i-long j k l l-long l-caron m n n-caron o o-long o-circumflex p q r r-long s s-caron t t-caron u-sk-ucho-v2 u-long v w x y-sk-ypsilon-v2 y-long z-sk-zet z-caron".split(" ");
@@ -85,5 +88,5 @@ const files=[...(await readdir(target,{recursive:true,withFileTypes:true}))
   .filter(f=>f.isFile()).map(f=>relative(target,resolve(f.parentPath,f.name)))].sort();
 const manifest=await Promise.all(files.map(async name=>[name,createHash("sha256").update(await readFile(resolve(target,name))).digest("hex")]));
 const marker=resolve(dirname(target),target.split(sep).at(-1)+".non-publishable.json");
-await writeFile(marker,JSON.stringify({kind:childBuild?"partial-parent-and-two-games-preview":"partial-parent-preview",publishable:false,manifest},null,2)+"\n");
+await writeFile(marker,JSON.stringify({kind:childBuild?"partial-parent-and-preschool-preview":"partial-parent-preview",publishable:false,manifest},null,2)+"\n");
 console.log("Prepared",files.length,"reviewed assets; not publishable.");

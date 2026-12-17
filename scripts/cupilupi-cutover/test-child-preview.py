@@ -1,6 +1,7 @@
 """Play the two real game components against synthetic Convex HTTP; no server."""
 import base64
 import json
+import re
 import sys
 import time
 from mimetypes import guess_type
@@ -55,6 +56,17 @@ def request(r):
             assert args["expectedRevision"]==fixture["revision"]
             fixture["revision"]+=1
             fixture["progress"]=json.loads(args["progress"])
+            garden=fixture["progress"].get("miniFlowers")
+            if garden and garden["flower"]==0 and garden["round"]==0:
+                # Mirror the server's monotonic evidence union for this fixture's first chain.
+                lhs=1
+                bits=int(fixture["progress"]["math"].get("facts","0"),16)
+                for move in [2,1,-3,2,3,-1][:garden["step"]]:
+                    row=lhs if move<0 else lhs+move
+                    pos=(66 if move<0 else 0)+row*(row+1)//2+abs(move)
+                    bits|=1<<pos
+                    lhs+=move
+                if bits: fixture["progress"]["math"]["facts"]=format(bits,"033x")
             answer={"status":"saved","revision":fixture["revision"]}
         else:
             blocked.append(name)
@@ -111,5 +123,31 @@ with sync_playwright() as pw:
     page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for(timeout=6000)
     assert fixture["revision"]==6
     assert fixture["progress"]["numbers"]=={"0":3,"5":3}
+    if "--math" in sys.argv:
+        page.get_by_role("button",name="Plus a mínus",exact=True).click()
+        for i in range(10):
+            equation=page.get_by_role("heading",name=re.compile(r"^\d+ \+ \d+ = \?$")).inner_text()
+            a,b=map(int,re.findall(r"\d+",equation))
+            page.get_by_role("button",name=str(a+b),exact=True).click()
+            page.get_by_role("button",name="Hotovo" if i==9 else "Ďalší príklad",exact=True).click()
+        page.get_by_role("heading",name="Kolo je hotové!",exact=True).wait_for()
+        page.get_by_role("button",name="Späť na hry",exact=True).click()
+        assert fixture["progress"]["math"]["plus"]==10
+        assert fixture["progress"]["math"]["consecutiveRounds"]==1
+        assert int(fixture["progress"]["math"]["facts"],16).bit_count()==10
+        page.get_by_role("button",name="Mini kvietky",exact=True).click()
+        page.get_by_role("button",name="Zasadiť semienko",exact=True).click()
+        for value,text in [("3","1 + 2 ="),("4","3 + 1 =")]:
+            page.get_by_text(text,exact=True).wait_for()
+            page.get_by_role("button",name=value,exact=True).click()
+            page.get_by_role("button",name="Poliať",exact=True).click()
+        page.get_by_text("Polievame!",exact=True).wait_for(timeout=7000)
+        page.get_by_role("button",name="Späť na hry",exact=True).click()
+        page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+        assert fixture["progress"]["miniFlowers"]=={"flower":0,"round":0,"step":2,"planted":True}
+        assert (int(fixture["progress"]["math"]["facts"],16)>>(3*4//2+2))&1
+        assert page.evaluate("rawLegacyRecord()")==seed
+        assert page.evaluate("legacyReads")==0
+        print("Played a full math round and two garden steps with watering; saved combined evidence.")
     assert not blocked,blocked
     print("Played and saved real number/letter games, reloaded and resumed the same verified child; no legacy reads or writes.")

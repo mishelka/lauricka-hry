@@ -1,5 +1,9 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
+import { PreschoolMath } from "cupi-games/PreschoolMath";
+import { MiniFlowersGame } from "cupi-games/MiniFlowersGame";
+import { PRESCHOOL_MATH_REQUIRED_ROUNDS, PRESCHOOL_MATH_ROUND_SIZE, qualifyMathRound } from "cupi-games/preschoolMathPractice";
+import { createPreschoolProgress } from "./childPreschoolProgress";
 import { PreschoolLetters } from "cupi-games/PreschoolLetters";
 import { PreschoolNumbers } from "cupi-games/PreschoolNumbers";
 import { parseLetterProgress, type LetterProgress } from "cupi-games/letterProgress";
@@ -11,7 +15,7 @@ import "./childPreview.css";
 
 type Child=Extract<NonNullable<CupiSession>,{role:"child"}>;
 type Active=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
-type Screen="home"|"letters"|"numbers";
+type Screen="home"|"letters"|"numbers"|"math"|"garden";
 type Phase="loading"|"ready"|"saving"|"blocked"|"closed";
 const encodeLetters=({upper,lower}:LetterProgress)=>({upper,lower});
 
@@ -46,6 +50,7 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
       if(mounted.current)next();
     }finally{if(mounted.current)setLeavePending(false);}
   }
+  const arithmetic=engine&&canPlay?createPreschoolProgress(engine,{roundSize:PRESCHOOL_MATH_ROUND_SIZE,roundsRequired:PRESCHOOL_MATH_REQUIRED_ROUNDS,qualify:qualifyMathRound}):null;
   const signOut=()=>{if(phase==="blocked"||phase==="loading")onSignOut();else void leave(onSignOut);};
   const gender=profile.gender==="girl"||profile.gender==="boy"?profile.gender:undefined;
   return <main className="cupi-child-preview">
@@ -63,8 +68,12 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
       {profile.grade!=="preschool"?<p>Hry pre tento ročník ešte nie sú súčasťou skúšky.</p>:<div className="cupi-child-preview__choices">
         <button type="button" onClick={()=>setScreen("numbers")}>Čísielka</button>
         <button type="button" onClick={()=>setScreen("letters")}>Písmenká</button>
+        <button type="button" onClick={()=>setScreen("math")}>Plus a mínus</button>
+        <button type="button" onClick={()=>setScreen("garden")}>Mini kvietky</button>
       </div>}
     </section>}
+    {arithmetic&&screen==="math"&&<PreschoolMath soundEnabled={!muted} persistence={arithmetic.math}/>}
+    {arithmetic&&screen==="garden"&&<MiniFlowersGame soundEnabled={!muted} persistence={arithmetic.garden} onGarden={()=>void leave(()=>setScreen("home"))}/>}
     {canPlay&&engine&&screen==="letters"&&<PreschoolLetters soundEnabled={!muted} gender={gender}
       progressStore={engine.store("letters",parseLetterProgress,encodeLetters)}/>}
     {canPlay&&engine&&screen==="numbers"&&<PreschoolNumbers soundEnabled={!muted} gender={gender}

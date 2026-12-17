@@ -13,5 +13,5 @@ export default {
   plugins: [wasmPlugin],
   ssr: { noExternal: ['password-hash-wasm'] },
   test: { server: { deps: { inline: ['password-hash-wasm'] } },
-    include: ['tests/portablePin.convex.test.ts', 'tests/playHistory.convex.test.ts', 'tests/cupilupiImport.convex.test.ts', 'tests/cupilupiFamily.convex.test.ts', 'tests/cupilupiTransport.test.ts', 'tests/cupilupiChildGameStore.test.ts'], pool: 'forks', maxWorkers: 1, minWorkers: 1, testTimeout: 20000 }
+    include: ['tests/portablePin.convex.test.ts', 'tests/playHistory.convex.test.ts', 'tests/cupilupiImport.convex.test.ts', 'tests/cupilupiFamily.convex.test.ts', 'tests/cupilupiTransport.test.ts', 'tests/cupilupiChildGameStore.test.ts', 'tests/cupilupiPreschoolProgress.test.ts'], pool: 'forks', maxWorkers: 1, minWorkers: 1, testTimeout: 20000 }
 };

@@ -77,3 +77,12 @@ mocked Convex endpoint, then reloads, reauthenticates and saves again. It
 checks persisted synthetic progress, no reads or changes to the seeded
 legacy record, and no browser-stored credentials. Testing audio behavior is
 not the same as validating pronunciation or Safari media autoplay.
+
+The preschool fixture also mounts the existing Plus/Mínus and Mini kvietky
+components. Their authored screens and arithmetic-stage rules remain in use;
+build overlays remove fallback browser progress and pass a verified child
+store explicitly. An offline browser run with `--math` completes 10 real
+examples, plants a synthetic seed, solves two examples through a watering
+step, verifies retained facts and unchanged legacy state, and rechecks the
+number and letter games. These are not claims about real profiles, device
+media playback, the whole school catalog, or production release readiness.

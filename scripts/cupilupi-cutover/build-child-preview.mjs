@@ -1,6 +1,7 @@
-// Build the two established games from the reviewed Glass source checkout,
+// Build the established preschool games from the reviewed Glass source checkout,
 // with an injectable, Convex-only progress store. No Vite server is started.
 import {resolve} from "node:path";
+import {sealPreschoolSources} from "./sealed-game-overlays.mjs";
 import {pathToFileURL,fileURLToPath} from "node:url";
 import {lstat} from "node:fs/promises";
 
@@ -19,6 +20,8 @@ const sealedProgress={
   name:"require-convex-child-store",
   enforce:"pre",
   transform(code,id){
+    const overlay=sealPreschoolSources(sourceRoot,code,id);
+    if(overlay!==undefined)return overlay;
     for(const game of ["number","letter"]){
       if(id.split("?")[0]!==resolve(sourceRoot,"src/games",game+"Progress.ts"))continue;
       const name=game[0].toUpperCase()+game.slice(1);
@@ -42,10 +45,11 @@ await vite.build({
   resolve:{dedupe:["react","react-dom"],
     alias:[{find:/^cupi-games\//,replacement:sourceRoot+"/src/games/"}]},
   build:{outDir:output,assetsInlineLimit:0,sourcemap:false,
-    lib:{entry:resolve(reactFolder,"src/features/cupilupi/ChildPreview.tsx"),formats:["es"],fileName:()=>"cupi-child-play.js"},
     rollupOptions:{
+      input:resolve(reactFolder,"src/features/cupilupi/ChildPreview.tsx"),
+      preserveEntrySignatures:"strict",
       external:["./cupi-pages-bridge.js"],
-      output:{assetFileNames:"[name]-[hash][extname]"},
+      output:{format:"es",entryFileNames:"cupi-child-play.js",assetFileNames:"[name]-[hash][extname]"},
     },
   },
 });
