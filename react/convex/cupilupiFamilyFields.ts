@@ -2,6 +2,13 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export const cupilupiFamilyTables = {
+  cupilupiParentEnrollment: defineTable({
+    ticketHash:v.string(), sourceParent:v.string(), fingerprint:v.string(), email:v.string(),
+    expiresAt:v.number(), usedAt:v.optional(v.number())
+  }).index("by_ticket",["ticketHash"]),
+  cupilupiParentLogin: defineTable({
+    email:v.string(), userId:v.id("users"), failures:v.number(), windowStart:v.number(),
+  }).index("by_email",["email"]).index("by_user",["userId"]),
   cupilupiFamilies: defineTable({
     guardianId: v.id("users"), sourceParent: v.string(), importFingerprint: v.string(),
   }).index("by_guardian", ["guardianId"]).index("by_source_parent", ["sourceParent"]),

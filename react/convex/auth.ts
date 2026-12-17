@@ -1,3 +1,5 @@
+import { emailAddress } from './cupilupiEnrollment';
+import { promoteFamilyRows } from './cupilupiFamily';
 import { setupConvexAuth } from '@convex-dev/auth/server';
 import { setupUsernamePassword } from '@convex-dev/auth/methods/username-password/server';
 import { components, internal } from './_generated/api';
@@ -17,11 +19,11 @@ import { query, type MutationCtx } from './_generated/server';
 declare const process: { env: Record<string, string | undefined> };
 type Tokens = { accessToken: string; refreshToken: string; refreshTokenExpiresAt: number; userId: string };
 type PortableCtx = MutationCtx & { convexAuth: {
-  completeSignUp(args: { profile: Record<string, never>; authenticatedBy: typeof components.portablePinPassword }): Promise<Tokens>;
-  completeSignIn(args: { userId: string; profile: Record<string, never>; authenticatedBy: typeof components.portablePinPassword }): Promise<Tokens>;
+  completeSignUp(args: { profile: Record<string, never>; authenticatedBy: typeof components.portablePinPassword | typeof components.authPassword }): Promise<Tokens>;
+  completeSignIn(args: { userId: string; profile: Record<string, never>; authenticatedBy: typeof components.portablePinPassword | typeof components.authPassword }): Promise<Tokens>;
   revokeOtherSessions(): Promise<number>;
 }};
-type BindPortable = (config: { name: 'portablePin'; createUser: typeof internal.users.createUser }) => {
+type BindPortable = (config: { name: 'portablePin' | 'cupilupiParent'; createUser: typeof internal.users.createUser }) => {
   authMutation<Args extends PropertyValidators, Result>(spec: {
     args: Args; handler: (ctx: PortableCtx, args: ObjectType<Args>) => Promise<Result>;
   }): RegisteredMutation<'public', ObjectType<Args>, Promise<Result>>;
@@ -197,4 +199,58 @@ export const signInWithFamilyInvite = portable.authMutation({
     const tokens = await ctx.convexAuth.completeSignIn({ userId, profile: {}, authenticatedBy: portableStore });
     return { status: 'complete' as const, tokens };
   }
+});
+
+const cupilupiParent=bind({name:"cupilupiParent",createUser:internal.users.createUser});
+const parentPassword=components.authPassword;
+const validParentPassword=(password:string)=>password.length>=12&&password.length<=128;
+
+// The one-use ticket was scoped to a verified D1 source parent, email and
+// snapshot digest. Do not send it in a query string or persist it in the UI.
+export const enrollCupiLupiParent=cupilupiParent.authMutation({
+  args:{ticket:v.string(),password:v.string()},
+  handler:async(ctx,{ticket,password})=>{
+    const invalid=()=>error("INVALID_ENROLLMENT");
+    if (!/^[a-f0-9]{64}$/.test(ticket) || !validParentPassword(password)) return invalid();
+    const ticketHash=await inviteHash(ticket);
+    const grant=await ctx.db.query("cupilupiParentEnrollment")
+      .withIndex("by_ticket",q=>q.eq("ticketHash",ticketHash)).unique();
+    const now=Date.now();
+    if(!grant||grant.usedAt!==undefined||now>=grant.expiresAt)return invalid();
+    if(await ctx.db.query("cupilupiParentLogin").withIndex("by_email",q=>q.eq("email",grant.email)).unique())return invalid();
+    if(await ctx.db.query("cupilupiFamilies").withIndex("by_source_parent",q=>q.eq("sourceParent",grant.sourceParent)).unique())return invalid();
+
+    const tokens=await ctx.convexAuth.completeSignUp({profile:{},authenticatedBy:parentPassword});
+    const userId=ctx.db.normalizeId("users",tokens.userId);
+    if(!userId)throw new Error("Cannot enroll account");
+    const saved=await ctx.runMutation(parentPassword.public._internal_dangerous_setPassword,
+      {userId,password,minimumLength:12});
+    if(!saved.success)throw new Error("Cannot enroll account");
+    await promoteFamilyRows(ctx,{guardianId:userId,sourceParent:grant.sourceParent,fingerprint:grant.fingerprint});
+    await ctx.db.insert("cupilupiParentLogin",{email:grant.email,userId,failures:0,windowStart:now});
+    await ctx.db.patch(grant._id,{usedAt:now});
+    return {status:"complete" as const,tokens};
+  },
+});
+
+export const signInCupiLupiParent=cupilupiParent.authMutation({
+  args:{email:v.string(),password:v.string()},
+  handler:async(ctx,{email:raw,password})=>{
+    const invalid=()=>error("INVALID_CREDENTIALS");
+    const email=emailAddress(raw);
+    if(!email||!validParentPassword(password))return invalid();
+    const row=await ctx.db.query("cupilupiParentLogin").withIndex("by_email",q=>q.eq("email",email)).unique();
+    if(!row)return invalid();
+    const now=Date.now(), autoUnlock=row.windowStart+15*60_000<=now;
+    const failures=autoUnlock?0:row.failures;
+    if(failures>=8)return invalid();
+    const result=await ctx.runMutation(parentPassword.public.verifyPassword,{userId:row.userId,password});
+    if(!result.success){
+      await ctx.db.patch(row._id,{failures:failures+1,windowStart:autoUnlock?now:row.windowStart});
+      return invalid();
+    }
+    await ctx.db.patch(row._id,{failures:0,windowStart:now});
+    const tokens=await ctx.convexAuth.completeSignIn({userId:row.userId,profile:{},authenticatedBy:parentPassword});
+    return {status:"complete" as const,tokens};
+  },
 });

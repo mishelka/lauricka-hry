@@ -1,14 +1,14 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
-import type { QueryCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import { carrySchoolGames, validateFamilyBackupProgress } from "./cupilupiRules/familyBackupProgress.mjs";
 import { canUpdateProgress, mergedArithmeticMath, numberProgressFields } from "./cupilupiRules/preschoolProgress.mjs";
 
-export const promoteFamily = internalMutation({
-  args: { guardianId: v.id("users"), sourceParent: v.string(), fingerprint: v.string() },
-  handler: async (ctx, { guardianId, sourceParent, fingerprint }) => {
+export async function promoteFamilyRows(ctx:MutationCtx,{guardianId,sourceParent,fingerprint}:{
+  guardianId:Id<"users">,sourceParent:string,fingerprint:string,
+}) {
     // Operations only: the caller must have independently verified the source
     // parent's identity against this target account. Neither email nor a child
     // profile ID supplied by the browser can establish account ownership.
@@ -35,7 +35,10 @@ export const promoteFamily = internalMutation({
       await ctx.db.insert("cupilupiChildProgress",{childId,revision:child.revision,progress:child.progress});
     }
     return { status:"promoted" as const, familyId };
-  }
+}
+export const promoteFamily=internalMutation({
+  args:{guardianId:v.id("users"),sourceParent:v.string(),fingerprint:v.string()},
+  handler:promoteFamilyRows,
 });
 
 async function visibleChild(ctx: QueryCtx, child: Doc<"cupilupiChildren">) {

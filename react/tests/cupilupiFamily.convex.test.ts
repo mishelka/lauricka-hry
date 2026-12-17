@@ -84,3 +84,33 @@ describe("Convex family progress boundaries", () => {
       .rejects.toThrow("Source family already bound");
   });
 });
+
+it("enrolls only through an attested single-use ticket, then issues a real owner session",async()=>{
+  const t=convexTest(schema,modules);
+  registerCore(t);
+  registerPassword(t);
+  registerPassword(t,"portablePinPassword");
+  registerUsername(t);
+  const email="parent-fixture@example.invalid";
+  const password="A fixture password 886";
+  const ticket="73".repeat(32);
+  const ticketHash=createHash("sha256").update(ticket).digest("hex");
+  const sourceParent=snapshot.sourceParent;
+  await expect(t.mutation(anyApi.cupilupiEnrollment.issueParentEnrollment,{ticketHash,sourceParent,fingerprint,email}))
+    .rejects.toThrow("Missing verified source");
+  await t.mutation(anyApi.cupilupiImport.stageFamily,{...snapshot,fingerprint});
+  await t.mutation(anyApi.cupilupiEnrollment.issueParentEnrollment,{ticketHash,sourceParent,fingerprint,email});
+  expect(await t.mutation(anyApi.auth.enrollCupiLupiParent,{ticket:"40".repeat(32),password}))
+    .toMatchObject({status:"error",userError:{error:"INVALID_ENROLLMENT"}});
+  const result=await t.mutation(anyApi.auth.enrollCupiLupiParent,{ticket,password});
+  if(result.status!=="complete")throw new Error("Enrollment failed");
+  const authenticated=t.withIdentity(sessionIdentity(result.tokens));
+  expect(await authenticated.query(anyApi.cupilupiFamily.guardianChildren,{})).toHaveLength(2);
+  expect(await t.mutation(anyApi.auth.enrollCupiLupiParent,{ticket,password}))
+    .toMatchObject({status:"error",userError:{error:"INVALID_ENROLLMENT"}});
+  expect(await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password:"nonmatching fixture password"}))
+    .toMatchObject({status:"error",userError:{error:"INVALID_CREDENTIALS"}});
+  const login=await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password});
+  expect(login.status).toBe("complete");
+  expect(login.tokens.userId).toBe(result.tokens.userId);
+});
