@@ -43,3 +43,6 @@
 @media (max-height:460px) and (min-aspect-ratio:4/3){
   .cupi-school-written .math-game-layout[data-variant="written"]{margin-top:.2rem;align-items:center;--math-status-height:156px}
 }
+.cupi-school-facts .math-horizontal-container{display:flex;justify-content:center;align-items:center}
+.cupi-school-facts .math-horizontal-container .math-input-box{background:#fff;border:1px solid #9379b3;border-radius:.6rem;display:grid;place-items:center}
+.cupi-school-facts .score-live{font-size:.9rem}

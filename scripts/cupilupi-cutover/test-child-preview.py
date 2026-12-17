@@ -17,9 +17,10 @@ project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
 child_id="d12345678901234567890123456789012"
 seed=json.dumps({"playerName":"LEGACY-ONLY-FIXTURE","games":{"yi":{"bestStars":4}}})
+facts="--facts" in sys.argv
 written="--written" in sys.argv
 levels="--levels" in sys.argv
-school=levels or "--school" in sys.argv
+school=facts or levels or "--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
     "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
     "miniFlowers":None,"recentGames":[],"games":{"player":{"yi":{"bestStars":5}}}}}
@@ -33,6 +34,10 @@ if levels:
 if written:
     fixture["progress"]["games"]["player"]["ratanie"]={"bestStars":4,
       "levelStars":[2,0,0,3,0,0,0,0,0,4,4],"levelPlays":[7,2,0,5,0,0,0,0,0,1,3]}
+if facts:
+    fixture["progress"]["games"]["player"].update({"nasobenie5":{"bestStars":2,"levelStars":[2],"levelPlays":[9]},
+        "delenie5":{"bestStars":2,"levelStars":[2],"levelPlays":[11]},
+        "adaptivneOpakovanie":{"adaptive":{"multiply-7-4":{"correct":4,"wrong":2,"streak":4,"masteryTarget":3}}}})
 calls=[]
 blocked=[]
 def b64(obj):
@@ -106,7 +111,7 @@ with sync_playwright() as pw:
       Storage.prototype.setItem=function(key,value){{if(legacyKey(key))window.legacyWrites++;return set.call(this,key,value);}};
       if({str(school or written).lower()}){{
         const timeout=window.setTimeout;
-        window.setTimeout=(callback,ms,...args)=>timeout(callback,(ms===2500||ms===1200)?70:ms,...args);
+        window.setTimeout=(callback,ms,...args)=>timeout(callback,(ms===2500||ms===1200||ms===1000)?70:ms,...args);
       }}
       window.testRand={0.1 if written else 0};Math.random=()=>window.testRand;
       HTMLMediaElement.prototype.play=function(){{setTimeout(()=>this.dispatchEvent(new Event("ended")),30);return Promise.resolve();}};
@@ -120,6 +125,63 @@ with sync_playwright() as pw:
         except Exception: print(page.locator("body").inner_text(), "blocked:",blocked,"calls:",calls);raise
     page.goto("https://"+app_host+project)
     login()
+    if facts:
+        progress=fixture["progress"]["games"]["player"]
+        initial=progress["adaptivneOpakovanie"]["adaptive"]["multiply-7-4"].copy()
+        def practice(name,op,add_error):
+            page.get_by_role("button",name=name,exact=True).click()
+            page.get_by_role("button",name=re.compile(r"^Pravidlá ")).click()
+            assert page.locator(".rules-panel li").count()>0
+            page.get_by_title("Zavrieť pravidlá",exact=True).click()
+            page.get_by_role("button",name=re.compile(r"^Level 1(?: |$)")).click()
+            keypad=page.get_by_role("group",name="Číselná klávesnica")
+            submit=keypad.get_by_role("button",name="Potvrdiť odpoveď",exact=True)
+            updates={}
+            mistake=None
+            def answer(value):
+                for digit in str(value):keypad.get_by_role("button",name=digit,exact=True).click()
+                submit.click()
+            for i in range(10):
+                text=page.locator(".math-expr-text").inner_text()
+                a,b=map(int,re.findall(r"\d+",text))
+                result=a*b if op=="multiply" else a//b
+                key=f"{op}-{a}-{b}"
+                tracked=a>0 and b>0
+                if add_error and i==0 and tracked:
+                    mistake=key
+                    answer(result+1)
+                    page.wait_for_function("()=>document.querySelector('.math-input-box.idle')")
+                    updates[key]={"wrong":1,"correct":0,"streak":0}
+                elif tracked:
+                    updates[key]={"wrong":0,"correct":1,"streak":1}
+                answer(result)
+                page.wait_for_function("()=>!document.querySelector('.math-input-box')||document.querySelector('.math-input-box.idle')")
+            page.get_by_role("heading",name="Koniec hry!").wait_for()
+            assert page.locator(".star-gold").count()==(4 if mistake else 5)
+            page.get_by_role("button",name="Späť na hry",exact=True).click()
+            page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+            committed=fixture["progress"]["games"]["player"]["adaptivneOpakovanie"]["adaptive"]
+            for key,state in updates.items():
+                assert {field:committed[key][field] for field in state}==state,(key,committed[key])
+            return updates
+        times=practice("Násobenie do 5","multiply",True)
+        divided=practice("Delenie do 5","divide",False)
+        assert len(times)>=8 and len(divided)>=8 and any(stat["wrong"] for stat in times.values())
+        progress=fixture["progress"]["games"]["player"]
+        assert progress["nasobenie5"]["levelStars"][0]==4 and progress["nasobenie5"]["levelPlays"]==[9]
+        assert progress["delenie5"]["levelStars"][0]==5 and progress["delenie5"]["levelPlays"]==[11]
+        all_facts=progress["adaptivneOpakovanie"]["adaptive"]
+        assert all_facts["multiply-7-4"]==initial
+        assert set(all_facts)==set(times)|set(divided)|{"multiply-7-4"}
+        assert calls.count("cupilupiFamily:saveChildProgress")==len(times)+len(divided)+2
+        page.reload()
+        login()
+        page.get_by_role("button",name="Delenie do 5",exact=True).click()
+        assert page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)")).is_enabled()
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Both original fact games save level stars and scoped fact evidence, credit first attempts, and skip zero only in the adaptive pool.")
+        sys.exit(0)
     if written:
         def begin(title,first,last,play,value):
             page.get_by_role("button",name=title,exact=True).click()

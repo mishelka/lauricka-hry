@@ -12,7 +12,7 @@ const limitedRecord=(value, allowed)=>value!==null&&typeof value==='object'&&!Ar
 const counterMax=1_000_000;
 const gameKeys=new Set(['player','pyramid']);
 
-function validFact(id) {
+export function validFact(id) {
   const match=/^(multiply|divide)-([1-9][0-9]{0,2})-([1-9][0-9]?)$/.exec(id);
   if(!match)return false;
   const [op,a,b]=[match[1],Number(match[2]),Number(match[3])];
@@ -141,6 +141,16 @@ export function carrySchoolGames(before,after) {
         {length:Math.max(old?.[lane]?.length??0,next[lane]?.length??0)},
         (_,i)=>Math.max(old?.[lane]?.[i]??0,next[lane]?.[i]??0),
       );
+    }
+    if(id==="adaptivneOpakovanie"&&(old?.adaptive||next.adaptive)){
+      const facts={...old?.adaptive};
+      for(const [key,newer] of Object.entries(next.adaptive??{})){
+        const earlier=facts[key];
+        facts[key]=earlier?{correct:Math.max(earlier.correct,newer.correct),wrong:Math.max(earlier.wrong,newer.wrong),
+          streak:Math.max(earlier.streak,newer.streak),
+          ...(earlier.masteryTarget===3||newer.masteryTarget===3?{masteryTarget:3}:{})}:newer;
+      }
+      merged.adaptive=facts;
     }
     player[id]=merged;
   }

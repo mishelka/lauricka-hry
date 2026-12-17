@@ -155,3 +155,15 @@ including an answer of exactly 100; the numeric keypad stays in view
 at 360×640 portrait and 850×430 landscape in this fixture. After a
 simulated downgrade only the lower route is offered, with older and
 higher-level scores preserved. This does not verify native Safari.
+
+**Násobenie do 5** and **Delenie do 5** use the original questions,
+hints, level rules and keypad. Results are committed to their existing
+per-child level IDs. Both share the original adaptive answer algorithm
+and update the child's existing multiplication/division fact evidence.
+A correct answer after a mistake cannot earn first-attempt credit, and
+zero questions still count in the round but do not enter the 1–10 adaptive
+table. Old mastered facts, completed levels and play-count history are
+preserved. The isolated build intentionally does not start the legacy
+Block Out reward or smiley store; those still need a separate integration.
+`--facts` tests full rounds, a wrong answer and correction, correct
+evidence counts, reload, and the unchanged legacy browser record.

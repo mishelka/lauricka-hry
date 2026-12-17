@@ -114,14 +114,65 @@ export function sealSchoolSources(sourceRoot,code,id) {
   }
   if(is("atomic/NumericKeypad.jsx"))return swap(code,
     "input, textarea, select, [contenteditable=", ".cupi-child-preview__bar, input, textarea, select, [contenteditable=");
+  for(const [file,key,topic,op] of [
+    ["Nasobenie5Game","nasobenie5","násobenia","multiply"],
+    ["Delenie5Game","delenie5","delenia","divide"],
+  ]){
+    if(!is("games/matematika/"+file+".jsx"))continue;
+    for(const importLine of [
+      "import { getLevelStars, recordNasobilkaAnswer, updateLevelBestStars } from '../../utils/player';",
+      "import useDevUnlock from '../../utils/useDevUnlock';",
+      "import BlockOutGame from '../odmeny/BlockOutGame';",
+      "import { isBlockOutLevelImplemented } from '../odmeny/blockOutLevels';",
+      "import { TopActionsContext } from '../../App';",
+    ])code=swap(code,importLine,"");
+    code=swap(code,"useContext, useEffect","useEffect");
+    code=swap(code,`function ${file}() {`,`function ${file}({progressStore}) {`);
+    code=swap(code,"  const { setRightAction } = useContext(TopActionsContext);",
+      "  if(!progressStore)throw new Error('Verified fact and level store required');");
+    code=swap(code,`useState(() => getLevelStars('${key}', groups.length))`,"useState(()=>progressStore.read(groups.length))");
+    code=swap(code,`  useDevUnlock({ gameId: '${key}', levelCount: groups.length, onUnlock: setLevelStars });`,"");
+    const start=code.indexOf("  const [playingRewardLevel, setPlayingRewardLevel]");
+    const end=code.indexOf("  const [examples, setExamples]",start);
+    if(start<0||end<=start)throw new Error("Unrecognized reward-linked UI");
+    code=code.slice(0,start)+"  const [showRules,setShowRules]=useState(false);\n"+code.slice(end);
+    const rewardStart=code.indexOf("  if (playingRewardLevel !== null)");
+    const rewardEnd=code.indexOf("  const levelDone =",rewardStart);
+    if(rewardStart<0||rewardEnd<=rewardStart)throw new Error("Unrecognized reward-linked route");
+    code=code.slice(0,rewardStart)+code.slice(rewardEnd);
+    code=swap(code,"    const isRewardImplemented = selectedLevel !== null && isBlockOutLevelImplemented(selectedLevel);","");
+    const playStart=code.indexOf("            {stars === 5 && (");
+    const playEnd=code.indexOf("          </div>",playStart);
+    if(playStart<0||playEnd<=playStart)throw new Error("Unrecognized reward-linked action");
+    code=code.slice(0,playStart)+code.slice(playEnd);
+    code=swap(code,"Odomkla sa ti odmena Block Out a ďalší level.","Odomkla sa ti ďalšia úroveň.");
+    code=swap(code,"do ďalšieho levelu a odmenu","do ďalšej úrovne");
+    const title=op==="multiply"?"Násobenie do 5":"Delenie do 5";
+    code=swap(code,`<GameToolbar title="${title}" />`,
+      `<GameToolbar title="${title}" actions={<button type="button" aria-expanded={showRules} onClick={()=>setShowRules(value=>!value)}>Pravidlá ${topic}</button>} />`);
+    code=swap(code,`updateLevelBestStars('${key}', selectedLevel, best, groups.length)`,"progressStore.improve(selectedLevel,best,groups.length)");
+    code=swap(code,`recordNasobilkaAnswer(getMathFactId('${op}', current.a, current.b), true)`,
+      `if(isFirstAttempt)progressStore.record(getMathFactId('${op}',current.a,current.b),true)`);
+    code=swap(code,`recordNasobilkaAnswer(getMathFactId('${op}', current.a, current.b), false)`,
+      `progressStore.record(getMathFactId('${op}',current.a,current.b),false)`);
+    code=swap(code,"  const fireworksRef = useRef(null);",
+      "  const fireworksRef=useRef(null);\n  const nextTimer=useRef(null);\n"+
+      "  const clearNext=()=>clearTimeout(nextTimer.current);\n  useEffect(()=>clearNext,[]);\n"+
+      "  const exitLevel=()=>{clearNext();setSelectedLevel(null);};");
+    code=swap(code,"  function startLevel(level) {","  function startLevel(level) {\n    clearNext();");
+    code=swap(code,"    if (status === 'correct' || resultVisible || !current) return;",
+      "    if(status!=='idle'||resultVisible||!current)return;");
+    code=swap(code,"            disabled={status === 'correct'}","            disabled={status !== 'idle'}");
+    return code.replaceAll("() => setSelectedLevel(null)","exitLevel").replaceAll("setTimeout(() => {","nextTimer.current=setTimeout(() => {");
+  }
   if(is("atomic/GameLayout.jsx")){
     // Only the child fixture's inline controls, never the legacy profile/router bootstrap.
     return `import React from 'react';
-export function GameToolbar({title,onRestart,onBack}){
-  return <div className="cupi-school-toolbar">{title&&<h1>{title}</h1>}{title&&onBack&&<button type="button" onClick={onBack}>Späť na úrovne</button>}
+export function GameToolbar({title,onRestart,onBack,actions}){
+  return <div className="cupi-school-toolbar">{title&&<h1>{title}</h1>}{actions}{title&&onBack&&<button type="button" onClick={onBack}>Späť na úrovne</button>}
     {title&&onRestart&&<button type="button" onClick={onRestart} aria-label="Reštartovať hru">↻</button>}</div>;
 }
-export function GameStatus({children,variant}){return <section className={variant==="written"?"game-status game-status-written":undefined} aria-label="Stav hry">{children}</section>;}`;
+export function GameStatus({children,variant}){return <section className={["written","math"].includes(variant)?"game-status game-status-"+variant:undefined} aria-label="Stav hry">{children}</section>;}`;
   }
 }
 

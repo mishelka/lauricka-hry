@@ -1,7 +1,7 @@
 import type { GameProgressStore, openCupiLupiGameStore } from "./childGameStore";
 
 export type QuizId="yi"|"obojake";
-export type LevelGameId="cudzie"|"slovaYi"|"ratanie";
+export type LevelGameId="cudzie"|"slovaYi"|"ratanie"|"nasobenie5"|"delenie5";
 type GameRecord={bestStars?:number;levelStars?:number[];[field:string]:unknown};
 type SchoolGames={player?:Record<string,GameRecord>;pyramid?:unknown};
 type Engine=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
@@ -41,4 +41,28 @@ export function schoolLevelScore(engine:Engine,id:LevelGameId,bounds?:readonly [
       return available;
     },
   };
+}
+
+
+type FactStat={correct:number;wrong:number;streak:number;masteryTarget?:3};
+type Adaptive=Record<string,FactStat>;
+
+export function schoolFactPractice(engine:Engine,id:"nasobenie5"|"delenie5",rules:{
+  accepts:(factId:string)=>boolean;
+  answer:(progress:Adaptive,factId:string,firstTry:boolean)=>Adaptive;
+}){
+  const scores=schoolLevelScore(engine,id);
+  const games=engine.store<SchoolGames>("games",value=>(value as SchoolGames|undefined)??{},value=>value);
+  return {...scores,record(factId:string,firstTry:boolean){
+    // Zero is in the authored rounds, not in the shared 1–10 fact table.
+    // The round counts it normally; it must not invalidate the entire save.
+    const operation=id==="nasobenie5"?"multiply-":"divide-";
+    if(!factId.startsWith(operation)||!rules.accepts(factId))return;
+    const current=games.read(),existing=current.player?.adaptivneOpakovanie;
+    const previous=(existing?.adaptive??{}) as Adaptive;
+    const adaptive=rules.answer(previous,factId,firstTry);
+    const next=adaptive[factId];
+    for(const key of ["correct","wrong","streak"] as const)next[key]=Math.min(next[key],1_000_000);
+    games.write({...current,player:{...current.player,adaptivneOpakovanie:{...existing,adaptive}}});
+  }};
 }
