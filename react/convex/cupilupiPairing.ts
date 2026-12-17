@@ -13,7 +13,8 @@ const digest = async (value: string) => Array.from(
   n=>n.toString(16).padStart(2,'0')
 ).join('');
 const fromHex = (value: string) => Uint8Array.from(value.match(/../g)??[], c=>parseInt(c,16));
-const bridgeKey = () => process.env.CUPILUPI_PAIR_VERIFY_KEY;
+const pin = '{"kty":"EC","x":"M6JCzbkMYw8A0X4gw1ufgibhO4Ri_njNSlRYbYRQsBg","y":"UnihlH2yTgXKWaljPh1ntVZl7lp8c-lHRXGHn2NhZiI","crv":"P-256"}';
+const bridgeKey = () => process.env.CUPILUPI_PAIR_VERIFY_KEY || pin;
 const cap = 600_000;
 const prefix='cupilupi-legacy-mailbox-v1';
 
