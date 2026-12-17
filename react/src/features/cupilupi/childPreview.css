@@ -1,0 +1,5 @@
+.cupi-child-preview{box-sizing:border-box;width:min(100%,60rem);margin-inline:auto;padding:clamp(.75rem,3vw,1.5rem)}
+.cupi-child-preview__bar,.cupi-child-preview__choices{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.cupi-child-preview__bar span{margin-inline-end:auto;font-weight:800}
+.cupi-child-preview__bar button,.cupi-child-preview__choices button,.cupi-child-preview>section>button{padding:.65rem 1rem;border-radius:999px;border:1px solid #7d67a8;background:#fff;color:#30224e;font:inherit;min-height:44px}
+.cupi-child-preview__choices button{min-width:8rem;background:#eaddff;font-weight:800}

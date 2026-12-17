@@ -1,0 +1,81 @@
+import { createRoot } from "react-dom/client";
+import { useEffect, useRef, useState } from "react";
+import { PreschoolLetters } from "cupi-games/PreschoolLetters";
+import { PreschoolNumbers } from "cupi-games/PreschoolNumbers";
+import { parseLetterProgress, type LetterProgress } from "cupi-games/letterProgress";
+import { parseNumberProgress } from "cupi-games/numberProgress";
+import { childProgressFor,currentCupiSession } from "./cupi-pages-bridge.js";
+import { openCupiLupiGameStore } from "./childGameStore";
+import type { CupiSession } from "./convexTransport";
+import "./childPreview.css";
+
+type Child=Extract<NonNullable<CupiSession>,{role:"child"}>;
+type Active=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
+type Screen="home"|"letters"|"numbers";
+type Phase="loading"|"ready"|"saving"|"blocked"|"closed";
+const encodeLetters=({upper,lower}:LetterProgress)=>({upper,lower});
+
+function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
+  const [phase,setPhase]=useState<Phase>("loading");
+  const [screen,setScreen]=useState<Screen>("home");
+  const [attempt,tryAgain]=useState(0);
+  const [engine,setEngine]=useState<Active|null>(null);
+  const [muted,setMuted]=useState(false);
+  const [leavePending,setLeavePending]=useState(false);
+  const mounted=useRef(true);
+  const profile=JSON.parse(child.profile);
+  const who=typeof profile.displayName==="string"?profile.displayName:"Hráč";
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+  useEffect(()=>{
+    let active=true;
+    let opened:Active|undefined;
+    const port=childProgressFor(child);
+    setPhase("loading");setEngine(null);setScreen("home");
+    void openCupiLupiGameStore(port,child.childId,value=>{if(active)setPhase(value);}).then(value=>{
+      if(!active){value.close();return;}
+      opened=value;setEngine(value);setPhase("ready");
+    }).catch(()=>{if(active)setPhase("blocked");});
+    return ()=>{active=false;opened?.close();port.close();};
+  },[child,attempt]);
+  const canPlay=phase==="ready"||phase==="saving";
+  async function leave(next:()=>void){
+    if(leavePending)return;
+    setLeavePending(true);
+    try{
+      if(engine&&canPlay&&!await engine.flush())return;
+      if(mounted.current)next();
+    }finally{if(mounted.current)setLeavePending(false);}
+  }
+  const signOut=()=>{if(phase==="blocked"||phase==="loading")onSignOut();else void leave(onSignOut);};
+  const gender=profile.gender==="girl"||profile.gender==="boy"?profile.gender:undefined;
+  return <main className="cupi-child-preview">
+    <header className="cupi-child-preview__bar">
+      {screen!=="home"&&<button type="button" disabled={leavePending} onClick={()=>void leave(()=>setScreen("home"))}>Späť na hry</button>}
+      <span>{who}</span>
+      <button type="button" onClick={()=>setMuted(v=>!v)}>{muted?"Zapnúť zvuk":"Stíšiť zvuk"}</button>
+      <button type="button" disabled={leavePending} onClick={signOut}>Odhlásiť sa</button>
+    </header>
+    {phase==="loading"&&<p role="status">Načítavam uložený pokrok…</p>}
+    {phase==="saving"&&<p role="status">Ukladám pokrok…</p>}
+    {phase==="blocked"&&<section><p role="alert">Pokrok sa nepodarilo potvrdiť. Načítaj posledný uložený pokrok pred ďalšou hrou.</p>
+      <button type="button" onClick={()=>tryAgain(n=>n+1)}>Načítať znova</button></section>}
+    {canPlay&&engine&&screen==="home"&&<section><h1>Čo si dnes zahráme?</h1>
+      {profile.grade!=="preschool"?<p>Hry pre tento ročník ešte nie sú súčasťou skúšky.</p>:<div className="cupi-child-preview__choices">
+        <button type="button" onClick={()=>setScreen("numbers")}>Čísielka</button>
+        <button type="button" onClick={()=>setScreen("letters")}>Písmenká</button>
+      </div>}
+    </section>}
+    {canPlay&&engine&&screen==="letters"&&<PreschoolLetters soundEnabled={!muted} gender={gender}
+      progressStore={engine.store("letters",parseLetterProgress,encodeLetters)}/>}
+    {canPlay&&engine&&screen==="numbers"&&<PreschoolNumbers soundEnabled={!muted} gender={gender}
+      progressStore={engine.store("numbers",parseNumberProgress,value=>value)}/>}
+  </main>;
+}
+
+export function mountChildPreview(node:HTMLElement,accountId:string,onSignOut:()=>void){
+  const child=currentCupiSession();
+  if(child?.role!=="child"||child.id!==accountId)throw new Error("Child scope changed");
+  const root=createRoot(node);
+  root.render(<ChildPreview child={child} onSignOut={onSignOut}/>);
+  return ()=>root.unmount();
+}

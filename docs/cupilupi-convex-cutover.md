@@ -60,3 +60,20 @@ separate legacy build with `CUPILUPI_LEGACY_BASE=/lauricka-hry/old/` and
 preview does not change the seeded record and that /old/ reads its saved
 four-star result and routes to /old/yi. It does not emulate final Pages
 redirect behavior or the live archive's authenticated cloud backup.
+
+## Two-game child fixture (also not a release artifact)
+
+Build with `node scripts/cupilupi-cutover/build-child-preview.mjs <reviewed
+Glass checkout> <new child bundle dir>`. The assembler accepts this bundle
+as its optional last argument and mounts the existing Čísielka/Písmenká
+components only after a verified child session. The games use an in-memory,
+serialized, revision-checked store; the bundle removes the unscoped storage
+functions and fails shut if a store is missing. Do not expose this fixture on
+Pages: the full child catalog, durable session strategy, complete parent
+operations and live cloud checks are still required.
+
+`test-child-preview.py` plays an actual round in both components against a
+mocked Convex endpoint, then reloads, reauthenticates and saves again. It
+checks persisted synthetic progress, no reads or changes to the seeded
+legacy record, and no browser-stored credentials. Testing audio behavior is
+not the same as validating pronunciation or Safari media autoplay.

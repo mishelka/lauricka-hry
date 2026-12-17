@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run test:pin
       - run: node --test ../scripts/cupilupi-cutover/read-family-snapshot.test.mjs
+      - run: node --test ../scripts/cupilupi-cutover/staged-route-plan.test.mjs
       - name: Deploy functions to isolated Convex preview only
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CUPILUPI_CONVEX_PREVIEW_DEPLOY_KEY }}

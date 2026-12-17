@@ -4,7 +4,7 @@ import {mkdir,readFile,writeFile,copyFile,readdir,lstat} from "node:fs/promises"
 import {resolve,relative,sep,dirname} from "node:path";
 import {createHash} from "node:crypto";
 
-const [source,bridge,output,cloud]=process.argv.slice(2);
+const [source,bridge,output,cloud,childBuild]=process.argv.slice(2);
 if(!source||!bridge||!output||!cloud)throw new Error("Expected client artifact, bundled bridge, output and isolated Convex host");
 const backend=new URL(cloud);
 if(backend.protocol!=="https:"||!/^[a-z0-9.-]+\.convex\.cloud$/.test(backend.hostname)||
@@ -59,18 +59,31 @@ app=one(app,'!t&&d&&(!P||!!m)&&r.jsx(L,{variant:"quiet",type:"button",disabled:y
 // Profile writes and gameplay are not part of this parent shell fixture. Do not
 // advertise controls that cannot commit or allow a child into an unscoped demo.
 app=one(app,'child.key&&r.jsxs("div",{className:"cupi-child-actions",hidden:adding||!!inline,children:[\n        r.jsx(L,{type:"button",variant:"quiet",onClick:event=>onEdit(child,event.currentTarget),"aria-label":"Upraviť profil – "+name,children:"Upraviť"}),','child.key&&r.jsxs("div",{className:"cupi-child-actions",hidden:adding||!!inline,children:[');
+let childCss="";
+if(childBuild){
+  const childFolder=resolve(childBuild), entries=(await readdir(childFolder)).sort();
+  if(entries.length!==2||!entries.includes("cupi-child-play.js")||!entries.some(n=>/^style-[A-Za-z0-9_-]+\.css$/.test(n)))
+    throw new Error("Unreviewed child preview bundle");
+  for(const name of entries)await copyFile(resolve(childFolder,name),resolve(target,"assets",name));
+  childCss=entries.find(n=>n.endsWith(".css"));
+  app=one(app,'if(e&&t?.role==="parent")return','if(t?.role==="child")return r.jsx(CupiChildPreviewHost,{id:t.id,signOut:()=>void Z()});if(e&&t?.role==="parent")return');
+  app+= `\nfunction CupiChildPreviewHost({id,signOut}){const node=v.useRef(null),action=v.useRef(signOut),[error,setError]=v.useState(false);action.current=signOut;v.useEffect(()=>{let clean=null,live=true;import("./cupi-child-play.js").then(mod=>{if(live&&node.current)clean=mod.mountChildPreview(node.current,id,()=>action.current());}).catch(()=>{if(live)setError(true);});return ()=>{live=false;if(clean)clean();};},[id]);return error?r.jsxs("main",{children:[r.jsx("p",{role:"alert",children:"Hru sa nepodarilo načítať."}),r.jsx("button",{type:"button",onClick:signOut,children:"Odhlásiť sa"})]}):r.jsx("div",{ref:node});}\n`;
+  const clips="a a-long a-umlaut b c c-caron ch d d-caron dz dz-caron e-sk-elektricka e-long f g h-sk-hroch-v2 i-sk i-long j k l l-long l-caron m n n-caron o o-long o-circumflex p q r r-long s s-caron t t-caron u-sk-ucho-v2 u-long v w x y-sk-ypsilon-v2 y-long z-sk-zet z-caron".split(" ");
+  await mkdir(resolve(target,"audio/pismenka-v4"),{recursive:true});
+  for(const clip of clips)await copyFile(resolve(root,"audio/pismenka-v4",clip+".mp3"),resolve(target,"audio/pismenka-v4",clip+".mp3"));
+}
 app=one(app,'Si prihlásený do svojho detského účtu.','Prihlásenie dieťaťa je overené. Hry táto skúšobná obrazovka nespúšťa.');
 check(app,"parent entry");
 await writeFile(resolve(target,"assets","cupi-parent.js"),app);
 
 const html=`<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
 <meta name="cupilupi-convex-preview-url" content="${backend.origin}"><title>CupiLupi – skúšobný rodičovský profil</title>
-<link rel="icon" href="./assets/cupilup-DoEDNZ3n.svg">${names.filter(n=>n.endsWith(".css")).map(n=>`<link rel="stylesheet" href="./assets/${n}">`).join("")}
+<link rel="icon" href="./assets/cupilup-DoEDNZ3n.svg">${[...names,...(childCss?[childCss]:[])].filter(n=>n.endsWith(".css")).map(n=>`<link rel="stylesheet" href="./assets/${n}">`).join("")}
 <script type="module" src="./assets/cupi-parent.js"></script></head><body><p role="note">Skúšobná verzia · iba testovacie účty</p><div id="root"></div></body></html>`;
 await writeFile(resolve(target,"index.html"),html);
-const files=["index.html",...(await readdir(resolve(target,"assets"),{recursive:true,withFileTypes:true}))
+const files=[...(await readdir(target,{recursive:true,withFileTypes:true}))
   .filter(f=>f.isFile()).map(f=>relative(target,resolve(f.parentPath,f.name)))].sort();
 const manifest=await Promise.all(files.map(async name=>[name,createHash("sha256").update(await readFile(resolve(target,name))).digest("hex")]));
 const marker=resolve(dirname(target),target.split(sep).at(-1)+".non-publishable.json");
-await writeFile(marker,JSON.stringify({kind:"partial-parent-preview",publishable:false,manifest},null,2)+"\n");
+await writeFile(marker,JSON.stringify({kind:childBuild?"partial-parent-and-two-games-preview":"partial-parent-preview",publishable:false,manifest},null,2)+"\n");
 console.log("Prepared",files.length,"reviewed assets; not publishable.");
