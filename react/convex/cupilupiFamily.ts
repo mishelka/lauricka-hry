@@ -1,8 +1,10 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { internalMutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
+import { carrySchoolGames, validateFamilyBackupProgress } from "./cupilupiRules/familyBackupProgress.mjs";
+import { canUpdateProgress, mergedArithmeticMath, numberProgressFields } from "./cupilupiRules/preschoolProgress.mjs";
 
 export const promoteFamily = internalMutation({
   args: { guardianId: v.id("users"), sourceParent: v.string(), fingerprint: v.string() },
@@ -39,7 +41,7 @@ export const promoteFamily = internalMutation({
 async function visibleChild(ctx: QueryCtx, child: Doc<"cupilupiChildren">) {
   const who = await getAuthUserId(ctx);
   if (!who) return false;
-  if (child.childUserId === who) return true;
+  if (child.childUserId === who && child.childConsentAt !== undefined) return true;
   return (await ctx.db.get(child.familyId))?.guardianId === who;
 }
 
@@ -66,4 +68,56 @@ export const childProgress = query({
       .withIndex("by_child",q=>q.eq("childId",childId)).unique();
     return value && {revision:value.revision,progress:value.progress};
   }
+});
+
+// Auth provisioning calls this only after confirming guardian consent and verifying
+// the newly created child credential. An existing alias is never silently reassigned.
+export const bindConsentedChild = internalMutation({
+  args: { childId: v.id("cupilupiChildren"), guardianId: v.id("users"), childUserId: v.id("users") },
+  handler: async (ctx, { childId, guardianId, childUserId }) => {
+    const child = await ctx.db.get(childId);
+    if (!child || (await ctx.db.get(child.familyId))?.guardianId !== guardianId
+      || guardianId === childUserId || !await ctx.db.get(childUserId)) throw new Error("Unverified child binding");
+    const ownFamily = await ctx.db.query("cupilupiFamilies")
+      .withIndex("by_guardian", q => q.eq("guardianId", childUserId)).unique();
+    if (ownFamily) throw new Error("A guardian credential cannot be linked as a child");
+    const owned = await ctx.db.query("cupilupiChildren")
+      .withIndex("by_child_user", q => q.eq("childUserId", childUserId)).unique();
+    if ((owned && owned._id !== childId) || (child.childUserId && child.childUserId !== childUserId))
+      throw new Error("Child credential already bound");
+    if (child.childConsentAt === undefined) await ctx.db.patch(childId,{childUserId,childConsentAt:Date.now()});
+  },
+});
+
+const maxProgressBytes = 64 * 1024;
+const parseProgress = (text: string) => {
+  if (new TextEncoder().encode(text).length > maxProgressBytes) return null;
+  try { return validateFamilyBackupProgress(JSON.parse(text)); } catch { return null; }
+};
+
+export const saveChildProgress = mutation({
+  args: {childId:v.id("cupilupiChildren"),expectedRevision:v.number(),progress:v.string()},
+  handler: async (ctx,{childId,expectedRevision,progress}) => {
+    const who = await getAuthUserId(ctx);
+    const child = who && await ctx.db.get(childId);
+    if (!child || child.childUserId !== who || child.childConsentAt === undefined) return {status:"forbidden" as const};
+    const current = await ctx.db.query("cupilupiChildProgress")
+      .withIndex("by_child",q=>q.eq("childId",childId)).unique();
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || expectedRevision >= Number.MAX_SAFE_INTEGER)
+      return {status:"invalid" as const};
+    if (!current || current.revision !== expectedRevision) return {status:"stale" as const};
+    const before = parseProgress(current.progress), next = parseProgress(progress);
+    if (!before || !next || canUpdateProgress(before,next)) return {status:"invalid" as const};
+    const merged = validateFamilyBackupProgress({
+      ...next,
+      math:{...next.math,...mergedArithmeticMath(before.math.facts,next.math.facts)},
+      ...numberProgressFields(before.numbers,next.numbers),
+      ...carrySchoolGames(before.games,next.games),
+    });
+    if (!merged) return {status:"invalid" as const};
+    const serialized = JSON.stringify(merged);
+    if (new TextEncoder().encode(serialized).length > maxProgressBytes) return {status:"invalid" as const};
+    await ctx.db.patch(current._id,{revision:expectedRevision+1,progress:serialized});
+    return {status:"saved" as const,revision:expectedRevision+1};
+  },
 });

@@ -8,15 +8,23 @@ import { createHash } from "node:crypto";
 import schema from "../convex/schema";
 
 const modules = import.meta.glob("../convex/**/*.ts");
+const baseProgress = {letters:{lower:{},upper:{}},math:{consecutiveRounds:0,minus:0,minusUnlocked:false,plus:0},
+  miniFlowers:null,recentGames:[],version:1};
 const snapshot = {
   sourceParent:"fixture-source-guardian",
   children:[
     {sourceKey:"fixture-a",sourceKind:"account-child",revision:2,
-      profile:'{"name":"Fixture A"}',progress:'{"words":{"stars":10}}',settings:null},
+      profile:'{"name":"Fixture A"}',progress:JSON.stringify({games:{player:{yi:{bestStars:5}}},...baseProgress}),settings:null},
     {sourceKey:"fixture-b",sourceKind:"linked-tablet",revision:4,
-      profile:'{"name":"Fixture B"}',progress:'{"numbers":{"stars":6}}',settings:'{"theme":"blue"}'},
+      profile:'{"name":"Fixture B"}',progress:JSON.stringify({...baseProgress,numbers:{5:3}}),settings:'{"theme":"blue"}'},
   ],
 };
+const canonical = (x: unknown): unknown => {
+  if (Array.isArray(x)) return x.map(canonical);
+  if (!x || typeof x !== "object") return x;
+  return Object.fromEntries(Object.keys(x).sort().map(key=>[key,canonical((x as Record<string,unknown>)[key])]));
+};
+for(const child of snapshot.children) child.progress=JSON.stringify(canonical(JSON.parse(child.progress)));
 const fingerprint=createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
 beforeEach(() => {
   vi.stubEnv("PORTABLE_PIN_PEPPER", "ae".repeat(32));
@@ -55,6 +63,21 @@ describe("Convex family progress boundaries", () => {
       expect(await t.query(anyApi.cupilupiFamily.childProgress,arg)).toBeNull();
     }
     expect(await stranger.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual([]);
+    const profileA=children.find((child:any)=>child.profile===snapshot.children[0].profile);
+    const profileB=children.find((child:any)=>child.profile===snapshot.children[1].profile);
+    const bindArgs={childId:profileA.id,guardianId,childUserId:other.tokens.userId};
+    const saveArgs={childId:profileA.id,expectedRevision:2,progress:JSON.stringify(baseProgress)};
+    expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,saveArgs)).toEqual({status:"forbidden"});
+    expect(await guardian.mutation(anyApi.cupilupiFamily.saveChildProgress,saveArgs)).toEqual({status:"forbidden"});
+    await t.mutation(anyApi.cupilupiFamily.bindConsentedChild,bindArgs);
+    expect(await stranger.query(anyApi.cupilupiFamily.childProgress,{childId:profileB.id})).toBeNull();
+    expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,{...saveArgs,childId:profileB.id})).toEqual({status:"forbidden"});
+    expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,{...saveArgs,expectedRevision:1})).toEqual({status:"stale"});
+    expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,saveArgs)).toEqual({status:"saved",revision:3});
+    expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,saveArgs)).toEqual({status:"stale"});
+    const after=await guardian.query(anyApi.cupilupiFamily.childProgress,{childId:profileA.id});
+    expect(after.revision).toBe(3);
+    expect(JSON.parse(after.progress).games.player.yi.bestStars).toBe(5);
     expect(await t.mutation(anyApi.cupilupiFamily.promoteFamily,{guardianId,sourceParent,fingerprint}))
       .toEqual({status:"unchanged",familyId:promoted.familyId});
     await expect(t.mutation(anyApi.cupilupiFamily.promoteFamily,{guardianId:other.tokens.userId,sourceParent,fingerprint}))
