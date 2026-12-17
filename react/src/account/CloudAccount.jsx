@@ -2,8 +2,6 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react';
 import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from '@convex-dev/auth/methods/username-password/react';
 import { ConvexReactClient, useConvex, useConvexAuth, useMutation, useQuery } from 'convex/react';
-import { makeFunctionReference } from 'convex/server';
-import { CupiLupiPairing } from './CupiLupiPairing';
 import { api } from '../../convex/_generated/api';
 import { GAME_STORAGE_EVENT, readGameSnapshot } from '../utils/gameStorage';
 import { getPinCredentials, getPinLinkCode, rememberPinDevice, PIN_LENGTH, PIN_PATTERN } from './devicePin.js';
@@ -16,9 +14,6 @@ import { validatePinSetup } from './localProgressMigration';
 import './CloudAccount.css';
 
 const authApi = api.auth;
-const pairAvailable=makeFunctionReference('cupilupiPairing:available');
-const pairClaim=makeFunctionReference('cupilupiPairing:claimFromPhone');
-const deployPairing=import.meta.env.VITE_ENABLE_CONVEX_BACKUP==='true';
 const portablePinEnabled = import.meta.env.VITE_ENABLE_PORTABLE_PIN === 'true';
 const portableCredentials = { signInWithUsernamePassword: authApi.signInWithPortablePin, signUpWithUsernamePassword: authApi.createPortablePinAccount };
 const OWNER_KEY = 'laurickaBackupOwnerV1';
@@ -451,25 +446,11 @@ function SignedInAccount({ cloud }) {
   const [showLinkCode, setShowLinkCode] = useState(false);
   const linkCode = cloud.accountId ? getPinLinkCode(cloud.accountId) : null;
   const accountMismatch = cloud.owner && cloud.owner.accountId !== cloud.accountId;
-  const canEnable = cloud.accountId && !cloud.owner;
-  const legacyProfile=useQuery(authApi.myPinProfile,deployPairing && !accountMismatch && cloud.owner?.browserId?{}:'skip');
-  const pairingPilot=legacyProfile?.username?.normalize('NFKC').trim().toLowerCase()==='laura';
-  const pairReady=useQuery(pairAvailable,pairingPilot?{}:'skip');
-  const pair=useMutation(pairClaim);
 
   return <>
     <h2>Záloha pokroku</h2>
     {accountMismatch && cloud.accountId && <p>Tento prehliadač už zálohuje pod iným účtom.</p>}
-    {canEnable && !isCloudRestoreEnabled && <>
-      <p>Uložíme všetok doterajší pokrok a nastavenia z tohto prehliadača do tvojho účtu. Ďalšie zmeny uložíme automaticky.</p>
-      <button type="button" onClick={cloud.enableBackup}>Zapnúť zálohu</button>
-    </>}
     {!accountMismatch && <p role="status">{cloud.status || (cloud.owner ? 'Pripravujem zálohu…' : '')}</p>}
-    {cloud.accountId && cloud.owner && !accountMismatch && (
-      <button type="button" className="cloud-account-secondary" onClick={cloud.backupNow}>Zálohovať teraz</button>
-    )}
-    {pairReady===true && cloud.owner?.browserId && !accountMismatch &&
-      <CupiLupiPairing key={cloud.accountId} pair={({code})=>pair({code,browserId:cloud.owner.browserId})} />}
     {error && <p role="alert">{error}</p>}
     {linkCode && <div>
       <button type="button" className="cloud-account-secondary" aria-expanded={showLinkCode} onClick={() => setShowLinkCode(!showLinkCode)}>
