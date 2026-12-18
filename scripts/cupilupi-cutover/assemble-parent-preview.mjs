@@ -8,7 +8,8 @@ const args=process.argv.slice(2);
 const enrollment=args.includes("--enrollment");
 const passwords=args.includes("--password")||args.includes("--password-mail");
 const passwordMail=args.includes("--password-mail");
-const [source,bridge,output,cloud,childBuild]=args.filter(arg=>!["--enrollment","--password","--password-mail"].includes(arg));
+const addChild=args.includes("--add-child");
+const [source,bridge,output,cloud,childBuild]=args.filter(arg=>!["--enrollment","--password","--password-mail","--add-child"].includes(arg));
 if(!source||!bridge||!output||!cloud)throw new Error("Expected client artifact, bundled bridge, output and isolated Convex host");
 const backend=new URL(cloud);
 if(backend.protocol!=="https:"||!/^[a-z0-9.-]+\.convex\.cloud$/.test(backend.hostname)||
@@ -70,6 +71,16 @@ app=one(app,'response.status===400?"Skontroluj meno, ročník a dátum narodenia
 app=one(app,'error&&r.jsx("p",{role:"alert",children:error}),\n    r.jsxs("div",{className:"cupi-parent-form-actions",children:[r.jsx(L,{type:"submit",disabled:busy,children:busy?"Ukladám…":"Uložiť zmeny"})',
   'r.jsx(CupiInput,{password:true,name:"parentPassword",label:"Tvoje rodičovské heslo",required:true,maxLength:128,autoComplete:"section-guardian current-password",disabled:busy}),'+
   'error&&r.jsx("p",{role:"alert",children:error}),\n    r.jsxs("div",{className:"cupi-parent-form-actions",children:[r.jsx(L,{type:"submit",disabled:busy,children:busy?"Ukladám…":"Uložiť zmeny"})');
+if(addChild){
+  await copyFile(new URL("add-child-profile.css",import.meta.url),resolve(target,"assets","add-child-profile.css"));
+  const first=app.indexOf("function AddChildForm("),last=app.indexOf("import {G as ParentGameMenu",first);
+  if(first<0||last<=first||!app.slice(first,last).includes('label:"Heslo dieťaťa"'))throw new Error("Unreviewed add-child component");
+  app=app.slice(0,first)+await readFile(new URL("add-child-profile-view.js",import.meta.url),"utf8")+"\n"+app.slice(last);
+  app=one(app,'children:[...current.children.filter(old=>old.username!==child.username),child]',
+    'children:[...current.children.filter(old=>old.key!==child.key),child]');
+  app=one(app,'Detský účet je vytvorený. Prihlasovanie do detských hier zatiaľ nie je dostupné.',
+    'Profil je vytvorený. Prihlasovacie meno a PIN nastavíš v Správe prístupov.');
+}
 if(enrollment){
   app=one(app,'if(u==="forgot"&&!t)return','if(u==="enroll-transfer"&&!t)return r.jsx(CupiTransferEnrollment,{onBack:()=>{focusSignIn.current=true;H("sign-in");},onSuccess:account=>{i(account);E(account);}});if(u==="forgot"&&!t)return');
   app=one(app,',t&&r.jsx(L,{variant:"quiet",type:"button",disabled:y,onClick:()=>void Z(),children:"Odhlásiť sa"})',
@@ -97,8 +108,8 @@ check(app,"parent entry");
 await writeFile(resolve(target,"assets","cupi-parent.js"),app);
 
 const html=`<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
-<meta name="cupilupi-convex-preview-url" content="${backend.origin}">${passwords?'<meta name="cupi-parent-password" content="1">':""}${passwordMail?'<meta name="cupi-parent-reset-mail" content="1">':""}${enrollment?'<meta name="cupilupi-preview-enrollment" content="1">':""}<title>CupiLupi – skúšobný rodičovský profil</title>
-<link rel="icon" href="./assets/cupilup-DoEDNZ3n.svg">${[...names,...(childCss?[childCss]:[])].filter(n=>n.endsWith(".css")).map(n=>`<link rel="stylesheet" href="./assets/${n}">`).join("")}
+<meta name="cupilupi-convex-preview-url" content="${backend.origin}">${addChild?'<meta name="cupi-add-child-form" content="1">':""}${passwords?'<meta name="cupi-parent-password" content="1">':""}${passwordMail?'<meta name="cupi-parent-reset-mail" content="1">':""}${enrollment?'<meta name="cupilupi-preview-enrollment" content="1">':""}<title>CupiLupi – skúšobný rodičovský profil</title>
+<link rel="icon" href="./assets/cupilup-DoEDNZ3n.svg">${[...names,...(childCss?[childCss]:[]),...(addChild?["add-child-profile.css"]:[])].filter(n=>n.endsWith(".css")).map(n=>`<link rel="stylesheet" href="./assets/${n}">`).join("")}
 <script type="module" src="./assets/cupi-parent.js"></script></head><body><p role="note">Skúšobná verzia · iba testovacie účty</p><div id="root"></div></body></html>`;
 await writeFile(resolve(target,"index.html"),html);
 const files=[...(await readdir(target,{recursive:true,withFileTypes:true}))

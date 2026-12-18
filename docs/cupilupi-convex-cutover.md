@@ -283,6 +283,15 @@ The staged Convex mutation requires the signed-in parent and their current passw
 creates an independent empty profile, and leaves saved child progress intact. A
 retry uses the same opaque request ID. PIN enrollment remains a separate parent
 action. The capability is off unless explicitly enabled; exercise it only on the
-isolated synthetic preview until a release-matched profile form is wired and tested.
+isolated synthetic preview until the complete release is verified.
 Before a real cutover, leave it off for the baseline migration receipt and readback.
 The old site's password-based child form is not the final CupiLupi PIN workflow.
+
+The non-publishable parent assembly can use `--add-child` for the reviewed
+profile form (no password for a child). `test-parent-preview.py … --add-child`
+checks 360, 810 and 1280 px, date parts, wrong parent password, one idempotent
+retry after a dropped response, both profile cards, setting a PIN separately
+through Access Management, and untouched legacy storage. These browser
+checks intercept requests with synthetic data; the deployed Convex mutation
+is verified separately. Nothing here enables the form in GitHub Pages
+production or supplies a production/Safari release check.

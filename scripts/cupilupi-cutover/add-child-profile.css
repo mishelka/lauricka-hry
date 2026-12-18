@@ -1,0 +1,17 @@
+.cupi-add-child-profile :where(input, select, button) {
+  scroll-margin-block: 5rem;
+}
+.cupi-add-child-profile .cupi-date-grid > * {
+  min-inline-size: 0;
+}
+.cupi-add-child-profile .cupi-date-grid .cupi-form-input {
+  width: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+@container (max-width: 20rem) {
+  .cupi-add-child-profile .cupi-date-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+  }
+}

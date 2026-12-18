@@ -311,7 +311,7 @@ export const updateCupiLupiChildProfile=cupilupiParent.authMutation({
     const credential=await ctx.db.query("cupilupiChildLogin")
       .withIndex("by_child",q=>q.eq("childId",childId)).unique();
     await ctx.db.patch(childId,{profile});
-    return {status:"saved" as const,child:{id:childId,profile,settings:child.settings,pinUsername:credential?.login??null}};
+    return {status:"saved" as const,child:{id:childId,profile,settings:child.settings,sourceKind:child.sourceKind,pinUsername:credential?.login??null}};
   },
 });
 

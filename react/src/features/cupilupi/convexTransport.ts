@@ -5,7 +5,7 @@ export type CupiSession = (
   | {role:"parent";id:string;email:string}
   | {role:"child";id:string;childId:string;profile:string;settings:string|null}
 ) | null;
-export type CupiChild = {id:string;profile:string;settings:string|null;pinUsername:string|null};
+export type CupiChild = {id:string;profile:string;settings:string|null;sourceKind:"account-child"|"linked-tablet";pinUsername:string|null};
 export type ChildSnapshot = {childId:string;revision:number;progress:Record<string,unknown>};
 export type ChildProfileEdit = {
   displayName:string;dateOfBirth:string|null;grade:"preschool"|"1"|"2"|"3";gender:"unspecified"|"girl"|"boy";
@@ -22,6 +22,8 @@ export const cupilupiApi = {
     {status:"saved"}|{status:"error";userError:{error:string}}>("auth:setCupiLupiChildPin"),
   editChild:makeFunctionReference<"mutation",ChildProfileEdit&{childId:string;guardianPassword:string},
     {status:"saved";child:CupiChild}|{status:"forbidden"|"invalid"|"password"|"rate"}>("auth:updateCupiLupiChildProfile"),
+  addChild:makeFunctionReference<"mutation",ChildProfileEdit&{requestId:string;guardianPassword:string},
+    {status:"created"|"unchanged";childId:string}|{status:"invalid"|"forbidden"|"password"|"rate"|"limit"|"unavailable"}>("cupilupiChildren:addChild"),
   changeParentPassword:makeFunctionReference<"mutation",{currentPassword:string;newPassword:string},
     {status:"changed"|"invalid"|"forbidden"|"password"|"rate"}>("cupilupiPasswords:changeParentPassword"),
   requestParentReset:makeFunctionReference<"mutation",{email:string},{status:"accepted"}>("cupilupiPasswords:requestParentReset"),

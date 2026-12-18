@@ -51,11 +51,12 @@ async function context(){
   return {...ready,client,token,epoch:sessionEpoch};
 }
 function outOfScope(signal:AbortSignal|null|undefined,epoch:number){return signal?.aborted||epoch!==sessionEpoch;}
+const addChildForm=()=>document.querySelector('meta[name="cupi-add-child-form"]')?.getAttribute("content")==="1";
 function profile(child:CupiChild){
   const data=JSON.parse(child.profile),settings=child.settings?JSON.parse(child.settings):{};
-  return {displayName:data.displayName,grade:data.grade,dateOfBirth:data.dateOfBirth??null,
+  return {displayName:data.displayName??data.name??"Detský profil",grade:data.grade,dateOfBirth:data.dateOfBirth??null,
     gender:data.gender??"unspecified",avatarId:settings.avatarId,
-    key:child.id,username:child.pinUsername??"linked-tablet",pinUsername:child.pinUsername??undefined};
+    key:child.id,username:child.pinUsername??(child.sourceKind==="linked-tablet"?"linked-tablet":""),pinUsername:child.pinUsername??undefined};
 }
 function detail(revision:number,progress:Record<string,any>,summaryOnly:boolean){
   const count=(value:unknown)=>value&&typeof value==="object"?Object.values(value).filter(n=>n===3).length:0;
@@ -168,7 +169,28 @@ export async function familyFetch(path:string,init:RequestInit={}):Promise<Respo
       const who=await ctx.client.query(cupilupiApi.viewer,{});
       if(who?.role!=="parent")return reject(403);
       const children=(await ctx.client.query(cupilupiApi.children,{})).map(profile);
-      return end(json({accountId:who.id,email:who.email,children,canAddChild:false,canSetChildPin:true}));
+      return end(json({accountId:who.id,email:who.email,children,canAddChild:addChildForm(),canSetChildPin:true}));
+    }
+    if(path==="/api/family/parent-profile"&&method==="POST"){
+      if(!addChildForm())return reject(404,"feature_unavailable");
+      if(lastSession?.role!=="parent")return reject(403,"forbidden");
+      const {displayName,dateOfBirth,grade,gender,parentPassword,requestId}=input();
+      if(typeof displayName!=="string"||(dateOfBirth!==null&&typeof dateOfBirth!=="string")||
+        (grade!=="preschool"&&grade!=="1"&&grade!=="2"&&grade!=="3")||
+        (gender!=="unspecified"&&gender!=="girl"&&gender!=="boy")||typeof parentPassword!=="string"||
+        typeof requestId!=="string")return reject(400,"invalid_child_details");
+      const result=await ctx.client.mutation(cupilupiApi.addChild,
+        {requestId,guardianPassword:parentPassword,displayName,dateOfBirth,grade,gender});
+      if("childId" in result){
+        if(outOfScope(init.signal,ctx.epoch))return reject(409,"scope_changed");
+        const saved=(await ctx.client.query(cupilupiApi.children,{})).find(c=>c.id===result.childId);
+        return end(saved?json({child:profile(saved)},result.status==="created"?201:200):reject(503));
+      }
+      const errors={invalid:[400,"invalid_child_details"],forbidden:[403,"forbidden"],
+        password:[401,"incorrect_parent_password"],rate:[429,"rate_limited"],limit:[409,"child_limit"],
+        unavailable:[503,"feature_unavailable"]} as const;
+      const [status,reason]=errors[result.status];
+      return end(reject(status,reason));
     }
     const child=childPath.exec(path);
     if(child&&method==="GET"&&child[2]!=="pin"){
