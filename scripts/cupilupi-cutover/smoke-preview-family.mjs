@@ -68,6 +68,9 @@ async function main(){
   const getToken=(value)=>{if(value?.status!=="complete"||typeof value?.tokens?.accessToken!=="string")throw new Error("Synthetic login or enrollment did not complete");return value.tokens.accessToken};
   const enroll=await mutation("auth:enrollCupiLupiParent",{ticket,password});
   getToken(enroll);
+  const promoted=JSON.parse(cli("Read back promoted family receipt",["run","cupilupiFamily:verifyPromotedFamily",JSON.stringify({sourceParent,fingerprint})]));
+  assert.deepEqual(promoted,{status:"verified",childCount:2},"Promoted family must match both staged child snapshots");
+
   assert.equal((await mutation("auth:enrollCupiLupiParent",{ticket,password})).status,"error","Enrollment code must be single-use");
   const guardian=getToken(await mutation("auth:signInCupiLupiParent",{email,password}));
   assert.equal((await query("auth:cupilupiSession",{},guardian))?.role,"parent","Parent role");

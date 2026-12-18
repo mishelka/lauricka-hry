@@ -58,7 +58,9 @@ export function sealSchoolSources(sourceRoot,code,id) {
       "  const saveResult=useCallback(stars=>{progressStore.write(stars);setBestStars(current=>Math.max(current,stars));},[progressStore]);");
     return swap(code,`onResult={stars => setBestStars(updateBestStars('${game}', stars))}`,"onResult={saveResult}");
   }
-  if(is("games/vybraneSlova/VybraneBGame.jsx")){
+  for(const letter of ["B","M","P","R","S","V","Z"]){
+    const game="vybrane"+letter,file="Vybrane"+letter+"Game";
+    if(!is("games/vybraneSlova/"+file+".jsx"))continue;
     const strip=(start,end)=>{
       const a=code.indexOf(start),b=code.indexOf(end,a+start.length);
       if(a<0||b<=a)throw new Error("Unrecognized vybrané slová game section");
@@ -71,23 +73,26 @@ export function sealSchoolSources(sourceRoot,code,id) {
       "import { isBlockOutLevelImplemented } from '../odmeny/blockOutLevels';",
       "import { TopActionsContext } from '../../App';",
       "  const { setRightAction } = useContext(TopActionsContext);",
-      "  useDevUnlock({ gameId: 'vybraneB', levelCount: groups.length, onUnlock: setLevelStars });",
+      `  useDevUnlock({ gameId: '${game}', levelCount: groups.length, onUnlock: setLevelStars });`,
       "  const [playingRewardLevel, setPlayingRewardLevel] = useState(null);",
-      "            const isRewardImplemented = isBlockOutLevelImplemented(level);",
-      "    const isRewardImplemented = selectedLevel !== null && isBlockOutLevelImplemented(selectedLevel);",
     ])code=swap(code,line+"\n","");
+    for(const pattern of [/^\s*const isRewardImplemented = .*;\n/gm,/^[ \t]*const rewardLevelIndex = .*;\n/gm]){
+      code=code.replace(pattern,"");
+    }
+    if(letter==="M")code=code.replace(/^const REWARD_LEVEL_OFFSET = .*\n/m,"");
+    if(letter==="P")code=swap(code,'import { getVybranePBlockOutIndex } from "./vybranePRewards.js";\n',"");
     code=swap(code,"useContext, useEffect,","useEffect,");
     code=swap(code,"LevelsMenuIcon, GameIcon, HelpIcon","LevelsMenuIcon, HelpIcon");
-    code=swap(code,"function VybraneBGame()","function VybraneBGame({progressStore})");
-    code=swap(code,"  const [levelStars, setLevelStars] = useState(() => getLevelStars('vybraneB', groups.length));",
+    code=swap(code,`function ${file}()`,`function ${file}({progressStore})`);
+    code=swap(code,`  const [levelStars, setLevelStars] = useState(() => getLevelStars('${game}', groups.length));`,
       "  if(!progressStore)throw new Error('Verified vybrané slová store required');\n  const [levelStars,setLevelStars]=useState(()=>progressStore.read(groups.length));");
     strip("  useEffect(() => {","  const [order, setOrder]");
     strip("  if (playingRewardLevel !== null) {","  if (selectedLevel === null) {");
     strip("                {best === MAX_STARS && (","              </div>\n            );");
     strip("            {stars === 5 && (","          </div>\n          <div className=\"result-actions-nav\">");
     code=swap(code,"        {showRules && renderRulesPanel()}",
-      '        <button type="button" className="btn-secondary" aria-expanded={showRules} onClick={()=>setShowRules(prev=>!prev)}><HelpIcon size={20}/> Prehľad vybraných slov po B</button>\n        {showRules && renderRulesPanel()}');
-    code=swap(code,"updateLevelBestStars('vybraneB', selectedLevel, best, groups.length)",
+      `        <button type="button" className="btn-secondary" aria-expanded={showRules} onClick={()=>setShowRules(prev=>!prev)}><HelpIcon size={20}/> Prehľad vybraných slov po ${letter}</button>\n        {showRules && renderRulesPanel()}`);
+    code=swap(code,`updateLevelBestStars('${game}', selectedLevel, best, groups.length)`,
       "progressStore.improve(selectedLevel,best,groups.length)");
     code=swap(code,"  const fireworksRef = useRef(null);",
       "  const fireworksRef = useRef(null);\n  const nextTimer=useRef(null);\n"+
@@ -96,10 +101,10 @@ export function sealSchoolSources(sourceRoot,code,id) {
     code=swap(code,"  function startLevel(level) {\n    if (!isLevelUnlocked(level)) return;",
       "  function startLevel(level) {\n    if (!isLevelUnlocked(level)) return;\n    clearNext();");
     code=swap(code,"      setTimeout(() => {","      nextTimer.current=setTimeout(() => {");
+    if(/BlockOutGame|useDevUnlock|setPlayingRewardLevel|TopActionsContext|isRewardImplemented/.test(code))throw new Error("Unscoped reward code in "+game);
     return code.replaceAll("() => setSelectedLevel(null)","exitLevel")
       .replace("ďalšej úrovne a odmeny","ďalšej úrovne")
       .replace("Odomkla sa ti odmena Block Out a ďalší level.","Odomkol sa ti ďalší level.")
-      .replace("Všetky úrovne po B sú hotové. Teraz môžeš skúsiť vybrané slová po M!","Všetky úrovne po B sú hotové.")
       .replace("do ďalšieho levelu a odmenu","do ďalšieho levelu");
   }
   if(is("games/slovencina/CudzieGame.jsx")){

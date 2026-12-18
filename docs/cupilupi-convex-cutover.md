@@ -25,30 +25,34 @@ switching and old bookmarks. Keep the existing source and rollback intact.
 
 ## Isolated cloud preview
 
-The cutover branch's preview workflow reads only the GitHub Actions secret
-`CUPILUPI_CONVEX_PREVIEW_DEPLOY_KEY`. It accepts a Convex preview-scoped
-key, never the existing deployment key. It neither uploads Pages files nor
-copies any family data. Without the secret, tests still run but deployment
-is explicitly skipped. Use a project with an isolated preview deployment
-and no real profiles. After deployment, run a generated fixture on this
-preview and verify account isolation, resume after reload and revision-safe
-writes; an Actions run without the preview deploy step is not verification.
+The cutover workflow accepts a preview-scoped Convex key, never the existing
+deployment key. It neither uploads Pages files nor copies real family
+data. The isolated CI test uses two generated child profiles and a generated
+guardian. It verifies one-use enrollment, actual authenticators, separate
+progress, write denial for other roles, stale-write refusal, and persistence
+after login. It checks readback of promoted data against the staged
+fingerprint, including both profiles, progress, revisions and settings.
+Any changed copy is reported without rewriting the destination.
 
-After the pin-locked CLI completes its named preview deployment, CI checks
-the unauthenticated session and parent profile queries against the URL
-printed by that exact successful command. No user or deployment credential
-is sent by the smoke test. An unrecognized CLI result, unavailable function,
-or unexpected response fails the check; a missing key is explicitly marked
-as not deployed. This is a guest baseline, not authenticated family testing.
+## Known launch gates
 
-With a known seeded test child in the **same** isolated preview, use its ID
-only in `CUPILUPI_PREVIEW_SYNTHETIC_CHILD_ID` and run
-`node scripts/cupilupi-cutover/smoke-preview.mjs <fresh successful preview deploy log> --synthetic-child`.
-This additionally requires a guest read to return null and the attempted
-unauthenticated save of deliberately invalid fixture data to return
-`forbidden` before validation. Never use an ID from a live deployment.
-See [Convex preview deployments](https://docs.convex.dev/production/multiple-deployments)
-and the [public Functions HTTP API](https://docs.convex.dev/http-api).
+- The current frontend assembly is intentionally a non-publishable fixture;
+  finish a reviewed public build from the approved app surfaces. No private
+  Site bundles or results may be copied unreviewed into the public repo.
+- Parent enrollment with a one-use transfer ticket is tested; ordinary new
+  registration, activation, password reset and adding children still need
+  end-to-end coverage. Sessions currently live in memory; do not persist
+  tokens where the same-origin old game can read them. Verify supported
+  Safari behavior instead of calling re-login automatic.
+- The production deployment is separate from the temporary preview. The
+  old game remains on its current deployment. Configure the new production
+  runtime before migration, deploy the authenticated transfer adapter in the
+  private source, and keep a rollback route. Use read-only original snapshot
+  checks and the staged/promoted receipt for both children before switching
+  the Pages root. Never use preview as the destination for real profiles.
+- Exercises absent from the partial child fixture, unreviewed game rewards,
+  account operations, and missing audio/UX verification must not disappear
+  silently from a release.
 
 ## Parent shell fixture (not a release artifact)
 
@@ -205,14 +209,13 @@ mastered fact skipped, confirms newly mastered evidence after signing in
 again, verifies the fully mastered screen makes no writes, and hides the
 game below grade 3. This is an isolated fixture, not a public release.
 
-**Vybrané slová po B** uses the authored nine levels, original prompts,
-hints and rules, and the original five-star unlock. Only the B module is
-available in this fixture and is labeled accordingly. It is offered from
-grade 3. New scores use the existing child's `games.player.vybraneB`
-without modifying other Vybrané slová records, archived level counts, or
-play history. `--words-b` plays all eleven first-level prompts, verifies
-five-star unlock and the saved record after a new login, and checks that
-the game is absent in grade 2. Block Out and later letters are not bundled.
+**Vybrané slová po B, M, P, R, S, V a Z** use the original authored
+nine-level games, prompts, explanations and five-star unlock. Each letter
+retains a distinct original progress record. The B browser regression
+plays all eleven first-level prompts; the M–Z regression plays all 48
+first-level prompts, verifies that no other letter is changed, checks
+archived counts, and confirms stars/unlock after re-login and grade 3
+visibility. Repetition and Block Out rewards are still not in the fixture.
 
 **i/y po d, t, n, l** mounts the original three-level grade 2 game and
 its authored consonant filter. `--dtnl` completes a six-word round through

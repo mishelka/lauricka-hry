@@ -48,11 +48,15 @@ describe("Convex family progress boundaries", () => {
     const guardianId=owner.tokens.userId;
     const sourceParent=snapshot.sourceParent;
     await t.mutation(anyApi.cupilupiImport.stageFamily,{...snapshot,fingerprint});
+    const verifyPromotion=()=>t.query(anyApi.cupilupiFamily.verifyPromotedFamily,{sourceParent,fingerprint});
+    expect(await verifyPromotion()).toEqual({status:"not-promoted"});
+    expect(await t.query(anyApi.cupilupiFamily.verifyPromotedFamily,{sourceParent,fingerprint:"0".repeat(64)})).toEqual({status:"different"});
     await expect(t.mutation(anyApi.cupilupiFamily.promoteFamily,{guardianId,sourceParent,fingerprint:"0".repeat(64)}))
       .rejects.toThrow("Invalid migration receipt");
     expect(await guardian.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual([]);
     const promoted=await t.mutation(anyApi.cupilupiFamily.promoteFamily,{guardianId,sourceParent,fingerprint});
     expect(promoted.status).toBe("promoted");
+    expect(await verifyPromotion()).toEqual({status:"verified",childCount:2});
     const children=await guardian.query(anyApi.cupilupiFamily.guardianChildren,{});
     expect(children).toHaveLength(2);
     for(const child of children){
@@ -75,6 +79,7 @@ describe("Convex family progress boundaries", () => {
     expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,{...saveArgs,childId:profileB.id})).toEqual({status:"forbidden"});
     expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,{...saveArgs,expectedRevision:1})).toEqual({status:"stale"});
     expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,saveArgs)).toEqual({status:"saved",revision:3});
+    expect(await verifyPromotion()).toEqual({status:"different"});
     expect(await stranger.mutation(anyApi.cupilupiFamily.saveChildProgress,saveArgs)).toEqual({status:"stale"});
     const after=await guardian.query(anyApi.cupilupiFamily.childProgress,{childId:profileA.id});
     expect(after.revision).toBe(3);

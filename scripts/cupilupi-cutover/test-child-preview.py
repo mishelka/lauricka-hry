@@ -20,11 +20,12 @@ seed=json.dumps({"playerName":"LEGACY-ONLY-FIXTURE","games":{"yi":{"bestStars":4
 letter_unlock="--letter-unlock" in sys.argv
 dtnl="--dtnl" in sys.argv
 words_b="--words-b" in sys.argv
+words_full="--words-full" in sys.argv
 adaptive="--adaptive" in sys.argv
 facts="--facts" in sys.argv
 written="--written" in sys.argv
 levels="--levels" in sys.argv
-school=dtnl or words_b or adaptive or facts or levels or "--school" in sys.argv
+school=dtnl or words_b or words_full or adaptive or facts or levels or "--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
     "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
     "miniFlowers":None,"recentGames":[],"games":{"player":{"yi":{"bestStars":5}}}}}
@@ -55,6 +56,18 @@ if words_b:
     words_archive=[2]+[0]*8+[4]
     fixture["progress"]["games"]["player"].update({"vybraneB":{"bestStars":4,"levelStars":words_archive,"levelPlays":[7,2,1]},
         "vybraneM":{"bestStars":4,"levelStars":[4],"levelPlays":[8]}})
+if words_full:
+    words_full_data={
+        "M":{"m_dlo":"y","m_lý":"i","m_š":"y","m_sa":"i","m_slieť":"y","m_nca":"i","m_liť sa":"ý","m_núta":"i"},
+        "P":{"p_cha":"ý","p_sať":"í","p_tať sa":"ý","p_ť":"i","p_šný":"y","p_stola":"i","p_sk":"y","p_skot":"i"},
+        "R":{"r_ba":"y","r_eka":"i","r_chly":"ý","r_bezľa":"í","r_ža":"y","r_msa":"í","r_ľ":"ý","r_ša":"í"},
+        "S":{"s_n":"y","s_rup":"i","s_r":"y","s_to":"i","s_ty":"ý","s_vý":"i","s_pať":"y","s_la":"i"},
+        "V":{"v_soký":"y","v_dieť":"i","zv_k":"y","v_dlička":"i","v_dra":"y","v_ťaz":"í","jaz_k":"y","v_la":"í"},
+        "Z":{"jaz_k":"y","z_ma":"i","oz_vať sa":"ý","z_vať od únavy":"í","poz_vať":"ý","z_skať":"í","naz_vať":"ý","z_ps":"i"},
+    }
+    words_full_seed={"bestStars":4,"levelStars":[2]+[0]*8+[4],"levelPlays":[7,2,1]}
+    fixture["progress"]["games"]["player"].update({f"vybrane{letter}":words_full_seed.copy() for letter in words_full_data})
+    fixture["progress"]["games"]["player"]["vybraneB"]={"bestStars":4,"levelStars":[4],"levelPlays":[2]}
 if dtnl:
     fixture["progress"]["games"]["player"].update({"glass_dtnl_zaklady":{"bestStars":4,"levelStars":[2,0,0,4],"levelPlays":[3,0,1,2]},
         "doplnovacky_dtnl":{"bestStars":4,"levelStars":[4,2],"levelPlays":[6,5]},"doplnovacky_b":{"bestStars":3,"levelStars":[3]}})
@@ -256,6 +269,45 @@ with sync_playwright() as pw:
         assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
         assert not blocked,blocked
         print("Original Vybrané slová po B: full authentic round, rules, 5-star tier unlock, persistence, untouched archive/other games, grade gate.")
+        sys.exit(0)
+    if words_full:
+        first=page.get_by_role("button",name=re.compile(r"^Level 1(?: |$)"))
+        second=page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)"))
+        completed=[]
+        for letter,expected in words_full_data.items():
+            page.get_by_role("button",name=f"Vybrané slová po {letter}",exact=True).click()
+            assert first.is_enabled() and second.is_disabled()
+            assert page.locator(".level-btn").count()==9
+            assert page.get_by_role("button",name=f"Prehľad vybraných slov po {letter}").is_visible()
+            first.click()
+            remaining=expected.copy()
+            for step in range(1,len(expected)+1):
+                page.get_by_text(f"Level 1 • Úloha {step}/{len(expected)}",exact=True).wait_for()
+                word=page.locator(".prompt").inner_text()
+                page.get_by_role("group",name="Možnosti odpovede").get_by_role("button",name=remaining.pop(word),exact=True).click()
+            page.get_by_role("heading",name="Koniec hry!").wait_for()
+            assert not remaining and page.locator(".star-gold").count()==5
+            page.get_by_role("button",name="Späť na hry",exact=True).click()
+            page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+            completed.append(letter)
+            scores=fixture["progress"]["games"]["player"]
+            expected_saved={"bestStars":5,"levelStars":[5]+words_full_seed["levelStars"][1:],"levelPlays":[7,2,1]}
+            for other in words_full_data:
+                assert scores["vybrane"+other]==(expected_saved if other in completed else words_full_seed),other
+            assert scores["vybraneB"]=={"bestStars":4,"levelStars":[4],"levelPlays":[2]}
+        assert calls.count("cupilupiFamily:saveChildProgress")==6
+        page.reload();login()
+        for letter in words_full_data:
+            page.get_by_role("button",name=f"Vybrané slová po {letter}",exact=True).click()
+            assert first.get_by_text("★★★★★",exact=True).count()==1 and second.is_enabled()
+            page.get_by_role("button",name="Späť na hry",exact=True).click()
+            page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+        child["profile"]=json.dumps({"displayName":"Skúšobný hráč","grade":"2"})
+        page.reload();login()
+        assert page.get_by_role("button",name=re.compile("^Vybrané slová po ")).count()==0
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Original M/P/R/S/V/Z rounds: 48 prompts, six durable independent saves, unlock after re-login, old archive tail, grade gate.")
         sys.exit(0)
     if adaptive:
         def launch():

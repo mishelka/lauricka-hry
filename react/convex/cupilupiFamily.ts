@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { carrySchoolGames, validateFamilyBackupProgress } from "./cupilupiRules/familyBackupProgress.mjs";
@@ -39,6 +39,36 @@ export async function promoteFamilyRows(ctx:MutationCtx,{guardianId,sourceParent
 export const promoteFamily=internalMutation({
   args:{guardianId:v.id("users"),sourceParent:v.string(),fingerprint:v.string()},
   handler:promoteFamilyRows,
+});
+
+// Compare the staged fingerprint against what was actually promoted. This
+// is an operator-only pre-cutover check: after legitimate real play, any
+// newer state is reported as changed, never repaired or overwritten.
+export const verifyPromotedFamily = internalQuery({
+  args: { sourceParent: v.string(), fingerprint: v.string() },
+  handler: async (ctx,{sourceParent,fingerprint}) => {
+    const different={status:"different" as const};
+    const staged=await ctx.db.query("cupilupiImportInbox")
+      .withIndex("by_source_parent",q=>q.eq("sourceParent",sourceParent)).unique();
+    if(!staged||staged.fingerprint!==fingerprint)return different;
+    const family=await ctx.db.query("cupilupiFamilies")
+      .withIndex("by_source_parent",q=>q.eq("sourceParent",sourceParent)).unique();
+    if(!family)return {status:"not-promoted" as const};
+    if(family.importFingerprint!==fingerprint||!(await ctx.db.get(family.guardianId)))return different;
+    const children=await ctx.db.query("cupilupiChildren")
+      .withIndex("by_family",q=>q.eq("familyId",family._id)).take(13);
+    if(children.length!==staged.children.length)return different;
+    const expected=new Map(staged.children.map(value=>[value.sourceKey,value]));
+    for(const child of children){
+      const source=expected.get(child.sourceKey);
+      if(!source||source.sourceKind!==child.sourceKind||source.profile!==child.profile||source.settings!==child.settings)return different;
+      expected.delete(child.sourceKey);
+      const scores=await ctx.db.query("cupilupiChildProgress")
+        .withIndex("by_child",q=>q.eq("childId",child._id)).take(2);
+      if(scores.length!==1||source.revision!==scores[0].revision||source.progress!==scores[0].progress)return different;
+    }
+    return expected.size?different:{status:"verified" as const,childCount:children.length};
+  },
 });
 
 async function visibleChild(ctx: QueryCtx, child: Doc<"cupilupiChildren">) {

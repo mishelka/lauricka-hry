@@ -2,7 +2,8 @@ import type { GameProgressStore, openCupiLupiGameStore } from "./childGameStore"
 
 export type QuizId="yi"|"obojake";
 type ScoreId=QuizId|"adaptivneOpakovanie";
-export type LevelGameId="glass_dtnl_zaklady"|"vybraneB"|"cudzie"|"slovaYi"|"ratanie"|"nasobenie5"|"delenie5";
+export type WordLetter="B"|"M"|"P"|"R"|"S"|"V"|"Z";
+export type LevelGameId="glass_dtnl_zaklady"|`vybrane${WordLetter}`|"cudzie"|"slovaYi"|"ratanie"|"nasobenie5"|"delenie5";
 type GameRecord={bestStars?:number;levelStars?:number[];[field:string]:unknown};
 type SchoolGames={player?:Record<string,GameRecord>;pyramid?:unknown};
 type Engine=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
