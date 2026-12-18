@@ -34,7 +34,8 @@ jobs:
       - run: node --test ../scripts/cupilupi-cutover/smoke-preview.test.mjs
       - name: Deploy functions to isolated Convex preview only
         env:
-          CONVEX_DEPLOY_KEY: ${{ secrets.CUPILUPI_CONVEX_PREVIEW_DEPLOY_KEY }}
+          # Accept the originally saved spelling for this isolated preview only.
+          CONVEX_DEPLOY_KEY: ${{ secrets.CUPILUPI_CONVEX_PREVIEW_DEPLOY_KEY || secrets.CUPILUPI_CONVEX_PREVIEW_DEPLY_KEY }}
         run: |
           set -euo pipefail
           if [[ -z "$CONVEX_DEPLOY_KEY" ]]; then
