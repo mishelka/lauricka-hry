@@ -52,6 +52,7 @@ await vite.build({
       {find:/^cupi-school-math\//,replacement:sourceRoot+"/react/src/games/matematika/"},
       {find:/^cupi-school-words\//,replacement:sourceRoot+"/react/src/games/vybraneSlova/"},
       {find:/^cupi-school-utils\//,replacement:sourceRoot+"/react/src/utils/"},
+      {find:/^cupi-school-data\//,replacement:sourceRoot+"/react/src/data/"},
       {find:/^cupi-game-ui\//,replacement:sourceRoot+"/react/src/atomic/"},
       {find:/^cupi-catalog\//,replacement:sourceRoot+"/src/features/prototype/"},
       {find:"cupi-sounds",replacement:sourceRoot+"/react/src/utils/learningSounds.js"}]},

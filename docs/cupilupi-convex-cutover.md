@@ -235,6 +235,13 @@ grade 1 exclusion and grade 2–3 availability. Results use the existing
 `games.player.glass_dtnl_zaklady` lane, without combining it with the
 different `doplnovacky_dtnl` game or altering archived counts.
 
+**Doplňovačky d, t, n, l and B** keep their separate grade 3 menu and
+authored 13- and 9-level word groups. The `--fill-variants` rehearsal
+answers every word from the first level of each original group, verifies
+independent five-star unlock and readback after re-login, preserves the
+archived level counts, and keeps grade 2's distinct d/t/n/l introduction
+available without showing the grade 3 menu.
+
 ## Offline Pages URL rehearsal
 
 Use `assemble-route-rehearsal.mjs <sealed synthetic frontend> <legacy /react/

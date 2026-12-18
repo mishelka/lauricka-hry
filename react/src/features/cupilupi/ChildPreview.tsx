@@ -30,6 +30,9 @@ import {applyAnswer} from "cupi-school-utils/adaptiveRepetition.js";
 import {validFact} from "../../../convex/cupilupiRules/familyBackupProgress.mjs";
 import RatanieGame from "cupi-school-math/RatanieGame.jsx";
 import { GameControlsContext } from "cupi-game-ui/GameControls.jsx";
+import WordFillGame from "cupi-game-ui/WordFillGame.jsx";
+import { DOPLNOVACKY_DTNL_GROUPS, DOPLNOVACKY_B_GROUPS } from "cupi-school-data/tasks.js";
+
 import { ChildGamePrimaryButton, GameChoices } from "cupi-games/GameChoices";
 import { gradeGames, canPlayAtGrade } from "cupi-catalog/gradeGames";
 import { setSoundPreferences } from "cupi-sounds";
@@ -38,16 +41,22 @@ import "./childPreview.css";
 
 const schoolQuizzes={yi:YiGame,obojake:ObojakeGame};
 const schoolRoutes=[...gradeGames["1"],...gradeGames["2"],...gradeGames["3"]]
-  .filter(game=>game.id==="multiply"||game.id==="multiply5"||game.id==="divide5"||game.id==="plus"||game.id==="plus100"||game.id==="yi"||game.id==="obojake"||game.id==="cudzie"||game.id==="slova"||game.id==="words"||game.id==="dtnl");
+  .filter(game=>game.id==="multiply"||game.id==="multiply5"||game.id==="divide5"||game.id==="plus"||game.id==="plus100"||game.id==="yi"||game.id==="obojake"||game.id==="cudzie"||game.id==="slova"||game.id==="words"||game.id==="dtnl"||game.id==="doplnovacky");
 const levelGames={cudzie:CudzieGame,slova:SlovaYiGame,dtnl:GradeDtnl};
 const selectedWordGames:Record<WordLetter,typeof VybraneBGame>={B:VybraneBGame,M:VybraneMGame,P:VybranePGame,R:VybraneRGame,S:VybraneSGame,V:VybraneVGame,Z:VybraneZGame};
 const wordLetters=Object.keys(selectedWordGames) as WordLetter[];
+const fillVariants={
+  fillDtnl:{route:"/doplnovacky/dtnl",id:"doplnovacky_dtnl",title:"Doplňovačky d, t, n, l",groups:DOPLNOVACKY_DTNL_GROUPS},
+  fillB:{route:"/doplnovacky/b",id:"doplnovacky_b",title:"Doplňovačky B",groups:DOPLNOVACKY_B_GROUPS},
+} as const;
+const fillKeys=Object.keys(fillVariants) as Array<keyof typeof fillVariants>;
+
 const controls={Choices:GameChoices};
 const writtenControls={...controls,Primary:ChildGamePrimaryButton};
 
 type Child=Extract<NonNullable<CupiSession>,{role:"child"}>;
 type Active=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
-type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId|"dtnl"|`words${WordLetter}`|"cudzie"|"slova"|"plus"|"plus100"|"multiply5"|"divide5"|"multiply";
+type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId|"dtnl"|"doplnovacky"|keyof typeof fillVariants|`words${WordLetter}`|"cudzie"|"slova"|"plus"|"plus100"|"multiply5"|"divide5"|"multiply";
 type Phase="loading"|"ready"|"saving"|"blocked"|"closed";
 const encodeLetters=({upper,lower}:LetterProgress)=>({upper,lower});
 
@@ -91,6 +100,10 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
   const levelScore=useMemo(()=>engine&&(level||letter)?schoolLevelScore(engine,letter?`vybrane${letter}`:
     level==="slova"?"slovaYi":level==="dtnl"?"glass_dtnl_zaklady":"cudzie"):null,[engine,level,letter]);
   const LevelGame=letter?selectedWordGames[letter]:level?levelGames[level]:null;
+  const fill=fillKeys.find(variant=>screen===variant&&canPlayAtGrade(fillVariants[variant].route,profile.grade));
+  const fillGame=fill?fillVariants[fill]:null;
+  const fillScore=useMemo(()=>engine&&fill?schoolLevelScore(engine,fillVariants[fill].id):null,[engine,fill]);
+
   const range=screen==="plus"&&canPlayAtGrade("/ratanie",profile.grade)?1:
     screen==="plus100"&&canPlayAtGrade("/ratanie-100",profile.grade)?2:null;
   const writtenScore=useMemo(()=>engine&&range?schoolLevelScore(engine,"ratanie",range===1?[0,3]:[3,10]):null,[engine,range]);
@@ -106,7 +119,7 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
   const gender=profile.gender==="girl"||profile.gender==="boy"?profile.gender:undefined;
   return <main className="cupi-child-preview">
     <header className="cupi-child-preview__bar">
-      {screen!=="home"&&<button type="button" disabled={leavePending} onClick={()=>void leave(()=>setScreen("home"))}>Späť na hry</button>}
+      {screen!=="home"&&<button type="button" disabled={leavePending} onClick={()=>void leave(()=>setScreen(fill?"doplnovacky":"home"))}>{fill?"Späť na doplňovačky":"Späť na hry"}</button>}
       <span>{who}</span>
       <button type="button" onClick={()=>setMuted(v=>!v)}>{muted?"Zapnúť zvuk":"Stíšiť zvuk"}</button>
       <button type="button" disabled={leavePending} onClick={signOut}>Odhlásiť sa</button>
@@ -129,6 +142,18 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
         {!schoolRoutes.some(game=>canPlayAtGrade(game.route,profile.grade))&&<p>Hry pre tento ročník ešte nie sú súčasťou skúšky.</p>}
       </div>}
     </section>}
+    {canPlay&&engine&&screen==="doplnovacky"&&canPlayAtGrade("/doplnovacky",profile.grade)&&
+      <section><h1>Doplňovačky</h1><div className="cupi-child-preview__choices">
+        {fillKeys.map(variant=>{
+          const {title,groups,id}=fillVariants[variant];
+          const complete=schoolLevelScore(engine,id).read(groups.length).filter(stars=>stars===5).length;
+          return <button key={variant} type="button" onClick={()=>setScreen(variant)}>{title} <small>{complete} z {groups.length}</small></button>;
+        })}
+      </div></section>}
+    {canPlay&&fillGame&&fillScore&&<section className="cupi-school-quiz cupi-school-level">
+      <GameControlsContext.Provider value={controls}>
+        <WordFillGame key={fill} title={fillGame.title} levelGroups={fillGame.groups} progressStore={fillScore}/>
+      </GameControlsContext.Provider></section>}
     {canPlay&&SchoolGame&&schoolScore&&<section className="cupi-school-quiz"><SchoolGame key={school} progressStore={schoolScore}/></section>}
     {canPlay&&LevelGame&&levelScore&&<section className="cupi-school-quiz cupi-school-level">
       <GameControlsContext.Provider value={controls}><LevelGame key={letter??level} progressStore={levelScore}/></GameControlsContext.Provider>

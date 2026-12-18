@@ -21,11 +21,12 @@ letter_unlock="--letter-unlock" in sys.argv
 dtnl="--dtnl" in sys.argv
 words_b="--words-b" in sys.argv
 words_full="--words-full" in sys.argv
+fill_variants="--fill-variants" in sys.argv
 adaptive="--adaptive" in sys.argv
 facts="--facts" in sys.argv
 written="--written" in sys.argv
 levels="--levels" in sys.argv
-school=dtnl or words_b or words_full or adaptive or facts or levels or "--school" in sys.argv
+school=dtnl or words_b or words_full or fill_variants or adaptive or facts or levels or "--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
     "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
     "miniFlowers":None,"recentGames":[],"games":{"player":{"yi":{"bestStars":5}}}}}
@@ -68,6 +69,11 @@ if words_full:
     words_full_seed={"bestStars":4,"levelStars":[2]+[0]*8+[4],"levelPlays":[7,2,1]}
     fixture["progress"]["games"]["player"].update({f"vybrane{letter}":words_full_seed.copy() for letter in words_full_data})
     fixture["progress"]["games"]["player"]["vybraneB"]={"bestStars":4,"levelStars":[4],"levelPlays":[2]}
+if fill_variants:
+    fill_archive={"doplnovacky_dtnl":[2]+[0]*12+[4],"doplnovacky_b":[2]+[0]*8+[4]}
+    for game,stars in fill_archive.items():
+        fixture["progress"]["games"]["player"][game]={"bestStars":4,"levelStars":stars,"levelPlays":[7,2,1]}
+    fixture["progress"]["games"]["player"]["glass_dtnl_zaklady"]={"bestStars":4,"levelStars":[4],"levelPlays":[6]}
 if dtnl:
     fixture["progress"]["games"]["player"].update({"glass_dtnl_zaklady":{"bestStars":4,"levelStars":[2,0,0,4],"levelPlays":[3,0,1,2]},
         "doplnovacky_dtnl":{"bestStars":4,"levelStars":[4,2],"levelPlays":[6,5]},"doplnovacky_b":{"bestStars":3,"levelStars":[3]}})
@@ -179,6 +185,58 @@ with sync_playwright() as pw:
         assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
         assert not blocked,blocked
         print("Final eligible uppercase letter unlocks lowercase, retains separate deferred mastery and stays unlocked after reload and login.")
+        sys.exit(0)
+    if fill_variants:
+        title="i/y po spoluhláskach"
+        original=[
+          ("Doplňovačky d, t, n, l","doplnovacky_dtnl",
+           ["chystali","hydinová šunka","hýľ","pohybuje","hýri","pokyny","chytať","vždy","vyskočil","maličkosť"]),
+          ("Doplňovačky B","doplnovacky_b",
+           ["bylina","bystrý","býk","byt","bývať","dobytok","kobyla","aby","keby","byvol"]),
+        ]
+        page.get_by_role("button",name=title,exact=True).click()
+        first=page.get_by_role("button",name=re.compile(r"^Level 1(?: |$)"))
+        second=page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)"))
+        for index,(name,game,original_words) in enumerate(original):
+            level_count=len(fill_archive[game])-1
+            page.get_by_role("button",name=f"{name} 0 z {level_count}",exact=True).click()
+            assert page.locator(".level-btn").count()==level_count
+            assert first.is_enabled() and second.is_disabled()
+            first.click()
+            expected={re.sub(r"[iíyý]","_",word):[ch for ch in word if ch in "iíyý"] for word in original_words}
+            assert len(expected)==10
+            for step in range(10):
+                word=page.locator(".dopln-word")
+                signature=word.evaluate("el=>Array.from(el.children).map(node=>node.tagName==='SELECT'?'_':node.textContent).join('')")
+                letters=expected.pop(signature)
+                slots=word.get_by_role("combobox")
+                assert slots.count()==len(letters)
+                for pos,letter in enumerate(letters):slots.nth(pos).select_option(letter)
+                if step<9:page.get_by_role("button",name="Ďalej",exact=True).click()
+            page.get_by_role("button",name="Skontrolovať",exact=True).click()
+            page.get_by_role("heading",name="Koniec levelu!").wait_for()
+            assert not expected and page.locator(".star-gold").count()==5
+            page.get_by_role("button",name="Späť na doplňovačky",exact=True).click()
+            page.get_by_role("button",name=f"{name} 1 z {level_count}",exact=True).wait_for()
+            scores=fixture["progress"]["games"]["player"]
+            assert scores[game]=={"bestStars":5,"levelStars":[5]+fill_archive[game][1:],"levelPlays":[7,2,1]}
+            other=original[1-index][1]
+            assert scores[other]["levelStars"]==([5]+fill_archive[other][1:] if index else fill_archive[other])
+            assert scores["glass_dtnl_zaklady"]=={"bestStars":4,"levelStars":[4],"levelPlays":[6]}
+        assert calls.count("cupilupiFamily:saveChildProgress")==2
+        page.reload();login()
+        page.get_by_role("button",name=title,exact=True).click()
+        for name,game,_ in original:
+            page.get_by_role("button",name=f"{name} 1 z {len(fill_archive[game])-1}",exact=True).click()
+            assert first.get_by_text("★★★★★",exact=True).count()==1 and second.is_enabled()
+            page.get_by_role("button",name="Späť na doplňovačky",exact=True).click()
+        child["profile"]=json.dumps({"displayName":"Skúšobný hráč","grade":"2"})
+        page.reload();login()
+        assert page.get_by_role("button",name=title,exact=True).count()==0
+        assert page.get_by_role("button",name="i/y po d, t, n, l",exact=True).is_visible()
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Original two full fill variants: 20 words, 13 and 9 levels, separate progress/legacy preservation, re-login and grade gate.")
         sys.exit(0)
     if dtnl:
         title="i/y po d, t, n, l"
