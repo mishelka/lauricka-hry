@@ -94,6 +94,16 @@ checks persisted synthetic progress, no reads or changes to the seeded
 legacy record, and no browser-stored credentials. Testing audio behavior is
 not the same as validating pronunciation or Safari media autoplay.
 
+For PP 4.1 and PP 5.1, run `test-child-preview.py … --letter-unlock`.
+The original Glass game unlocked lowercase on the last eligible uppercase
+letter, not on completion of every persisted letter. After save and new
+login, lowercase was available and old accented scores stayed attached
+to their original letter and form. Backend progress rules independently
+reject lowercase changes before the unlock and accept them afterward.
+The HUPS-inspired order is a default, not a curriculum requirement.
+Audio replacement, native Safari and live Convex are not covered by this
+synthetic regression.
+
 The preschool fixture also mounts the existing Plus/Mínus and Mini kvietky
 components. Their authored screens and arithmetic-stage rules remain in use;
 build overlays remove fallback browser progress and pass a verified child

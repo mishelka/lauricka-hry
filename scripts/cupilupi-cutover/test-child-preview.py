@@ -17,6 +17,7 @@ project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
 child_id="d12345678901234567890123456789012"
 seed=json.dumps({"playerName":"LEGACY-ONLY-FIXTURE","games":{"yi":{"bestStars":4}}})
+letter_unlock="--letter-unlock" in sys.argv
 dtnl="--dtnl" in sys.argv
 words_b="--words-b" in sys.argv
 adaptive="--adaptive" in sys.argv
@@ -27,6 +28,11 @@ school=dtnl or words_b or adaptive or facts or levels or "--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
     "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
     "miniFlowers":None,"recentGames":[],"games":{"player":{"yi":{"bestStars":5}}}}}
+if letter_unlock:
+    # Completed eligible uppercase set except W, with two prior accented
+    # scores on different forms. Other excluded letters have no score.
+    upper={letter:3 for letter in "A S I M O V E J U P Y H L K B C T Z N D R F G DZ CH Ô Ä X Q".split()}
+    fixture["progress"]["letters"]={"upper":{**upper,"W":2,"Á":3},"lower":{"Č":2}}
 if school:
     fixture["progress"]["games"]={"player":{"yi":{"bestStars":2,"levelPlays":[1]},"obojake":{"bestStars":1},
       "ratanie":{"bestStars":4}},"pyramid":{"masteredLevels":[1,2],"flowers":2}}
@@ -139,6 +145,28 @@ with sync_playwright() as pw:
         except Exception: print(page.locator("body").inner_text(), "blocked:",blocked,"calls:",calls);raise
     page.goto("https://"+app_host+project)
     login()
+    if letter_unlock:
+        page.get_by_role("button",name="Písmenká",exact=True).click()
+        choices=page.get_by_role("group",name="Možnosti")
+        choices.get_by_role("button",name="W",exact=True).click()
+        page.get_by_text("Výborne! Odomkli sa malé písmenká.",exact=True).wait_for()
+        choices.get_by_role("button",name="a",exact=True).wait_for()
+        assert choices.get_by_role("button",name=re.compile(r"^(Á|Č|á|č|ý|ž)$")).count()==0
+        choices.get_by_role("button",name="a",exact=True).click()
+        page.get_by_text("Správne!",exact=True).wait_for()
+        page.get_by_role("button",name="Späť na hry",exact=True).click()
+        page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+        assert fixture["progress"]["letters"]=={"upper":{**upper,"W":3,"Á":3},"lower":{"Č":2,"A":1}}
+        assert calls.count("cupilupiFamily:saveChildProgress")==2
+        page.reload();login()
+        page.get_by_role("button",name="Písmenká",exact=True).click()
+        choices.get_by_role("button",name="a",exact=True).wait_for()
+        assert choices.get_by_role("button",name="A",exact=True).count()==0
+        assert fixture["progress"]["letters"]["lower"]["Č"]==2
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Final eligible uppercase letter unlocks lowercase, retains separate deferred mastery and stays unlocked after reload and login.")
+        sys.exit(0)
     if dtnl:
         title="i/y po d, t, n, l"
         page.get_by_role("button",name=title,exact=True).click()
