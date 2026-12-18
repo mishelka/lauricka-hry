@@ -65,7 +65,8 @@ test("rejects changed source bytes, non-publishable fixtures, and links outside 
   await writeFile(p.newDir+".non-publishable.json","{}");
   await assert.rejects(packageRelease(p),/NON_PUBLISHABLE_FIXTURE/);
   await rm(p.newDir+".non-publishable.json");
-  await symlink(resolve(p.reactDir,"index.html"),resolve(p.newDir,"assets/escape.js"));
+  if(process.platform==="win32")await symlink(p.reactDir,resolve(p.newDir,"assets/escape"),"junction");
+  else await symlink(resolve(p.reactDir,"index.html"),resolve(p.newDir,"assets/escape.js"));
   await assert.rejects(packageRelease(p),/UNSAFE_RELEASE_PATH/);
 });
 test("rejects stand-in app scripts and missing visible legacy opt-in bundle",async t=>{
@@ -89,4 +90,19 @@ test("preserves old bookmarks and keeps activation material out of legacy query 
   assert.equal(releaseRoute(root+"react/yi","","#reset=garbage"),root);
   assert.equal(releaseRoute(root+"not-a-game"),null);
   assert.equal(releaseRoute("/outside/yi"),null);
+});
+
+test("the release builder requires the exact clean and explicitly approved main revision",async()=>{
+  const {checkBuildInputs}=await import("../../react/scripts/build-release-root.mjs");
+  const revision="e".repeat(40);
+  const env={GITHUB_ACTIONS:"true",GITHUB_REPOSITORY:"mishelka/lauricka-hry",GITHUB_REF:"refs/heads/main",
+    GITHUB_SHA:revision,CUPILUPI_APPROVED_RELEASE_REVISION:revision};
+  const base={revision,head:revision,dirty:"",env};
+  assert.doesNotThrow(()=>checkBuildInputs(base));
+  for(const key of Object.keys(env)){
+    assert.throws(()=>checkBuildInputs({...base,env:{...env,[key]:"wrong"}}),/explicitly approved/);
+  }
+  assert.throws(()=>checkBuildInputs({...base,head:"0".repeat(40)}),/Exact clean/);
+  assert.throws(()=>checkBuildInputs({...base,dirty:" M react/"}),/Exact clean/);
+  assert.doesNotThrow(()=>checkBuildInputs({...base,env:{},rehearsal:true}));
 });

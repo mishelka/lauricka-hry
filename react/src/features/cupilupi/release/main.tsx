@@ -1,12 +1,13 @@
 import {createRoot} from "react-dom/client";
 import {useEffect,useRef,useState,type FormEvent,type InputHTMLAttributes} from "react";
-import {beginsPreviewEmail,hexProof,makeNativePreviewAuth,type NativeAuth} from "./nativeAuth";
+import {acceptsNativeSignupAddress,hexProof,makeNativeAuth,type NativeAuth} from "./nativeAuth";
 import type {CupiSession} from "../convexTransport";
 import "./nativeRoot.css";
 import {NativeSchoolGames} from "./NativeSchoolGames";
 import {NativeParentProfile} from "./NativeParentProfile";
 import {activationBrand} from "../../../../convex/cupilupiActivationBrand";
 
+declare const __CUPILUPI_RELEASE__:boolean;
 type Session=NonNullable<CupiSession>;
 type Screen="login"|"signup"|"sent"|"activate"|"expired"|"done";
 function takeActivation():{proof:string}|null{
@@ -77,7 +78,7 @@ function Root({api,first}:{api:NativeAuth;first:{proof:string}|null}){
     if(screen==="activate"){await activate({password:secret});return;}
     const raw=String(data.get("identifier")??"").trim().toLowerCase();
     if(screen==="signup"){
-      if(!beginsPreviewEmail.test(raw)){setError("Zadaj rezervovanú testovaciu adresu.");return;}
+      if(!acceptsNativeSignupAddress(raw)){setError(__CUPILUPI_RELEASE__?"Zadaj platnú e-mailovú adresu.":"Zadaj rezervovanú testovaciu adresu.");return;}
       if(secret!==repeated){setError("Heslá sa nezhodujú.");return;}
     }
     running.current=true;setBusy(true);setError("");const observed=attempt.current;
@@ -105,7 +106,7 @@ function Root({api,first}:{api:NativeAuth;first:{proof:string}|null}){
   };
   return <main className="cupi-native"><section className="cupi-card" aria-labelledby="root-heading">
     <img className="cupi-brand" src={"data:image/png;base64,"+activationBrand.base64} alt="CupiLupi" width={164} height={48}/>
-    <p className="preview-label">Skúšobná verzia · iba testovacie účty</p>
+    {!__CUPILUPI_RELEASE__&&<p className="preview-label">Skúšobná verzia · iba testovacie účty</p>}
     <h1 id="root-heading" ref={heading} tabIndex={-1}>{account?(account.role==="parent"?"Rodičovský profil":"Hry"):titles[screen]}</h1>
     {account?(<>
       {account.role==="parent"?<NativeParentProfile api={api} email={account.email} onLogout={logout}/>:
@@ -131,7 +132,7 @@ function Root({api,first}:{api:NativeAuth;first:{proof:string}|null}){
           autoComplete="new-password" required disabled={busy}/>}
         <button type="submit" disabled={busy}>{busy?"Overujem…":screen==="activate"?"Potvrdiť adresu":screen==="signup"?"Vytvoriť účet":"Prihlásiť sa"}</button>
       </form>}
-      {screen==="sent"&&<p>Vo vydanej verzii dostaneš odkaz na potvrdenie adresy. V tejto skúške neposielame skutočný e-mail.</p>}
+      {screen==="sent"&&<p>{__CUPILUPI_RELEASE__?"Ak je registrácia možná, na adresu príde odkaz na potvrdenie. Skontroluj aj spam.":"Vo vydanej verzii dostaneš odkaz na potvrdenie adresy. V tejto skúške neposielame skutočný e-mail."}</p>}
       {screen==="done"&&<p>Prihlás sa e-mailom a heslom z registrácie.</p>}
       {screen==="expired"&&<p>Vyžiadaj si nový odkaz.</p>}
       {screen==="login"?<button className="quiet" type="button" disabled={busy} onClick={()=>go("signup")}>Vytvoriť rodičovský účet</button>:
@@ -143,7 +144,12 @@ function Root({api,first}:{api:NativeAuth;first:{proof:string}|null}){
 const host=document.getElementById("root");
 if(host){
   const first=takeActivation(); // Remove the token before constructing the client.
-  const source=document.querySelector<HTMLMetaElement>('meta[name="cupilupi-native-preview-url"]')?.content;
-  try{createRoot(host).render(<Root first={first} api={makeNativePreviewAuth(source??"")}/>);}
-  catch{host.textContent="Skúšobné CupiLupi nie je pripojené. Hlavná hra sa nezmenila.";}
+  const meta=__CUPILUPI_RELEASE__?"cupilupi-convex-url":"cupilupi-native-preview-url";
+  const source=document.querySelector<HTMLMetaElement>('meta[name="'+meta+'"]')?.content;
+  try{
+    if(__CUPILUPI_RELEASE__&&(location.origin!=="https://mishelka.github.io"||location.pathname!=="/lauricka-hry/"))
+      throw new Error("Unapproved CupiLupi release host");
+    createRoot(host).render(<Root first={first} api={makeNativeAuth(source??"")}/>);
+  }
+  catch{host.textContent=__CUPILUPI_RELEASE__?"CupiLupi sa nepodarilo bezpečne pripojiť.":"Skúšobné CupiLupi nie je pripojené. Hlavná hra sa nezmenila.";}
 }

@@ -1,6 +1,7 @@
 """Exercise the native source build using only synthetic intercepted requests."""
 import base64
 import json
+import os
 import re
 import sys
 import time
@@ -12,8 +13,14 @@ from playwright.sync_api import sync_playwright
 files=Path(sys.argv[1]).resolve()
 browser_path=sys.argv[2] if len(sys.argv)>2 else None
 capture=sys.argv[3] if len(sys.argv)>3 else None
-host="https://cupilupi-fixture.invalid"
-backend="synthetic-fixture.convex.cloud"
+release=os.environ.get("CUPILUPI_TEST_PACKAGED_ROOT")=="1"
+host="https://mishelka.github.io" if release else "https://cupilupi-fixture.invalid"
+backend="nautical-buzzard-42.convex.cloud" if release else "synthetic-fixture.convex.cloud"
+entry_file="index.html" if release else "cupilupi-root.html"
+if release:
+    html=(files/entry_file).read_text(encoding="utf-8")
+    assert '<meta name="cupilupi-release" content="cupilupi-pages-release-v1">' in html
+    assert "synthetic-fixture.convex.cloud" not in html
 path_base="/lauricka-hry/"
 seed='{"playerName":"OLD-SCORE-FIXTURE","games":{"yi":{"bestStars":4}}}'
 id_parent="parent-fixture-native"
@@ -22,7 +29,7 @@ id_profile="g12345678901234567890123456789012"
 id_new_profile="n12345678901234567890123456789012"
 id_preschool="preschool-fixture-native"
 id_preschool_profile="m12345678901234567890123456789012"
-email="cupilupi-signup-native@example.invalid"
+email="cupilupi-signup-native@example.com" if release else "cupilupi-signup-native@example.invalid"
 password="Native fixture password only"
 pin="4627"
 proof="7a"*32
@@ -53,9 +60,9 @@ def route(r):
     global confirmed,score,current_revision,preschool_score,preschool_revision,managed_profile,managed_pin
     url=urlsplit(r.request.url)
     assert proof not in r.request.url and proof not in (r.request.headers.get("referer") or "")
-    if url.netloc=="cupilupi-fixture.invalid":
+    if url.netloc==urlsplit(host).netloc:
         assert url.path.startswith(path_base)
-        relative=url.path[len(path_base):] or "cupilupi-root.html"
+        relative=url.path[len(path_base):] or entry_file
         f=(files/relative).resolve()
         assert files in f.parents and f.is_file()
         return r.fulfill(path=f,content_type=guess_type(f)[0] or "application/octet-stream")

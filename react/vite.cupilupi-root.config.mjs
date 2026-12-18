@@ -4,7 +4,12 @@ import {resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {modulePath,sealLearningSounds,sealSchoolSources} from "../scripts/cupilupi-cutover/sealed-game-overlays.mjs";
 
+import {releaseConvex} from "../scripts/cupilupi-cutover/package-release-pages.mjs";
+
 const sourceRoot=fileURLToPath(new URL("../",import.meta.url));
+const syntheticOrigin="https://synthetic-fixture.convex.cloud";
+const meta=(name,value)=>'<meta name="'+name+'" content="'+value+'">';
+const previewMeta=meta("cupilupi-native-preview-url",syntheticOrigin);
 const safeSchoolGames={
   name:"native-school-games-use-only-convex",
   enforce:"pre",
@@ -30,11 +35,26 @@ const safeSchoolGames={
   },
 };
 
-// Builds repository-authored source only. This is not a Pages release input:
-// no official release marker or production endpoint, and no private bundle.
-export default defineConfig({
+// Default builds are visibly synthetic. Only the exact release builder opts into
+// production metadata; neither build embeds a private site bundle.
+export function nativeRootConfig({release=false,outDir}={}){
+  const origin=release?releaseConvex:syntheticOrigin;
+  return defineConfig({
   base:"/lauricka-hry/",
   publicDir:false,
-  plugins:[safeSchoolGames,react()],
-  build:{outDir:"dist-cupilupi-native-preview",sourcemap:false,rollupOptions:{input:"cupilupi-root.html"}},
+  define:{
+    __CUPILUPI_RELEASE__:JSON.stringify(release),
+    __CUPILUPI_CONVEX_ORIGIN__:JSON.stringify(origin),
+  },
+  plugins:[safeSchoolGames,react(),...(release?[{
+    name:"exact-cupilupi-release-entry",
+    transformIndexHtml(html){
+      if(html.split(previewMeta).length!==2)throw new Error("Unrecognized CupiLupi entry");
+      return html.replace(previewMeta,meta("cupilupi-release","cupilupi-pages-release-v1")+"\n  "+meta("cupilupi-convex-url",origin));
+    },
+  }]:[])],
+  build:{outDir:outDir??"dist-cupilupi-native-preview",sourcemap:false,rollupOptions:{input:resolve(sourceRoot,"react/cupilupi-root.html")}},
 });
+}
+
+export default nativeRootConfig();

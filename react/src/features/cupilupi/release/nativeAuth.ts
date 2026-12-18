@@ -7,14 +7,19 @@ import {cupilupiApi,createScopedChildProgress,type CupiSession,type ChildProfile
 type Session=NonNullable<CupiSession>;
 const refresh=makeFunctionReference<"mutation",{refreshToken:string},Awaited<ReturnType<SpaAuthApi["refreshSession"]>>>("auth:refreshSession");
 const revoke=makeFunctionReference<"mutation",{refreshToken:string},null>("auth:signOut");
-export const beginsPreviewEmail=/^cupilupi-signup-[a-z0-9-]{1,48}@example\.invalid$/;
-const previewConvex="https://synthetic-fixture.convex.cloud";
+declare const __CUPILUPI_RELEASE__:boolean;
+declare const __CUPILUPI_CONVEX_ORIGIN__:string;
+const beginsPreviewEmail=/^cupilupi-signup-[a-z0-9-]{1,48}@example\.invalid$/;
+export function acceptsNativeSignupAddress(email:string){
+  return __CUPILUPI_RELEASE__?
+    email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)&&!email.endsWith(".invalid"):
+    beginsPreviewEmail.test(email);
+}
 export const hexProof=/^[0-9a-f]{64}$/;
 
-export function makeNativePreviewAuth(origin:string,storage=new InMemoryStorage()){
-  // This real source build remains a synthetic staging entry. A separately
-  // reviewed production builder must supply an approved, verified environment.
-  if(origin!==previewConvex)throw new Error("Unapproved CupiLupi native preview environment");
+export function makeNativeAuth(origin:string,storage=new InMemoryStorage()){
+  // Runtime metadata cannot redirect this bundle away from its pinned Convex host.
+  if(origin!==__CUPILUPI_CONVEX_ORIGIN__)throw new Error("Unapproved CupiLupi environment");
   const createClient=()=>new ConvexHttpClient(origin,{logger:false});
   const unauth=createClient();
   const auth=new AuthClient({mode:"spa",storage,storageNamespace:"CupiLupiNativeRoot",
@@ -108,7 +113,7 @@ export function makeNativePreviewAuth(origin:string,storage=new InMemoryStorage(
     },
     async signup(email:string,password:string,browserSecret:string){
       await ready;
-      if(active||!beginsPreviewEmail.test(email)||!hexProof.test(browserSecret))return false;
+      if(active||!acceptsNativeSignupAddress(email)||!hexProof.test(browserSecret))return false;
       const result=await unauth.mutation(cupilupiApi.beginParentSignup,{email,password,browserSecret});
       return result.status==="accepted";
     },
@@ -121,4 +126,4 @@ export function makeNativePreviewAuth(origin:string,storage=new InMemoryStorage(
   };
 }
 
-export type NativeAuth=ReturnType<typeof makeNativePreviewAuth>;
+export type NativeAuth=ReturnType<typeof makeNativeAuth>;

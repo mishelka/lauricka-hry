@@ -120,6 +120,7 @@ jobs:
           "$RUNNER_TEMP/cupi-pages-smoke/bin/pip" install playwright==1.62.0
           "$RUNNER_TEMP/cupi-pages-smoke/bin/python" -m playwright install --with-deps chromium
           "$RUNNER_TEMP/cupi-pages-smoke/bin/python" scripts/cupilupi-cutover/test-pages-release-candidate.py public-release
+          CUPILUPI_TEST_PACKAGED_ROOT=1 "$RUNNER_TEMP/cupi-pages-smoke/bin/python" scripts/cupilupi-cutover/test-native-root-preview.py public-release
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
