@@ -98,6 +98,9 @@ export function sealSchoolSources(sourceRoot,code,id) {
     strip("            {stars === 5 && (","          </div>\n          <div className=\"result-actions-nav\">");
     code=swap(code,"        {showRules && renderRulesPanel()}",
       `        <button type="button" className="btn-secondary" aria-expanded={showRules} onClick={()=>setShowRules(prev=>!prev)}><HelpIcon size={20}/> Prehľad vybraných slov po ${letter}</button>\n        {showRules && renderRulesPanel()}`);
+    const reviewedWrite=`updateLevelBestStars('${game}', selectedLevel, best, groups.length`;
+    const withPlayMetadata=reviewedWrite+", { playedStars: stars })";
+    if(code.includes(withPlayMetadata))code=swap(code,withPlayMetadata,reviewedWrite+")");
     code=swap(code,`updateLevelBestStars('${game}', selectedLevel, best, groups.length)`,
       "progressStore.improve(selectedLevel,best,groups.length)");
     code=swap(code,"  const fireworksRef = useRef(null);",
@@ -171,6 +174,9 @@ export function sealSchoolSources(sourceRoot,code,id) {
       '                        aria-label={`Číslica ${i+1}`} aria-pressed={activeDigit===i} disabled={locked}\n                        onClick={() => !locked && setActiveDigit(i)}');
     return code.replaceAll("() => setSelectedLevel(null)","exitLevel");
   }
+  if(is("atomic/IyChoiceButtons.jsx"))return swap(code,
+    "<div className={className}>",
+    '<div className={className} role="group" aria-label="Možnosti odpovede">');
   if(is("atomic/NumericKeypad.jsx"))return swap(code,
     "input, textarea, select, [contenteditable=", ".cupi-child-preview__bar, input, textarea, select, [contenteditable=");
   for(const [file,key,topic,op] of [

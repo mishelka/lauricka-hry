@@ -68,3 +68,27 @@ button:disabled, input:disabled { opacity: .63; cursor: wait; }
 .native-edit-child select { border:1px solid #8a80a8; min-height:44px; padding:8px; border-radius:12px; width:100%; background:white; color:inherit; font:inherit; }
 .native-birthday { margin:0; padding:8px; border:1px solid #bfb0dd; min-inline-size:0; border-radius:12px; }
 .native-birthday > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+
+.native-selected-words .levels-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
+  gap:8px;
+}
+.native-selected-words .level-btn { inline-size:100%; min-block-size:64px; }
+.native-selected-words .level-btn small { display:block; font-size:.75rem; }
+.native-selected-words .level-btn:disabled { opacity:.65; }
+.native-selected-words .result-actions-nav {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+
+.native-selected-words .word-answer-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  max-inline-size:26rem;
+  margin-inline:auto;
+}
+.native-selected-words .word-answer-grid button { min-block-size:56px; font-size:clamp(1.25rem,5vw,2rem); }

@@ -1,6 +1,7 @@
 """Exercise the native source build using only synthetic intercepted requests."""
 import base64
 import json
+import re
 import sys
 import time
 from mimetypes import guess_type
@@ -77,7 +78,8 @@ def route(r):
     elif call=="auth:cupilupiSession" and role=="parent":
         value={"id":id_parent,"role":"parent","email":email}
     elif call=="auth:cupilupiSession" and role=="child":
-        value={"id":id_child,"role":"child","childId":id_profile,"profile":'{"displayName":"Skúšobný hráč","grade":"2"}',"settings":None}
+        value={"id":id_child,"role":"child","childId":id_profile,
+               "profile":json.dumps({"displayName":"Skúšobný hráč","grade":child_grade}),"settings":None}
     elif call=="auth:cupilupiSession" and role=="preschool":
         value={"id":id_preschool,"role":"child","childId":id_preschool_profile,
                "profile":'{"displayName":"Skúšobný predškolák","grade":"preschool"}',"settings":None}
@@ -121,6 +123,13 @@ def route(r):
         assert newer["games"]["player"]["ratanie"]=={"bestStars":4}
         assert newer["games"]["player"]["yi"]["bestStars"]>=score["games"]["player"]["yi"]["bestStars"]
         assert newer["games"]["player"]["obojake"]["bestStars"]>=score["games"]["player"]["obojake"]["bestStars"]
+        for key in word_seed:
+            previous=score["games"]["player"].get(key)
+            saved=newer["games"]["player"].get(key)
+            if key==word_target:
+                assert saved=={"bestStars":5,"levelStars":[5]+word_seed[key]["levelStars"][1:],"levelPlays":[7,2,1]}
+            else:
+                assert saved==previous
         score=newer
         current_revision+=1
         value={"status":"saved","revision":current_revision}
@@ -162,6 +171,10 @@ with sync_playwright() as pw:
         score={"letters":{"upper":{},"lower":{}},"numbers":{"5":3},"games":{"player":{"yi":{"bestStars":2},"obojake":{"bestStars":1},"ratanie":{"bestStars":4}}}}
         current_revision=6
         number_mode=False
+        child_grade="2"
+        word_target=None
+        word_seed={"vybrane"+letter:{"bestStars":4,"levelStars":[2]+[0]*8+[4],"levelPlays":[7,2,1]} for letter in "BMPRSVZ"}
+        score["games"]["player"].update(word_seed)
         preschool_revision=12
         preschool_score={"letters":{"upper":{"A":3},"lower":{}},"numbers":{"5":3},"miniFlowers":None,
           "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
@@ -320,6 +333,60 @@ with sync_playwright() as pw:
         assert score["games"]["player"]["yi"]["bestStars"]==5 and current_revision==8
         assert p.evaluate("localStorage.length")==1 and p.evaluate("sessionStorage.length")==0
         assert p.evaluate("localStorage.getItem('legacy')")==seed
+        if width==1280:
+            assert p.get_by_role("button",name="Vybrané slová po B",exact=True).count()==0
+            p.get_by_role("button",name="Odhlásiť sa",exact=True).click()
+            p.get_by_role("heading",name="Prihlásenie do CupiLupi").wait_for()
+            p.get_by_role("radio",name="Dieťa",exact=True).check()
+            p.locator('[name=identifier]').fill("child.fixture")
+            p.locator('[name=secret]').fill(pin)
+            p.get_by_role("button",name="Prihlásiť sa",exact=True).click()
+            p.get_by_text("Pokrok je načítaný.",exact=True).wait_for()
+            assert p.get_by_role("button",name="Vybrané slová po B",exact=True).count()==0
+            p.get_by_role("button",name="Odhlásiť sa",exact=True).click()
+            p.get_by_role("heading",name="Prihlásenie do CupiLupi").wait_for()
+            child_grade="3"
+            p.get_by_role("radio",name="Dieťa",exact=True).check()
+            p.locator('[name=identifier]').fill("child.fixture")
+            p.locator('[name=secret]').fill(pin)
+            p.get_by_role("button",name="Prihlásiť sa",exact=True).click()
+            p.get_by_text("Pokrok je načítaný.",exact=True).wait_for()
+            p.clock.install()
+            words_full_data={
+                "B":{"b_lina":"y","b_cykel":"i","b_strý":"y","b_ela":"i","b_k":"ý","b_č":"i","b_t":"y","b_eliť":"i","b_vať":"ý","dob_tok":"y","kob_la":"y"},
+                "M":{"m_dlo":"y","m_lý":"i","m_š":"y","m_sa":"i","m_slieť":"y","m_nca":"i","m_liť sa":"ý","m_núta":"i"},
+                "P":{"p_cha":"ý","p_sať":"í","p_tať sa":"ý","p_ť":"i","p_šný":"y","p_stola":"i","p_sk":"y","p_skot":"i"},
+                "R":{"r_ba":"y","r_eka":"i","r_chly":"ý","r_bezľa":"í","r_ža":"y","r_msa":"í","r_ľ":"ý","r_ša":"í"},
+                "S":{"s_n":"y","s_rup":"i","s_r":"y","s_to":"i","s_ty":"ý","s_vý":"i","s_pať":"y","s_la":"i"},
+                "V":{"v_soký":"y","v_dieť":"i","zv_k":"y","v_dlička":"i","v_dra":"y","v_ťaz":"í","jaz_k":"y","v_la":"í"},
+                "Z":{"jaz_k":"y","z_ma":"i","oz_vať sa":"ý","z_vať od únavy":"í","poz_vať":"ý","z_skať":"í","naz_vať":"ý","z_ps":"i"},
+            }
+            first=p.get_by_role("button",name=re.compile(r"^Level 1(?!\d)"))
+            second=p.get_by_role("button",name=re.compile(r"^Level 2(?!\d)"))
+            for letter,expected in words_full_data.items():
+                word_target="vybrane"+letter
+                p.get_by_role("button",name=f"Vybrané slová po {letter}",exact=True).click()
+                assert p.locator(".level-btn").count()==9
+                assert first.is_enabled() and second.is_disabled()
+                assert p.get_by_role("button",name=f"Prehľad vybraných slov po {letter}").is_visible()
+                first.click()
+                remaining=expected.copy()
+                for step in range(1,len(expected)+1):
+                    p.get_by_text(f"Level 1 • Úloha {step}/{len(expected)}",exact=True).wait_for()
+                    word=p.locator(".prompt").inner_text()
+                    p.get_by_role("group",name="Možnosti odpovede").get_by_role("button",name=remaining.pop(word),exact=True).click()
+                    p.clock.run_for(2000)
+                p.get_by_role("heading",name="Koniec hry!").wait_for()
+                assert not remaining and p.locator(".star-gold").count()==5
+                p.get_by_role("button",name="Späť na hry",exact=True).click()
+                p.get_by_text("Pokrok je načítaný.",exact=True).wait_for()
+                assert score["games"]["player"][word_target]["levelStars"]==[5]+word_seed[word_target]["levelStars"][1:]
+                p.get_by_role("button",name=f"Vybrané slová po {letter}",exact=True).click()
+                assert first.get_by_text("★★★★★",exact=True).count()==1 and second.is_enabled()
+                p.get_by_role("button",name="Späť na hry",exact=True).click()
+            assert current_revision==15
+            assert p.evaluate("localStorage.getItem('legacy')")==seed
+            print("1280 px: all seven original third-grade word rounds, separate scores, next levels, and preserved history.")
         assert not unhandled and not errors,(unhandled,errors)
         p.close()
         print(f"{width} px: repo-native entry, activation and parent profile actions, isolated preschool and school results, bundled audio and autoplay recovery, untouched legacy storage.")
