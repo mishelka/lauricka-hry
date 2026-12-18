@@ -31,6 +31,7 @@ jobs:
       - run: npm run test:pin
       - run: node --test ../scripts/cupilupi-cutover/read-family-snapshot.test.mjs
       - run: node --test ../scripts/cupilupi-cutover/staged-route-plan.test.mjs
+      - run: node --test ../scripts/cupilupi-cutover/smoke-preview.test.mjs
       - name: Deploy functions to isolated Convex preview only
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CUPILUPI_CONVEX_PREVIEW_DEPLOY_KEY }}
@@ -46,6 +47,9 @@ jobs:
             *) echo "::error::Not a preview deploy key. No deployment attempted."; exit 1 ;;
           esac
           keyfile="$(mktemp)"
-          trap 'rm -f "$keyfile"' EXIT
+          log="$(mktemp)"
+          trap 'rm -f "$keyfile" "$log"' EXIT
           unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY
-          npx --no-install convex deploy --env-file "$keyfile" --preview-name cupilupi-cutover --typecheck enable
+          NO_COLOR=1 FORCE_COLOR=0 npx --no-install convex deploy --env-file "$keyfile" --preview-name cupilupi-cutover --typecheck enable 2>&1 | tee "$log"
+          env -u CONVEX_DEPLOY_KEY node ../scripts/cupilupi-cutover/smoke-preview.mjs "$log"
+          printf '### Convex preview deployed and guest checks passed\n\nAuthenticated family and save checks have not run.\n' >> "$GITHUB_STEP_SUMMARY"

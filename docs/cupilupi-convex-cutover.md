@@ -31,6 +31,22 @@ and no real profiles. After deployment, run a generated fixture on this
 preview and verify account isolation, resume after reload and revision-safe
 writes; an Actions run without the preview deploy step is not verification.
 
+After the pin-locked CLI completes its named preview deployment, CI checks
+the unauthenticated session and parent profile queries against the URL
+printed by that exact successful command. No user or deployment credential
+is sent by the smoke test. An unrecognized CLI result, unavailable function,
+or unexpected response fails the check; a missing key is explicitly marked
+as not deployed. This is a guest baseline, not authenticated family testing.
+
+With a known seeded test child in the **same** isolated preview, use its ID
+only in `CUPILUPI_PREVIEW_SYNTHETIC_CHILD_ID` and run
+`node scripts/cupilupi-cutover/smoke-preview.mjs <fresh successful preview deploy log> --synthetic-child`.
+This additionally requires a guest read to return null and the attempted
+unauthenticated save of deliberately invalid fixture data to return
+`forbidden` before validation. Never use an ID from a live deployment.
+See [Convex preview deployments](https://docs.convex.dev/production/multiple-deployments)
+and the [public Functions HTTP API](https://docs.convex.dev/http-api).
+
 ## Parent shell fixture (not a release artifact)
 
 Assemble from the confirmed private v77 client checkout using
