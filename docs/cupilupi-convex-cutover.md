@@ -50,11 +50,13 @@ Any changed copy is reported without rewriting the destination.
 - The current frontend assembly is intentionally a non-publishable fixture;
   finish a reviewed public build from the approved app surfaces. No private
   Site bundles or results may be copied unreviewed into the public repo.
-- Parent enrollment with a one-use transfer ticket is tested; ordinary new
-  registration, activation, password reset and adding children still need
-  end-to-end coverage. Sessions currently live in memory; do not persist
-  tokens where the same-origin old game can read them. Verify supported
-  Safari behavior instead of calling re-login automatic.
+- Parent enrollment with a one-use transfer ticket is tested. Password
+  change and one-use recovery now have isolated backend and browser coverage;
+  real Gmail delivery is still disabled and unverified in Convex. Ordinary
+  new registration, activation and adding children still need end-to-end
+  coverage. Sessions currently live in memory; do not persist tokens where
+  the same-origin old game can read them. Verify supported Safari behavior
+  instead of calling re-login automatic.
 - The production deployment is separate from the temporary preview. The
   old game remains on its current deployment. Configure the new production
   runtime before migration, deploy the authenticated transfer adapter in the
@@ -64,6 +66,26 @@ Any changed copy is reported without rewriting the destination.
 - Exercises absent from the partial child fixture, unreviewed game rewards,
   account operations, and missing audio/UX verification must not disappear
   silently from a release.
+
+## Parent passwords
+
+The Convex password flow uses the signed-in parent's current password for
+changes; recovery is initially restricted to the configured existing
+verified mailbox. Reset codes are single-use, stored hashed, expire in
+15 minutes, and are not put in a query string or browser storage. Both
+successful paths revoke that parent's existing sessions without touching
+child accounts or their progress. The test browser exercises request,
+fragment handling, reset, change and sign-out at 360/810/1280 px with
+mocked network. No production mail or mailbox credentials are included.
+
+For an approved Gmail setup, set the Convex-only
+`CUPILUPI_PARENT_RESET_ENABLED`, `CUPILUPI_RESET_RECIPIENT`,
+`CUPILUPI_PUBLIC_URL`, `CUPILUPI_GMAIL_FROM` and scoped OAuth values
+`CUPILUPI_GMAIL_CLIENT_ID`, `CUPILUPI_GMAIL_CLIENT_SECRET`,
+`CUPILUPI_GMAIL_REFRESH_TOKEN`. Never pass those values to GitHub Pages,
+logs, or client assets. Enable the password-mail link in the release build
+only after reviewing the verified production configuration and return URL.
+The fixture flags `--password` and `--password-mail` are not release approval.
 
 ## Parent shell fixture (not a release artifact)
 

@@ -6,6 +6,13 @@ export const cupilupiFamilyTables = {
     ticketHash:v.string(), sourceParent:v.string(), fingerprint:v.string(), email:v.string(),
     expiresAt:v.number(), usedAt:v.optional(v.number())
   }).index("by_ticket",["ticketHash"]),
+  cupilupiParentResetQueue: defineTable({
+    userId:v.id("users"), lastEnqueuedAt:v.number(),
+  }).index("by_user",["userId"]),
+  cupilupiParentReset: defineTable({
+    userId:v.id("users"), digest:v.string(), expiresAt:v.number(),
+    windowStart:v.number(), requestCount:v.number(), usedAt:v.optional(v.number())
+  }).index("by_user",["userId"]).index("by_digest",["digest"]),
   cupilupiChildLogin: defineTable({
     login:v.string(), childId:v.id("cupilupiChildren"), userId:v.id("users"),
     failures:v.number(), windowStart:v.number(),

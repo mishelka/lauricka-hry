@@ -116,7 +116,16 @@ async function main(){
   assert.equal(JSON.parse(saved.progress).numbers["4"],2);
   assert.equal(JSON.parse(saved.progress).games.player.yi.bestStars,5,"Historical school best retained");
   assert.deepEqual(await getProgress(b.id,guardian),{revision:4,progress:children[1].progress});
-  console.log("Hosted synthetic parent + two child accounts, stale receipt recovery, single-use enrollment, cross-child isolation, monotonic save and persistence passed.");
+  const updatedPassword=randomBytes(24).toString("base64url");
+  assert.deepEqual(await mutation("cupilupiPasswords:changeParentPassword",{currentPassword:password,newPassword:updatedPassword},guardian),
+    {status:"changed"},"Hosted password change for the synthetic parent");
+  assert.equal(await query("auth:cupilupiSession",{},guardian),null,"Superseded parent session is revoked");
+  const updatedGuardian=getToken(await mutation("auth:signInCupiLupiParent",{email,password:updatedPassword}));
+  assert.equal((await query("auth:cupilupiSession",{},updatedGuardian))?.role,"parent","New password signs into the parent account");
+  assert.deepEqual(await getProgress(b.id,updatedGuardian),{revision:4,progress:children[1].progress});
+  assert.equal((await query("auth:cupilupiSession",{},secondSession))?.role,"child","Existing child session remains valid");
+  console.log("Hosted synthetic parent + two child accounts, stale receipt recovery, one-use enrollment, isolation, password change, and saves passed.");
+
 }
 try{await main()}catch(e){
   // Assertion values can carry responses. Do not log them, even for synthetic tests.

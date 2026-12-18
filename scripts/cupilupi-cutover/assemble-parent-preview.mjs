@@ -6,7 +6,9 @@ import {createHash} from "node:crypto";
 
 const args=process.argv.slice(2);
 const enrollment=args.includes("--enrollment");
-const [source,bridge,output,cloud,childBuild]=args.filter(arg=>arg!=="--enrollment");
+const passwords=args.includes("--password")||args.includes("--password-mail");
+const passwordMail=args.includes("--password-mail");
+const [source,bridge,output,cloud,childBuild]=args.filter(arg=>!["--enrollment","--password","--password-mail"].includes(arg));
 if(!source||!bridge||!output||!cloud)throw new Error("Expected client artifact, bundled bridge, output and isolated Convex host");
 const backend=new URL(cloud);
 if(backend.protocol!=="https:"||!/^[a-z0-9.-]+\.convex\.cloud$/.test(backend.hostname)||
@@ -95,7 +97,7 @@ check(app,"parent entry");
 await writeFile(resolve(target,"assets","cupi-parent.js"),app);
 
 const html=`<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
-<meta name="cupilupi-convex-preview-url" content="${backend.origin}">${enrollment?'<meta name="cupilupi-preview-enrollment" content="1">':""}<title>CupiLupi – skúšobný rodičovský profil</title>
+<meta name="cupilupi-convex-preview-url" content="${backend.origin}">${passwords?'<meta name="cupi-parent-password" content="1">':""}${passwordMail?'<meta name="cupi-parent-reset-mail" content="1">':""}${enrollment?'<meta name="cupilupi-preview-enrollment" content="1">':""}<title>CupiLupi – skúšobný rodičovský profil</title>
 <link rel="icon" href="./assets/cupilup-DoEDNZ3n.svg">${[...names,...(childCss?[childCss]:[])].filter(n=>n.endsWith(".css")).map(n=>`<link rel="stylesheet" href="./assets/${n}">`).join("")}
 <script type="module" src="./assets/cupi-parent.js"></script></head><body><p role="note">Skúšobná verzia · iba testovacie účty</p><div id="root"></div></body></html>`;
 await writeFile(resolve(target,"index.html"),html);

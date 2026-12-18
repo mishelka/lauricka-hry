@@ -14,6 +14,12 @@ browser_path=sys.argv[2]
 archive_args=[arg for arg in sys.argv[3:] if not arg.startswith("--")]
 archive=Path(archive_args[0]).resolve() if archive_args else None
 edit="--edit" in sys.argv
+password_test="--password" in sys.argv
+new_password="a newly reset fixture password"
+change_password="a different fixture password"
+password_proof="d9"*32
+current_password="a test-only password"
+
 enrollment="--enrollment" in sys.argv
 second_id="z12345678901234567890123456789012"
 ticket="a3"*32
@@ -35,7 +41,7 @@ tokens={"accessToken":access,"refreshToken":"synthetic-refresh-fixture","refresh
 auth={"role":"parent","id":parent,"email":"fixture-parent@example.invalid"}
 
 def route(r):
-    global consumed
+    global consumed,current_password
     url=urlparse(r.request.url)
     path=url.path
     if url.hostname==app_host:
@@ -65,7 +71,7 @@ def route(r):
     token=r.request.headers.get("authorization")
     if call=="auth:signInCupiLupiParent":
         args=request["args"][0]
-        assert args=={"email":auth["email"],"password":"a test-only password"}
+        assert args=={"email":auth["email"],"password":current_password}
         assert not token
         result={"status":"complete","tokens":tokens}
     elif enrollment and call=="auth:enrollCupiLupiParent":
@@ -98,6 +104,22 @@ def route(r):
             assert args=={"displayName":"Nová prezývka","grade":"2","dateOfBirth":"2016-10-27","gender":"girl"}
             profile.update(args)
             result={"status":"saved","child":{"id":child_id,"profile":json.dumps(profile),"settings":'{"avatarId":"bunny"}',"pinUsername":None}}
+    elif password_test and call=="cupilupiPasswords:changeParentPassword" and token=="Bearer "+access:
+        args=request["args"][0]
+        if args["currentPassword"]!=current_password:
+            result={"status":"password"}
+        else:
+            assert args["newPassword"]==change_password
+            current_password=change_password
+            result={"status":"changed"}
+    elif password_test and call=="cupilupiPasswords:requestParentReset" and not token:
+        assert request["args"][0]=={"email":auth["email"]}
+        result={"status":"accepted"}
+    elif password_test and call=="cupilupiPasswords:resetParentPassword" and not token:
+        assert request["args"][0]=={"proof":password_proof,"newPassword":new_password}
+        assert password_proof not in r.request.url
+        current_password=new_password
+        result={"status":"changed"}
     elif call=="auth:signOut":
         result=None
     else:
@@ -108,6 +130,7 @@ def route(r):
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=browser_path,args=["--no-sandbox"])
     for width in (360,810,1280):
+        current_password="a test-only password"
         profile.update({"displayName":"Skúšobné dieťa","grade":"preschool","dateOfBirth":"2016-09-27","gender":"unspecified"})
         page=browser.new_page(viewport={"width":width,"height":720})
         page.set_default_timeout(6000)
@@ -199,6 +222,44 @@ with sync_playwright() as pw:
             assert page.evaluate("sessionStorage.length")==0 and page.evaluate("localStorage.length")==1
             assert page.evaluate("localStorage.getItem('laurickaPlayerV1')")==seed
             assert not blocked,blocked
+        if password_test:
+            page.get_by_role("button",name="Späť na Moje deti").click()
+            page.get_by_text("Správa prístupov",exact=True).click()
+            page.get_by_role("button",name="Zmeniť heslo",exact=True).click()
+            current=page.locator("#parent-password-change-current")
+            fresh=page.locator("#parent-password-change-new")
+            confirm=page.locator("#parent-password-change-confirm")
+            assert current.get_attribute("autocomplete")=="current-password"
+            assert fresh.get_attribute("autocomplete")=="new-password" and fresh.get_attribute("type")=="password"
+            current.fill("a wrong fixture password")
+            fresh.fill(change_password)
+            confirm.fill(change_password)
+            page.get_by_role("button",name="Uložiť nové heslo",exact=True).click()
+            page.get_by_role("alert").get_by_text("Súčasné heslo nie je správne.",exact=True).wait_for()
+            current.fill("a test-only password")
+            fresh.fill(change_password)
+            confirm.fill(change_password)
+            page.get_by_role("button",name="Uložiť nové heslo",exact=True).click()
+            page.get_by_role("heading",name="Heslo je zmenené",exact=True).wait_for()
+            assert current_password==change_password
+            page.get_by_role("button",name="Prihlásiť sa",exact=True).click()
+            page.locator("#family-username").wait_for()
+            page.get_by_role("button",name="Zabudol som heslo",exact=True).click()
+            page.locator("form input[name=email]").fill(auth["email"])
+            page.get_by_role("button",name="Poslať odkaz na obnovu",exact=True).click()
+            page.get_by_role("heading",name="Skontroluj e-mail",exact=True).wait_for()
+            page.goto("https://"+app_host+project+"#reset="+password_proof)
+            page.get_by_role("heading",name="Nastaviť nové heslo",exact=True).wait_for()
+            assert password_proof not in page.url
+            page.locator("#parent-password-reset-new").fill(new_password)
+            page.locator("#parent-password-reset-confirm").fill(new_password)
+            page.get_by_role("button",name="Uložiť nové heslo",exact=True).click()
+            page.get_by_role("heading",name="Heslo je zmenené",exact=True).wait_for()
+            assert current_password==new_password
+            assert not page.evaluate("document.body.innerText.includes("+json.dumps(password_proof)+")")
+            assert page.evaluate("sessionStorage.length")==0 and page.evaluate("localStorage.length")==1
+            assert page.evaluate("localStorage.getItem('laurickaPlayerV1')")==seed
+            assert not blocked,blocked
         if archive:
             page.goto("https://"+app_host+project+"old/")
             stored_score=page.locator(".btn-menu-yi")
@@ -209,6 +270,6 @@ with sync_playwright() as pw:
             page.get_by_text("Mäkká alebo Tvrdá spoluhláska?",exact=True).wait_for(timeout=6000)
             assert not blocked,blocked
         print(width,"px: existing parent shell, scoped backend fixture, untouched legacy storage"+
-              (" and archive score/browser route" if archive else " with protected editing" if edit else " with one-use enrollment and both profiles" if enrollment else ""))
+              (" and archive score/browser route" if archive else " with protected editing" if edit else " with one-use enrollment and both profiles" if enrollment else " with password change and simulated recovery mail" if password_test else ""))
         page.close()
     browser.close()

@@ -257,3 +257,84 @@ it("re-stages only an unpromoted receipt and invalidates the old enrollment afte
   expect(await t.query(anyApi.cupilupiFamily.verifyPromotedFamily,{sourceParent:snapshot.sourceParent,fingerprint:latest.fingerprint}))
     .toEqual({status:"verified",childCount:2});
 });
+
+it("changes just the verified parent's password and revokes older parent sessions",async()=>{
+  const t=convexTest(schema,modules);
+  registerCore(t);
+  registerPassword(t);
+  registerPassword(t,"portablePinPassword");
+  registerUsername(t);
+  const email="parent-change@example.invalid",password="Original parent password 347",ticket="52".repeat(32);
+  await t.mutation(anyApi.cupilupiEnrollment.receiveFamilyMigration,
+    {manifest:{...snapshot,fingerprint},email,ticketHash:createHash("sha256").update(ticket).digest("hex")});
+  const first=await t.mutation(anyApi.auth.enrollCupiLupiParent,{ticket,password});
+  const second=await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password});
+  if(first.status!=="complete"||second.status!=="complete")throw new Error("Missing test sessions");
+  const guardian=t.withIdentity(sessionIdentity(first.tokens));
+  const otherSession=t.withIdentity(sessionIdentity(second.tokens));
+  const kids=await guardian.query(anyApi.cupilupiFamily.guardianChildren,{});
+  const id=kids[0].id;
+  expect(await guardian.mutation(anyApi.auth.setCupiLupiChildPin,
+    {childId:id,login:"child-change",pin:"5834",guardianPassword:password})).toEqual({status:"saved"});
+  const child=await t.mutation(anyApi.auth.signInCupiLupiChild,{login:"child-change",pin:"5834"});
+  if(child.status!=="complete")throw new Error("Missing child session");
+  const childScope=t.withIdentity(sessionIdentity(child.tokens));
+  const args={currentPassword:password,newPassword:"Different parent password 935"};
+  expect(await t.mutation(anyApi.cupilupiPasswords.changeParentPassword,args)).toEqual({status:"forbidden"});
+  expect(await childScope.mutation(anyApi.cupilupiPasswords.changeParentPassword,args)).toEqual({status:"forbidden"});
+  expect(await guardian.mutation(anyApi.cupilupiPasswords.changeParentPassword,{...args,currentPassword:"Wrong parent password 789"}))
+    .toEqual({status:"password"});
+  expect(await guardian.mutation(anyApi.cupilupiPasswords.changeParentPassword,args)).toEqual({status:"changed"});
+  for(const scope of [guardian,otherSession]){
+    expect(await scope.query(anyApi.auth.cupilupiSession,{})).toBeNull();
+    expect(await scope.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual([]);
+  }
+  expect(await childScope.query(anyApi.auth.cupilupiSession,{})).toMatchObject({role:"child",childId:id});
+  const fresh=await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password:args.newPassword});
+  if(fresh.status!=="complete")throw new Error("Updated password did not establish a session");
+  const allowAnotherAttempt=vi.spyOn(Date,"now").mockReturnValue(Date.now()+61_000);
+  try{
+    expect(await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password})).toMatchObject({status:"error"});
+  }finally{allowAnotherAttempt.mockRestore();}
+  expect(await t.withIdentity(sessionIdentity(fresh.tokens)).query(anyApi.cupilupiFamily.guardianChildren,{})).toHaveLength(2);
+});
+
+it("limits recovery to the verified mailbox and consumes the proof once",async()=>{
+  const t=convexTest(schema,modules);
+  registerCore(t);
+  registerPassword(t);
+  registerUsername(t);
+  const email="parent-reset@example.invalid",password="Original parent password 789",ticket="48".repeat(32);
+  vi.stubEnv("CUPILUPI_RESET_RECIPIENT",email);
+  vi.stubEnv("CUPILUPI_PARENT_RESET_ENABLED","1");
+  // No Gmail credentials; the public request must not schedule actual delivery.
+  expect(await t.mutation(anyApi.cupilupiPasswords.requestParentReset,{email})).toEqual({status:"accepted"});
+  expect(await t.mutation(anyApi.cupilupiPasswords.requestParentReset,{email:"unrelated@example.invalid"})).toEqual({status:"accepted"});
+  await t.mutation(anyApi.cupilupiEnrollment.receiveFamilyMigration,
+    {manifest:{...snapshot,fingerprint},email,ticketHash:createHash("sha256").update(ticket).digest("hex")});
+  const prior=await t.mutation(anyApi.auth.enrollCupiLupiParent,{ticket,password});
+  if(prior.status!=="complete")throw new Error("Missing parent session");
+  const existing=t.withIdentity(sessionIdentity(prior.tokens));
+  expect(await t.mutation(anyApi.cupilupiPasswords.issueReset,{email:"unrelated@example.invalid"})).toBeNull();
+  const proof=await t.mutation(anyApi.cupilupiPasswords.issueReset,{email});
+  expect(proof).toMatch(/^[a-f0-9]{64}$/);
+  expect(await t.mutation(anyApi.cupilupiPasswords.issueReset,{email})).toBeNull();
+  const rows=await t.run(ctx=>ctx.db.query("cupilupiParentReset").collect());
+  expect(rows).toHaveLength(1);
+  expect(rows[0].digest).toBe(createHash("sha256").update(proof).digest("hex"));
+  expect(JSON.stringify(rows)).not.toContain(proof);
+  const newPassword="Replacement after recovery 897";
+  expect(await t.mutation(anyApi.cupilupiPasswords.resetParentPassword,{proof:"34".repeat(32),newPassword})).toEqual({status:"invalid_reset"});
+  expect(await t.mutation(anyApi.cupilupiPasswords.resetParentPassword,{proof,newPassword})).toEqual({status:"changed"});
+  expect(await t.mutation(anyApi.cupilupiPasswords.resetParentPassword,{proof,newPassword})).toEqual({status:"invalid_reset"});
+  expect(await existing.query(anyApi.auth.cupilupiSession,{})).toBeNull();
+  const fresh=await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password:newPassword});
+  if(fresh.status!=="complete")throw new Error("Recovered password did not establish a session");
+  const bound=t.withIdentity(sessionIdentity(fresh.tokens));
+  expect(await bound.query(anyApi.cupilupiFamily.guardianChildren,{})).toHaveLength(2);
+  const expiring=await t.mutation(anyApi.cupilupiPasswords.issueReset,{email});
+  const undo=vi.spyOn(Date,"now").mockReturnValue(Date.now()+15*60_000+100);
+  try{
+    expect(await t.mutation(anyApi.cupilupiPasswords.resetParentPassword,{proof:expiring,newPassword})).toEqual({status:"invalid_reset"});
+  }finally{undo.mockRestore();}
+});

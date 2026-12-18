@@ -131,6 +131,38 @@ export async function familyFetch(path:string,init:RequestInit={}):Promise<Respo
         typeof password!=="string"||password.length<12||password.length>128)return reject(400);
       return await establishSession(()=>ctx.unauth.mutation(cupilupiApi.enrollParent,{ticket,password}),ctx,"parent",init.signal);
     }
+    if(path==="/api/family/request-parent-password-reset"&&method==="POST"){
+      if(document.querySelector('meta[name="cupi-parent-reset-mail"]')?.getAttribute("content")!=="1")return reject(404);
+      const {email}=input();
+      if(typeof email!=="string"||email.trim().length>254||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))return reject(400,"invalid_request");
+      await ctx.unauth.mutation(cupilupiApi.requestParentReset,{email});
+      return end(json({accepted:true},202));
+    }
+    const change=path==="/api/family/change-parent-password";
+    const reset=path==="/api/family/reset-parent-password";
+    if((change||reset)&&method==="POST"){
+      if(document.querySelector('meta[name="cupi-parent-password"]')?.getAttribute("content")!=="1")return reject(404);
+      const {currentPassword,newPassword,confirmPassword,proof}=input();
+      if(typeof newPassword!=="string"||newPassword.length<12||newPassword.length>128||newPassword!==confirmPassword)
+        return reject(400,"invalid_new_password");
+      if(change&&!ctx.token)return reject(403,"forbidden");
+      if(change&&(typeof currentPassword!=="string"||currentPassword.length>128))return reject(403,"incorrect_current_password");
+      if(change&&currentPassword===newPassword)return reject(400,"different_password_required");
+      if(reset&&(typeof proof!=="string"||!/^[a-f0-9]{64}$/.test(proof)))return reject(400,"invalid_reset");
+      const result=change?await ctx.client.mutation(cupilupiApi.changeParentPassword,{currentPassword,newPassword}):
+        await ctx.unauth.mutation(cupilupiApi.resetParentPassword,{proof,newPassword});
+      if(result.status!=="changed"){
+        const messages={invalid:[400,"invalid_new_password"],invalid_reset:[400,"invalid_reset"],
+          forbidden:[403,"forbidden"],password:[403,"incorrect_current_password"],rate:[429,"rate_limited"]} as const;
+        const [status,reason]=messages[result.status];
+        return end(reject(status,reason));
+      }
+      if(!outOfScope(init.signal,ctx.epoch)){
+        sessionEpoch++;lastSession=null;
+        await ctx.auth.signOut();
+      }
+      return json({changed:true});
+    }
     if(!ctx.token)return reject(403);
     if(path==="/api/family/parent-profile"&&method==="GET"){
       const who=await ctx.client.query(cupilupiApi.viewer,{});
