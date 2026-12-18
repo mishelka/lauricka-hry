@@ -1,0 +1,64 @@
+@use "./preschoolTokens" as g;
+
+.root {
+  display: grid;
+  gap: g.$space-m;
+  inline-size: min(100%, 44rem);
+  margin-inline: auto;
+  padding: 0 g.$space-m g.$space-m;
+  text-align: center;
+}
+
+.board {
+  display: grid;
+  justify-items: center;
+  gap: g.$space-s;
+  min-inline-size: 0;
+  padding: g.$space-l;
+}
+
+.hint, .position, .title, .equation, .feedback p { margin: 0; }
+
+.hint { color: #48536e; font-weight: 700; }
+
+.position {
+  color: #48536e;
+  font-weight: 700;
+  padding-block-start: g.$space-xs;
+}
+
+.equation {
+  font-size: clamp(2rem, 11vw, 4rem);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.feedback {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: g.$space-s;
+  min-block-size: g.$grid * 12;
+  font-weight: 800;
+}
+
+@media (max-width: 520px) {
+  .root { padding: 0 g.$space-s g.$space-s; }
+  .board { padding: g.$space-m; }
+}
+@media (max-height: 690px) {
+  .root, .board, .feedback { gap: .5rem; }
+  .board { padding: .75rem; }
+  .feedback { min-block-size: 0; }
+}
+@media (min-width: 600px) and (min-height: 700px) {
+  .root { gap: .75rem; }
+  .board { padding: clamp(1rem, 3dvh, 2rem); }
+  .feedback { min-block-size: 4.75rem; }
+}
+
+@media (max-height: 500px) and (min-width: 400px) {
+  .equation { font-size: clamp(1.75rem, 9dvh, 2.5rem); }
+  .board { padding-block: .5rem; }
+  .feedback { gap: .25rem; }
+}

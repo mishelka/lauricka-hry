@@ -412,3 +412,12 @@ authored quizzes, then signs in again and verifies the score. It also
 asserts pre-existing numbers, other school progress, and the old browser's
 save remain unchanged. Other grades and games are still being connected;
 this source review must not be uploaded as the production root.
+
+The native source also includes the author's Preschool Plus/Mínus round,
+adapted from reviewed Glass game source with the existing scoped arithmetic
+store (no copied private Site assets or saved progress). Its ten problems
+run at preschool level, save only to that child, and preserve the existing
+numbers, letters and school results. The native browser smoke covers the two
+school rounds and a complete separate preschool round at 360/810/1280 px.
+Other preschool games and native parent management still need wiring before
+the actual release candidate can qualify.

@@ -1,0 +1,91 @@
+.mark {
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+.choice { inset: 0; }
+.scene {
+  position: fixed;
+  inset-block-start: max(72px, 16dvh);
+  inset-inline-end: max(24px, calc((100vw - 704px) / 2));
+  z-index: 21;
+  inline-size: 4rem;
+  block-size: 3.5rem;
+}
+.scene .missMark { inset: 50% auto auto 50%; translate: -50% -50%; }
+.scene .sparks > i { --spark-radius: 22px; }
+.sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  > i {
+    --spark-radius: clamp(24px, 7vw, 46px);
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    inline-size: .45rem;
+    block-size: .45rem;
+    border-radius: 50%;
+    background: var(--spark-color, #df9537);
+    animation: letter-spark .72s ease-out both;
+    &[data-direction="0"] { --spark-a: 0deg; }
+    &[data-direction="1"] { --spark-a: 45deg; --spark-color: #4a9ab8; }
+    &[data-direction="2"] { --spark-a: 90deg; --spark-color: #8d5fd0; }
+    &[data-direction="3"] { --spark-a: 135deg; --spark-color: #c94d7a; }
+    &[data-direction="4"] { --spark-a: 180deg; }
+    &[data-direction="5"] { --spark-a: 225deg; --spark-color: #8d5fd0; }
+    &[data-direction="6"] { --spark-a: 270deg; --spark-color: #4a9ab8; }
+    &[data-direction="7"] { --spark-a: 315deg; --spark-color: #c94d7a; }
+  }
+  @media (prefers-reduced-motion: reduce) { display: none; }
+}
+@keyframes letter-spark {
+  from { opacity: 1; transform: translate(-50%, -50%) rotate(var(--spark-a)) translateX(16px) scale(.8); }
+  48% { opacity: 1; }
+  to { opacity: 0; transform: translate(-50%, -50%) rotate(var(--spark-a)) translateX(var(--spark-radius)) scale(.42); }
+}
+
+.missMark {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 1.65rem;
+  block-size: 1.65rem;
+  border-radius: 50%;
+  color: #fff;
+  background: #ad1c38;
+  pointer-events: none;
+  animation: letter-miss .32s ease-out both;
+  > svg { inline-size: 1.1rem; block-size: 1.1rem; }
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+  @media (forced-colors: active) { color: Mark; outline: 1px solid Mark; }
+}
+
+@keyframes letter-miss {
+  from { opacity: 0; transform: scale(.65); }
+  65% { opacity: 1; transform: scale(1.13); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.penCross {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  inline-size: min(1.12em, 78%);
+  block-size: min(1.12em, 92%);
+  overflow: visible;
+  stroke: #c51b39;
+  stroke-width: 4.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  path { stroke-dasharray: 1; animation: draw-pen .2s ease-out both; }
+  path + path { animation-delay: .14s; }
+  @media (prefers-reduced-motion: reduce) { path { animation: none; } }
+  @media (forced-colors: active) { stroke: Mark; }
+}
+@keyframes draw-pen {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}

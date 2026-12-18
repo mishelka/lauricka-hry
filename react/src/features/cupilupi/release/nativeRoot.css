@@ -55,3 +55,8 @@ button:disabled, input:disabled { opacity: .63; cursor: wait; }
 .native-school-game .star-gold { color:#986500; }
 .native-school-game .star-grey { color:#6b6278; }
 .native-school-game svg { inline-size:24px; block-size:24px; }
+.preschool-board { border:1px solid #e1d8f6; border-radius:20px; background:#fff; }
+.native-school-game [data-game-choice] { min-width:44px; }
+.native-school-game [data-game-choice][data-tone="ocean"] { background:#336a83; }
+.native-school-game [data-game-choice][data-tone="mint"] { background:#276b54; }
+.native-school-game [data-game-choice][data-tone="raspberry"] { background:#983853; }

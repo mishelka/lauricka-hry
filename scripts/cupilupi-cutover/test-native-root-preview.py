@@ -18,6 +18,8 @@ seed='{"playerName":"OLD-SCORE-FIXTURE","games":{"yi":{"bestStars":4}}}'
 id_parent="parent-fixture-native"
 id_child="child-fixture-native"
 id_profile="g12345678901234567890123456789012"
+id_preschool="preschool-fixture-native"
+id_preschool_profile="m12345678901234567890123456789012"
 email="cupilupi-signup-native@example.invalid"
 password="Native fixture password only"
 pin="4627"
@@ -35,14 +37,15 @@ def tokens(id):
 
 parent_token=tokens(id_parent)
 child_token=tokens(id_child)
-roles={"Bearer "+parent_token["accessToken"]:"parent","Bearer "+child_token["accessToken"]:"child"}
+preschool_token=tokens(id_preschool)
+roles={"Bearer "+parent_token["accessToken"]:"parent","Bearer "+child_token["accessToken"]:"child","Bearer "+preschool_token["accessToken"]:"preschool"}
 confirmed=True
 score={"letters":{"upper":{},"lower":{}},"numbers":{"5":3},"games":{"player":{"yi":{"bestStars":2},"obojake":{"bestStars":1},"ratanie":{"bestStars":4}}}}
 current_revision=6
 
 
 def route(r):
-    global confirmed,score,current_revision
+    global confirmed,score,current_revision,preschool_score,preschool_revision
     url=urlsplit(r.request.url)
     assert proof not in r.request.url and proof not in (r.request.headers.get("referer") or "")
     if url.netloc=="cupilupi-fixture.invalid":
@@ -65,12 +68,15 @@ def route(r):
         assert role is None and args=={"email":email,"password":password}
         value={"status":"complete","tokens":parent_token} if confirmed else {"status":"error","userError":{"error":"INVALID_CREDENTIALS"}}
     elif call=="auth:signInCupiLupiChild":
-        assert role is None and args["pin"]==pin and args["login"] in {"child.fixture","wrong.role"}
-        value={"status":"complete","tokens":child_token if args["login"]=="child.fixture" else parent_token}
+        assert role is None and args["pin"]==pin and args["login"] in {"child.fixture","wrong.role","preschool.fixture"}
+        value={"status":"complete","tokens":child_token if args["login"]=="child.fixture" else preschool_token if args["login"]=="preschool.fixture" else parent_token}
     elif call=="auth:cupilupiSession" and role=="parent":
         value={"id":id_parent,"role":"parent","email":email}
     elif call=="auth:cupilupiSession" and role=="child":
         value={"id":id_child,"role":"child","childId":id_profile,"profile":'{"displayName":"Skúšobný hráč","grade":"2"}',"settings":None}
+    elif call=="auth:cupilupiSession" and role=="preschool":
+        value={"id":id_preschool,"role":"child","childId":id_preschool_profile,
+               "profile":'{"displayName":"Skúšobný predškolák","grade":"preschool"}',"settings":None}
     elif call=="cupilupiFamily:guardianChildren" and role=="parent":
         assert args=={}
         value=[{"id":id_profile,"profile":'{"displayName":"Skúšobný hráč","grade":"2"}',"settings":None,
@@ -88,8 +94,19 @@ def route(r):
         score=newer
         current_revision+=1
         value={"status":"saved","revision":current_revision}
+    elif call=="cupilupiFamily:childProgress" and role=="preschool":
+        assert args=={"childId":id_preschool_profile}
+        value={"revision":preschool_revision,"progress":json.dumps(preschool_score)}
+    elif call=="cupilupiFamily:saveChildProgress" and role=="preschool":
+        assert args["childId"]==id_preschool_profile and args["expectedRevision"]==preschool_revision
+        newer=json.loads(args["progress"])
+        for key in ("letters","numbers","miniFlowers","games"):
+            assert newer[key]==preschool_score[key]
+        preschool_score=newer
+        preschool_revision+=1
+        value={"status":"saved","revision":preschool_revision}
     elif call=="auth:signOut":
-        assert args["refreshToken"] in {parent_token["refreshToken"],child_token["refreshToken"]}
+        assert args["refreshToken"] in {parent_token["refreshToken"],child_token["refreshToken"],preschool_token["refreshToken"]}
         value=None
     elif call=="auth:activateCupiLupiParentSignup":
         assert role is None and args=={"proof":proof,"password":password}
@@ -106,6 +123,10 @@ with sync_playwright() as pw:
         confirmed=False
         score={"letters":{"upper":{},"lower":{}},"numbers":{"5":3},"games":{"player":{"yi":{"bestStars":2},"obojake":{"bestStars":1},"ratanie":{"bestStars":4}}}}
         current_revision=6
+        preschool_revision=12
+        preschool_score={"letters":{"upper":{"A":3},"lower":{}},"numbers":{"5":3},"miniFlowers":None,
+          "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
+          "games":{"player":{}}}
         p=browser.new_page(viewport={"width":width,"height":740})
         p.set_default_timeout(6500)
         p.route("**/*",route)
@@ -165,9 +186,31 @@ with sync_playwright() as pw:
         p.get_by_text("Najviac hviezd: 5/5 ★",exact=True).wait_for()
         if capture and width==810:
             p.screenshot(path=capture,full_page=True,animations="disabled")
+        p.get_by_role("button",name="Odhlásiť sa",exact=True).click()
+        p.get_by_role("heading",name="Prihlásenie do CupiLupi").wait_for()
+        p.get_by_role("radio",name="Dieťa",exact=True).check()
+        p.locator('[name=identifier]').fill("preschool.fixture")
+        p.locator('[name=secret]').fill(pin)
+        p.get_by_role("button",name="Prihlásiť sa",exact=True).click()
+        assert p.get_by_role("button",name="Mäkké či tvrdé?",exact=True).count()==0
+        p.get_by_role("button",name="Plus a mínus",exact=True).click()
+        for i in range(10):
+            p.get_by_text(f"Príklad {i+1} z 10",exact=True).wait_for()
+            expr=p.locator('h2[aria-live="polite"]')
+            terms=expr.inner_text().split()
+            assert terms[1]=="+"
+            count=int(terms[0])+int(terms[2])
+            p.get_by_role("group",name="Možnosti odpovede").get_by_role("button",name=str(count),exact=True).click()
+            p.get_by_role("button",name="Hotovo" if i==9 else "Ďalší príklad",exact=True).click()
+        p.get_by_role("heading",name="Kolo je hotové!").wait_for()
+        p.get_by_role("button",name="Späť na hry",exact=True).click()
+        p.get_by_text("Pokrok je načítaný.",exact=True).wait_for()
+        assert preschool_revision>12 and preschool_score["math"]["plus"]==10
+        assert preschool_score["math"]["consecutiveRounds"]==1 and not preschool_score["math"]["minusUnlocked"]
+        assert score["games"]["player"]["yi"]["bestStars"]==5 and current_revision==8
         assert p.evaluate("localStorage.length")==1 and p.evaluate("sessionStorage.length")==0
         assert p.evaluate("localStorage.getItem('legacy')")==seed
         assert not unhandled and not errors,(unhandled,errors)
         p.close()
-        print(f"{width} px: repo-native entry, activation, two real school games saved and reopened through a scoped child session, unchanged legacy storage.")
+        print(f"{width} px: repo-native entry, activation, school rounds and preschool addition saved in their own child profiles and legacy storage unchanged.")
     browser.close()
