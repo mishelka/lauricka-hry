@@ -133,30 +133,46 @@ async function main(){
   assert.equal((await query("auth:cupilupiSession",{},updatedGuardian))?.role,"parent","New password signs into the parent account");
   assert.deepEqual(await getProgress(b.id,updatedGuardian),{revision:4,progress:children[1].progress});
   assert.equal((await query("auth:cupilupiSession",{},secondSession))?.role,"child","Existing child session remains valid");
-  check="child creation denies a child session";
+  // Independent disposable family: the earlier regression intentionally does
+  // several password-backed operations in seconds and exhausts this parent's
+  // hosted password verifier quota. Never lift that production rate limit.
+  check="enroll independent child-creation fixture";
+  const addFamilySource=sourceParent+"-add-child",addEmail=addFamilySource+"@example.invalid";
+  const addProof=randomBytes(32).toString("hex"),addPassword=randomBytes(24).toString("base64url");
+  const addManifest={sourceParent:addFamilySource,children,
+    fingerprint:hash(JSON.stringify({sourceParent:addFamilySource,children}))};
+  cli("Stage synthetic family for child creation",["run","cupilupiEnrollment:receiveFamilyMigration",JSON.stringify({
+    manifest:addManifest,email:addEmail,ticketHash:hash(addProof),
+  })]);
+  const secondGuardian=getToken(await mutation("auth:enrollCupiLupiParent",{ticket:addProof,password:addPassword}));
+  const secondRoster=await query("cupilupiFamily:guardianChildren",{},secondGuardian);
   const childInput={requestId:randomBytes(16).toString("hex"),displayName:"Synthetic C",
-    dateOfBirth:null,grade:"preschool",gender:"unspecified",guardianPassword:updatedPassword};
+    dateOfBirth:null,grade:"preschool",gender:"unspecified",guardianPassword:addPassword};
   const addChild=(args,token)=>mutation("cupilupiChildren:addChild",args,token);
+  check="child creation denies a child session";
   assert.deepEqual(await addChild(childInput,secondSession),{status:"forbidden"});
   check="child creation with current parent password";
-  const created=await addChild(childInput,updatedGuardian);
+  const created=await addChild(childInput,secondGuardian);
   if(created?.status!=="created"){
     const known=["unavailable","forbidden","invalid","password","rate","limit","unchanged"];
     throw new Error("Expected child creation; got "+(known.includes(created?.status)?created.status:"unexpected status"));
   }
   check="child creation retry";
-  assert.deepEqual(await addChild(childInput,updatedGuardian),{status:"unchanged",childId:created.childId});
+  assert.deepEqual(await addChild(childInput,secondGuardian),{status:"unchanged",childId:created.childId});
   check="new child and untouched sibling readback";
-  const afterAdd=await query("cupilupiFamily:guardianChildren",{},updatedGuardian);
+  const afterAdd=await query("cupilupiFamily:guardianChildren",{},secondGuardian);
   assert.equal(afterAdd.length,3);
   assert.equal(afterAdd.find(c=>c.id===created.childId)?.pinUsername,null);
-  assert.equal((await getProgress(created.childId,updatedGuardian))?.revision,0);
-  assert.deepEqual(await getProgress(a.id,updatedGuardian),saved);
-  assert.deepEqual(await getProgress(b.id,updatedGuardian),{revision:4,progress:children[1].progress});
-  check="old parent password cannot add a child";
-  const rejected=await addChild({...childInput,requestId:randomBytes(16).toString("hex"),guardianPassword:password},updatedGuardian);
+  assert.equal((await getProgress(created.childId,secondGuardian))?.revision,0);
+  assert.deepEqual(afterAdd.filter(c=>c.id!==created.childId),secondRoster);
+  for(const record of children){
+    const fixture=secondRoster.find(c=>c.profile===record.profile);
+    assert.deepEqual(await getProgress(fixture.id,secondGuardian),{revision:record.revision,progress:record.progress});
+  }
+  check="wrong parent password cannot add a child";
+  const rejected=await addChild({...childInput,requestId:randomBytes(16).toString("hex"),guardianPassword:password},secondGuardian);
   assert.ok(rejected?.status==="password"||rejected?.status==="rate");
-  assert.equal((await query("cupilupiFamily:guardianChildren",{},updatedGuardian)).length,3);
+  assert.equal((await query("cupilupiFamily:guardianChildren",{},secondGuardian)).length,3);
   console.log("Hosted synthetic parent + two child accounts, stale receipt recovery, one-use enrollment, isolation, password change, saves and reauthenticated child creation passed.");
 
 }
