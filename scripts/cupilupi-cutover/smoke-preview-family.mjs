@@ -31,8 +31,11 @@ async function main(){
     if(call.status!==0)throw new Error(label+" failed for the isolated preview");
     return call.stdout.trim();
   };
-  if(!new RegExp("^https://dashboard\\.convex\\.dev/t/[a-z0-9_-]+/[a-z0-9_-]+/"+target+"/?$","i")
-    .test(cli("Preview attestation",["dashboard","--no-open"])))
+  const dashboard=new URL(cli("Preview attestation",["dashboard","--no-open"]));
+  const parts=dashboard.pathname.split("/").filter(Boolean);
+  const targetMatches=(parts[0]==="d"&&parts.length===2&&parts[1]===target)||
+    (parts[0]==="t"&&parts.length===4&&parts[3]===target);
+  if(dashboard.origin!=="https://dashboard.convex.dev"||dashboard.search||dashboard.hash||!targetMatches)
     throw new Error("Preview CLI target differs from the attested deployment");
   const list=cli("Preview configuration inspection",["env","list"]);
   if(!/\bPORTABLE_PIN_PEPPER\b/.test(list))
