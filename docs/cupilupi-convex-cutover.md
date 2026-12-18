@@ -385,3 +385,20 @@ without fetching it, and dummy activation in a fresh browser context. A dry
 run at 360/810/1280 px used throwaway new-root markup and the reviewed old
 app builds to verify the gate, not to qualify the missing new production UI.
 The throwaway new-root markup is never a commit, uploaded artifact or fallback.
+
+## Repository-native root review
+
+`cd react && npx vite build --config vite.cupilupi-root.config.mjs` now builds
+an authored CupiLupi entry from this repository, without using the deployed
+private Site, copying its bundle or mounting any real-user fixture. The
+root currently gives distinct parent and child logins, a scoped roster or
+own progress read, and a fresh-window email confirmation form. It refuses to
+bind to a different or live Convex URL during this review. An offline test
+`test-native-root-preview.py` at 360/810/1280 px exercises activation, both
+roles, wrong-role rejection, sign-out and separation from legacy storage.
+
+This authored entry is still incomplete. Before it can satisfy the exact
+Pages gate, wire the release-capable approved Convex entry, full game
+catalog and progress flows, full reviewed parent navigation/Profile features
+and actual account email delivery. Its present test output is never a
+deployable root, and the original game remains the public default.

@@ -1,0 +1,47 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #242046;
+  background: #f1ecff;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.cupi-native {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vw, 40px);
+  background: radial-gradient(ellipse at 85% 20%, #e1d7fb, transparent 70%), #f5f2ff;
+}
+.cupi-card {
+  width: min(100%, 464px);
+  padding: clamp(16px, 5vw, 32px);
+  border: 1px solid #e1d8f6;
+  border-radius: 24px;
+  background: #ffffffed;
+  box-shadow: 0 16px 40px #362a651c;
+}
+.cupi-brand { display:block; max-width:100%; height:auto; }
+.preview-label { color: #584f71; margin: 8px 0; font-size: .9rem; }
+h1 { margin: 16px 0; font-size: clamp(1.45rem, 5vw, 2rem); }
+h2 { font-size: 1.2rem; }
+form { display: grid; gap: 12px; }
+form label { display: grid; gap: 4px; font-weight: 650; }
+input:not([type=radio]), button {
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+}
+input:not([type=radio]) {
+  width: 100%; min-width: 0; border: 1px solid #8a80a8; background: white; color: inherit;
+}
+button { border: 1px solid transparent; background: #51449a; color: white; cursor: pointer; }
+button.quiet { color: #413581; background: transparent; text-align: left; }
+button:disabled, input:disabled { opacity: .63; cursor: wait; }
+:focus-visible { outline: 3px solid #286f87; outline-offset: 3px; }
+.secret-toggle { justify-self: start; font-size: .9rem; }
+.roles { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; padding: 8px; border: 1px solid #bfb0dd; border-radius: 12px; }
+.roles label { display: flex; align-items: center; gap: 4px; min-height: 44px; padding-inline: 8px; border-radius: 8px; cursor: pointer; }
+.roles label:has(input:checked) { background: #ede6ff; font-weight: 750; }
+.error { color: #a2233e; }

@@ -1,0 +1,85 @@
+import {AuthClient,InMemoryStorage} from "@convex-dev/auth/browser";
+import type {SpaAuthApi} from "@convex-dev/auth/browser";
+import {ConvexHttpClient} from "convex/browser";
+import {makeFunctionReference} from "convex/server";
+import {cupilupiApi,type CupiSession} from "../convexTransport";
+
+type Session=NonNullable<CupiSession>;
+const refresh=makeFunctionReference<"mutation",{refreshToken:string},Awaited<ReturnType<SpaAuthApi["refreshSession"]>>>("auth:refreshSession");
+const revoke=makeFunctionReference<"mutation",{refreshToken:string},null>("auth:signOut");
+export const beginsPreviewEmail=/^cupilupi-signup-[a-z0-9-]{1,48}@example\.invalid$/;
+const previewConvex="https://synthetic-fixture.convex.cloud";
+export const hexProof=/^[0-9a-f]{64}$/;
+
+export function makeNativePreviewAuth(origin:string,storage=new InMemoryStorage()){
+  // This real source build remains a synthetic staging entry. A separately
+  // reviewed production builder must supply an approved, verified environment.
+  if(origin!==previewConvex)throw new Error("Unapproved CupiLupi native preview environment");
+  const createClient=()=>new ConvexHttpClient(origin,{logger:false});
+  const unauth=createClient();
+  const auth=new AuthClient({mode:"spa",storage,storageNamespace:"CupiLupiNativeRoot",
+    authApi:{refreshSession:refreshToken=>unauth.mutation(refresh,{refreshToken}),
+      signOut:async refreshToken=>{await unauth.mutation(revoke,{refreshToken});}}});
+  const ready=auth.init();
+  let active:Session|null=null,epoch=0,signing=false;
+  async function scoped(){
+    await ready;
+    const token=await auth.fetchAccessToken({forceRefreshToken:false});
+    if(!token||!active)throw new Error("Session no longer available");
+    const client=createClient();client.setAuth(token);
+    const observed=epoch,account=active;
+    return {client,account,inScope:()=>observed===epoch&&active?.id===account.id};
+  }
+  return {
+    async login(identifier:string,secret:string,role:Session["role"]):Promise<Session|null>{
+      await ready;
+      if(signing||active)return null;
+      signing=true;const observed=epoch;
+      try{
+        const reply=role==="parent"?await unauth.mutation(cupilupiApi.signInParent,{email:identifier,password:secret}):
+          await unauth.mutation(cupilupiApi.signInChild,{login:identifier,pin:secret});
+        if(reply.status!=="complete")return null;
+        const discard=()=>unauth.mutation(revoke,{refreshToken:reply.tokens.refreshToken}).catch(()=>null);
+        const client=createClient();client.setAuth(reply.tokens.accessToken);
+        let account:CupiSession;
+        try{account=await client.query(cupilupiApi.viewer,{});}catch(e){await discard();throw e;}
+        if(account?.role!==role||account.id!==reply.tokens.userId||observed!==epoch){await discard();return null;}
+        await auth.setSession(reply.tokens);
+        if(observed!==epoch){await auth.signOut().catch(()=>null);return null;}
+        return active=account;
+      }finally{signing=false;}
+    },
+    async logout(){
+      const stale=active;active=null;epoch++;
+      if(stale)await auth.signOut();
+    },
+    async children(){
+      const session=await scoped();
+      if(session.account.role!=="parent")throw new Error("Not the parent");
+      const roster=await session.client.query(cupilupiApi.children,{});
+      if(!session.inScope())throw new Error("Session changed");
+      return roster;
+    },
+    async ownProgress(){
+      const session=await scoped();
+      if(session.account.role!=="child")throw new Error("Not the child");
+      const progress=await session.client.query(cupilupiApi.progress,{childId:session.account.childId});
+      if(!session.inScope())throw new Error("Session changed");
+      return progress;
+    },
+    async signup(email:string,password:string,browserSecret:string){
+      await ready;
+      if(active||!beginsPreviewEmail.test(email)||!hexProof.test(browserSecret))return false;
+      const result=await unauth.mutation(cupilupiApi.beginParentSignup,{email,password,browserSecret});
+      return result.status==="accepted";
+    },
+    async activate(proof:string,confirmation:{browserSecret?:string;password?:string}){
+      await ready;
+      if(active||!hexProof.test(proof))return false;
+      const result=await unauth.mutation(cupilupiApi.activateParentSignup,{proof,...confirmation});
+      return result.status==="activated";
+    },
+  };
+}
+
+export type NativeAuth=ReturnType<typeof makeNativePreviewAuth>;

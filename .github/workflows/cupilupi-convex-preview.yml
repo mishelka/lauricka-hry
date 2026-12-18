@@ -6,6 +6,8 @@ on:
       - '.github/workflows/cupilupi-convex-preview.yml'
       - 'react/convex/**'
       - 'react/src/features/cupilupi/**'
+      - 'react/cupilupi-root.html'
+      - 'react/vite.cupilupi-root.config.mjs'
       - 'react/tests/cupilupi*'
       - 'scripts/cupilupi-cutover/**'
 permissions:
@@ -29,6 +31,7 @@ jobs:
           cache-dependency-path: react/package-lock.json
       - run: npm ci
       - run: npm run test:pin
+      - run: npx --no-install vite build --config vite.cupilupi-root.config.mjs
       - run: node --test ../scripts/cupilupi-cutover/read-family-snapshot.test.mjs
       - run: node --test ../scripts/cupilupi-cutover/private-family-migration-route.test.mjs
       - run: node --test ../scripts/cupilupi-cutover/staged-route-plan.test.mjs
