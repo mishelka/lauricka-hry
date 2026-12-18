@@ -41,7 +41,7 @@ button.primary[data-game-primary] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: g.$bold g.$small/1.2 g.$font;
+  font: g.$bold #{g.$small}/1.2 g.$font;
   border-radius: g.$radius-pill;
   min-block-size: 3.5rem;
   inline-size: fit-content;

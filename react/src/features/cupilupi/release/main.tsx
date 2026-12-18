@@ -1,9 +1,10 @@
 import {createRoot} from "react-dom/client";
 import {useEffect,useRef,useState,type FormEvent,type InputHTMLAttributes} from "react";
 import {beginsPreviewEmail,hexProof,makeNativePreviewAuth,type NativeAuth} from "./nativeAuth";
-import type {CupiChild,CupiSession} from "../convexTransport";
+import type {CupiSession} from "../convexTransport";
 import "./nativeRoot.css";
 import {NativeSchoolGames} from "./NativeSchoolGames";
+import {NativeParentProfile} from "./NativeParentProfile";
 import {activationBrand} from "../../../../convex/cupilupiActivationBrand";
 
 type Session=NonNullable<CupiSession>;
@@ -22,20 +23,6 @@ function Secret({label,...props}:InputHTMLAttributes<HTMLInputElement>&{label:st
       {shown?"Skryť":"Zobraziť"} {label.toLowerCase()}
     </button>
   </label>;
-}
-function labelOf(raw:string) {
-  try{const p=JSON.parse(raw);return typeof p?.displayName==="string"?p.displayName:typeof p?.name==="string"?p.name:"Detský profil";}
-  catch{return "Detský profil";}
-}
-function ParentRoster({api}:{api:NativeAuth}) {
-  const [roster,setRoster]=useState<CupiChild[]|null>(null),[failed,setFailed]=useState(false);
-  useEffect(()=>{
-    let live=true;void api.children().then(c=>{if(live)setRoster(c);}).catch(()=>{if(live)setFailed(true);});
-    return()=>{live=false;};
-  },[api]);
-  return <><h2>Moje deti</h2>{failed?<p role="alert">Profily sa nepodarilo načítať.</p>:roster===null?<p role="status">Načítavam profily…</p>:
-    roster.length?<ul>{roster.map(c=><li key={c.id}><strong>{labelOf(c.profile)}</strong> {c.pinUsername?"· PIN nastavený":""}</li>)}</ul>:
-    <p>K tomuto účtu zatiaľ nie je pripojený žiadny detský profil.</p>}</>;
 }
 function Root({api,first}:{api:NativeAuth;first:{proof:string}|null}){
   const [screen,setScreen]=useState<Screen>(first?(first.proof?"activate":"expired"):"login");
@@ -111,20 +98,18 @@ function Root({api,first}:{api:NativeAuth;first:{proof:string}|null}){
     finally{running.current=false;setBusy(false);}
   }
   const logout=async()=>{
-    if(busy)return;
-    setBusy(true);setError("");
+    if(running.current)return;
+    running.current=true;setBusy(true);setError("");
     let failed=false;try{await api.logout();}catch{failed=true;}
-    finally{setAccount(null);go("login");setBusy(false);if(failed)setError("Spojenie sa prerušilo. Zopakuj prihlásenie v novom okne.");}
+    finally{running.current=false;setAccount(null);go("login");setBusy(false);if(failed)setError("Spojenie sa prerušilo. Zopakuj prihlásenie v novom okne.");}
   };
   return <main className="cupi-native"><section className="cupi-card" aria-labelledby="root-heading">
     <img className="cupi-brand" src={"data:image/png;base64,"+activationBrand.base64} alt="CupiLupi" width={164} height={48}/>
     <p className="preview-label">Skúšobná verzia · iba testovacie účty</p>
     <h1 id="root-heading" ref={heading} tabIndex={-1}>{account?(account.role==="parent"?"Rodičovský profil":"Hry"):titles[screen]}</h1>
     {account?(<>
-      {account.role==="parent"?<>
-        <ParentRoster api={api}/>
-        <button className="quiet" type="button" disabled={busy} onClick={()=>void logout()}>Odhlásiť sa</button>
-      </>:<NativeSchoolGames api={api} account={account} onLogout={logout}/>}
+      {account.role==="parent"?<NativeParentProfile api={api} email={account.email} onLogout={logout}/>:
+        <NativeSchoolGames api={api} account={account} onLogout={logout}/>}
     </>):<>
       {screen==="login"&&<fieldset className="roles"><legend>Kto sa prihlasuje?</legend>
         <label><input type="radio" name="role" checked={role==="parent"} onChange={()=>{setRole("parent");setError("");}} disabled={busy}/>Rodič</label>

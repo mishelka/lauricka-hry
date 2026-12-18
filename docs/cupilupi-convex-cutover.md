@@ -421,3 +421,13 @@ numbers, letters and school results. The native browser smoke covers the two
 school rounds and a complete separate preschool round at 360/810/1280 px.
 Other preschool games and native parent management still need wiring before
 the actual release candidate can qualify.
+
+The repository-native parent profile now opens the roster, creates a child
+only after password confirmation, edits the name, numeric date parts,
+grade and gender, and sets a first child PIN in a separate form. No avatar
+details, session credentials or imported progress are read from browser
+storage. The offline browser verifies rejection of a wrong password, a
+retry after an unobserved write with no duplicate child, the exact edited
+date and the separate PIN, with all earlier synthetic role/game checks.
+Changing a previously set PIN and a complete account/security screen are
+separate remaining release tasks.

@@ -18,6 +18,7 @@ seed='{"playerName":"OLD-SCORE-FIXTURE","games":{"yi":{"bestStars":4}}}'
 id_parent="parent-fixture-native"
 id_child="child-fixture-native"
 id_profile="g12345678901234567890123456789012"
+id_new_profile="n12345678901234567890123456789012"
 id_preschool="preschool-fixture-native"
 id_preschool_profile="m12345678901234567890123456789012"
 email="cupilupi-signup-native@example.invalid"
@@ -27,6 +28,9 @@ proof="7a"*32
 calls=[]
 unhandled=[]
 errors=[]
+requests=[]
+managed_profile=None
+managed_pin=None
 
 def encode(o):
     return base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
@@ -45,7 +49,7 @@ current_revision=6
 
 
 def route(r):
-    global confirmed,score,current_revision,preschool_score,preschool_revision
+    global confirmed,score,current_revision,preschool_score,preschool_revision,managed_profile,managed_pin
     url=urlsplit(r.request.url)
     assert proof not in r.request.url and proof not in (r.request.headers.get("referer") or "")
     if url.netloc=="cupilupi-fixture.invalid":
@@ -81,6 +85,32 @@ def route(r):
         assert args=={}
         value=[{"id":id_profile,"profile":'{"displayName":"Skúšobný hráč","grade":"2"}',"settings":None,
                 "sourceKind":"account-child","pinUsername":"child.fixture"}]
+        if managed_profile:
+            value.append({"id":id_new_profile,"profile":json.dumps(managed_profile),"settings":None,
+                          "sourceKind":"account-child","pinUsername":managed_pin})
+    elif call=="cupilupiChildren:addChild" and role=="parent":
+        request=args.pop("requestId")
+        requests.append(request)
+        secret=args.pop("guardianPassword")
+        assert args=={"displayName":"Nový skúšobný profil","grade":"preschool","dateOfBirth":"2019-09-27","gender":"unspecified"}
+        if secret!=password:
+            value={"status":"password"}
+        elif managed_profile is None:
+            managed_profile=args
+            return r.abort()  # Successful write whose response did not reach the UI.
+        else:
+            assert len(set(requests))==1
+            value={"status":"unchanged","childId":id_new_profile}
+    elif call=="auth:updateCupiLupiChildProfile" and role=="parent":
+        assert args.pop("childId")==id_new_profile and args.pop("guardianPassword")==password
+        assert args=={"displayName":"Upravený skúšobný profil","grade":"1","dateOfBirth":"2019-10-27","gender":"girl"}
+        managed_profile=args
+        value={"status":"saved","child":{"id":id_new_profile,"profile":json.dumps(args),"settings":None,
+                                            "sourceKind":"account-child","pinUsername":managed_pin}}
+    elif call=="auth:setCupiLupiChildPin" and role=="parent":
+        assert args=={"childId":id_new_profile,"login":"novy.profil","pin":"5834","guardianPassword":password}
+        managed_pin=args["login"]
+        value={"status":"saved"}
     elif call=="cupilupiFamily:childProgress" and role=="child":
         assert args=={"childId":id_profile}
         value={"revision":current_revision,"progress":json.dumps(score)}
@@ -121,6 +151,9 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=browser_path,args=["--no-sandbox"])
     for width in (360,810,1280):
         confirmed=False
+        managed_profile=None
+        managed_pin=None
+        requests.clear()
         score={"letters":{"upper":{},"lower":{}},"numbers":{"5":3},"games":{"player":{"yi":{"bestStars":2},"obojake":{"bestStars":1},"ratanie":{"bestStars":4}}}}
         current_revision=6
         preschool_revision=12
@@ -145,6 +178,44 @@ with sync_playwright() as pw:
         p.get_by_role("button",name="Prihlásiť sa",exact=True).click()
         p.get_by_role("heading",name="Rodičovský profil",exact=True).wait_for()
         p.get_by_text("Skúšobný hráč",exact=True).wait_for()
+        p.get_by_role("button",name="Pridať dieťa",exact=True).click()
+        form=p.get_by_role("form",name="Pridať dieťa",exact=True)
+        form.locator("[name=displayName]").fill("Nový skúšobný profil")
+        form.locator("[name=grade]").select_option("preschool")
+        form.locator("[name=day]").select_option("27")
+        form.locator("[name=month]").select_option("9")
+        form.locator("[name=year]").select_option("2019")
+        form.locator("[name=guardianPassword]").fill("Wrong fixture parent password")
+        form.get_by_role("button",name="Vytvoriť profil").click()
+        form.get_by_role("alert").get_by_text("Rodičovské heslo nesedí.").wait_for()
+        assert managed_profile is None
+        form.locator("[name=guardianPassword]").fill(password)
+        form.get_by_role("button",name="Vytvoriť profil").click()
+        form.get_by_role("alert").get_by_text("Vytvorenie sa nepodarilo potvrdiť.",exact=False).wait_for()
+        form.locator("[name=guardianPassword]").fill(password)
+        form.get_by_role("button",name="Vytvoriť profil").click()
+        child=p.get_by_role("listitem",name="Nový skúšobný profil")
+        child.get_by_text("27. 9. 2019",exact=False).wait_for()
+        assert len(requests)==3 and len(set(requests))==1
+        child.get_by_role("button",name="Upraviť profil").click()
+        edit=p.get_by_role("form",name="Upraviť profil dieťaťa")
+        edit.locator("[name=displayName]").fill("Upravený skúšobný profil")
+        edit.locator("[name=grade]").select_option("1")
+        edit.locator("[name=month]").select_option("10")
+        edit.locator("[name=gender]").select_option("girl")
+        edit.locator("[name=guardianPassword]").fill(password)
+        edit.get_by_role("button",name="Uložiť zmeny").click()
+        revised=p.get_by_role("listitem",name="Upravený skúšobný profil")
+        revised.get_by_text("27. 10. 2019",exact=False).wait_for()
+        revised.get_by_role("button",name="Nastaviť PIN").click()
+        pin_form=p.get_by_role("form",name="Nastaviť PIN")
+        pin_form.locator("[name=login]").fill("novy.profil")
+        pin_form.locator("[name=pin]").fill("5834")
+        pin_form.locator("[name=confirmPin]").fill("5834")
+        pin_form.locator("[name=guardianPassword]").fill(password)
+        pin_form.get_by_role("button",name="Uložiť PIN").click()
+        revised.get_by_text("novy.profil",exact=True).wait_for()
+        assert p.get_by_role("listitem",name="Skúšobný hráč",exact=True).count()==1
         p.get_by_role("button",name="Odhlásiť sa").click()
         p.get_by_role("heading",name="Prihlásenie do CupiLupi").wait_for()
         p.get_by_role("radio",name="Dieťa",exact=True).check()
@@ -212,5 +283,5 @@ with sync_playwright() as pw:
         assert p.evaluate("localStorage.getItem('legacy')")==seed
         assert not unhandled and not errors,(unhandled,errors)
         p.close()
-        print(f"{width} px: repo-native entry, activation, school rounds and preschool addition saved in their own child profiles and legacy storage unchanged.")
+        print(f"{width} px: repo-native entry, activation and parent profile actions, isolated preschool and school results, untouched legacy storage.")
     browser.close()

@@ -60,3 +60,11 @@ button:disabled, input:disabled { opacity: .63; cursor: wait; }
 .native-school-game [data-game-choice][data-tone="ocean"] { background:#336a83; }
 .native-school-game [data-game-choice][data-tone="mint"] { background:#276b54; }
 .native-school-game [data-game-choice][data-tone="raspberry"] { background:#983853; }
+.native-child-cards { display:grid; gap:8px; padding:0; list-style:none; }
+.native-child-cards li { border:1px solid #e1d8f6; border-radius:16px; padding:12px; }
+.native-child-cards p, .native-child-cards h3 { margin: 0 0 4px; }
+.native-parent-actions { display:flex; flex-wrap:wrap; gap:4px; }
+.native-edit-child h3 { margin:12px 0 0; }
+.native-edit-child select { border:1px solid #8a80a8; min-height:44px; padding:8px; border-radius:12px; width:100%; background:white; color:inherit; font:inherit; }
+.native-birthday { margin:0; padding:8px; border:1px solid #bfb0dd; min-inline-size:0; border-radius:12px; }
+.native-birthday > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }

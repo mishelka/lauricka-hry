@@ -2,7 +2,7 @@ import {AuthClient,InMemoryStorage} from "@convex-dev/auth/browser";
 import type {SpaAuthApi} from "@convex-dev/auth/browser";
 import {ConvexHttpClient} from "convex/browser";
 import {makeFunctionReference} from "convex/server";
-import {cupilupiApi,createScopedChildProgress,type CupiSession} from "../convexTransport";
+import {cupilupiApi,createScopedChildProgress,type CupiSession,type ChildProfileEdit} from "../convexTransport";
 
 type Session=NonNullable<CupiSession>;
 const refresh=makeFunctionReference<"mutation",{refreshToken:string},Awaited<ReturnType<SpaAuthApi["refreshSession"]>>>("auth:refreshSession");
@@ -59,6 +59,27 @@ export function makeNativePreviewAuth(origin:string,storage=new InMemoryStorage(
       const roster=await session.client.query(cupilupiApi.children,{});
       if(!session.inScope())throw new Error("Session changed");
       return roster;
+    },
+    async addChild(input:ChildProfileEdit&{requestId:string;guardianPassword:string}){
+      const session=await scoped();
+      if(session.account.role!=="parent"||!session.inScope())return {status:"forbidden"} as const;
+      const result=await session.client.mutation(cupilupiApi.addChild,input);
+      if(!session.inScope())return {status:"forbidden"} as const;
+      return result;
+    },
+    async updateChild(input:ChildProfileEdit&{childId:string;guardianPassword:string}){
+      const session=await scoped();
+      if(session.account.role!=="parent"||!session.inScope())return {status:"forbidden"} as const;
+      const result=await session.client.mutation(cupilupiApi.editChild,input);
+      if(!session.inScope())return {status:"forbidden"} as const;
+      return result;
+    },
+    async setChildPin(input:{childId:string;login:string;pin:string;guardianPassword:string}){
+      const session=await scoped();
+      if(session.account.role!=="parent"||!session.inScope())return {status:"error",userError:{error:"FORBIDDEN"}} as const;
+      const result=await session.client.mutation(cupilupiApi.setChildPin,input);
+      if(!session.inScope())return {status:"error",userError:{error:"FORBIDDEN"}} as const;
+      return result;
     },
     childProgressPort(account:Extract<Session,{role:"child"}>){
       const observed=epoch;
