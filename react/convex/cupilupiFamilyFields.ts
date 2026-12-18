@@ -5,7 +5,14 @@ export const cupilupiFamilyTables = {
   cupilupiParentEnrollment: defineTable({
     ticketHash:v.string(), sourceParent:v.string(), fingerprint:v.string(), email:v.string(),
     expiresAt:v.number(), usedAt:v.optional(v.number())
-  }).index("by_ticket",["ticketHash"]),
+  }).index("by_ticket",["ticketHash"]).index("by_email",["email"]),
+  cupilupiSignupPending: defineTable({
+    userId:v.id("users"),email:v.string(),browserHash:v.string(),emailProofHash:v.string(),
+    expiresAt:v.number(),failures:v.number(),usedAt:v.optional(v.number())
+  }).index("by_browser",["browserHash"]).index("by_email_proof",["emailProofHash"]),
+  cupilupiSignupThrottle: defineTable({
+    key:v.string(),windowStart:v.number(),lastAt:v.number(),attempts:v.number(),
+  }).index("by_key",["key"]),
   cupilupiParentResetQueue: defineTable({
     userId:v.id("users"), lastEnqueuedAt:v.number(),
   }).index("by_user",["userId"]),

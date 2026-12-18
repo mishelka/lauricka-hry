@@ -1,4 +1,5 @@
 import { emailAddress } from './cupilupiEnrollment';
+import { digestSignupProof,hexProof,newMailProof,signupPreviewOn,signupTtl,simulateSignupRef,syntheticSignupEmail,takeSignupSlot } from './cupilupiSignupPreview';
 import { promoteFamilyRows } from './cupilupiFamily';
 import { setupConvexAuth } from '@convex-dev/auth/server';
 import { setupUsernamePassword } from '@convex-dev/auth/methods/username-password/server';
@@ -234,6 +235,72 @@ export const enrollCupiLupiParent=cupilupiParent.authMutation({
     await ctx.db.insert("cupilupiParentLogin",{email:grant.email,userId,failures:0,windowStart:now});
     await ctx.db.patch(grant._id,{usedAt:now});
     return {status:"complete" as const,tokens};
+  },
+});
+
+// Only synthetic preview addresses. Neither a real mail sender nor the Pages
+// registration form can invoke a real signup through this fixture.
+export const beginCupiLupiParentSignup=cupilupiParent.authMutation({
+  args:{email:v.string(),password:v.string(),browserSecret:v.string()},
+  handler:async(ctx,{email:raw,password,browserSecret})=>{
+    const accepted={status:"accepted" as const};
+    const email=syntheticSignupEmail(raw);
+    if(!signupPreviewOn()||!email||!validParentPassword(password)||!hexProof.test(browserSecret))return accepted;
+    const browserHash=await digestSignupProof("browser",browserSecret);
+    const now=Date.now();
+    const active=await ctx.db.query("cupilupiParentLogin").withIndex("by_email",q=>q.eq("email",email)).unique();
+    const grant=(await ctx.db.query("cupilupiParentEnrollment").withIndex("by_email",q=>q.eq("email",email)).filter(q=>q.and(q.eq(q.field("usedAt"),undefined),q.gt(q.field("expiresAt"),now))).first());
+    if(active||grant)return accepted;
+    const prior=await ctx.db.query("cupilupiSignupPending").withIndex("by_browser",q=>q.eq("browserHash",browserHash)).unique();
+    if(prior&&(prior.email!==email||prior.usedAt!==undefined||prior.expiresAt<=now))return accepted;
+    if(!await takeSignupSlot(ctx,email,now))return accepted;
+    const proof=newMailProof(),emailProofHash=await digestSignupProof("mail",proof);
+    if(prior){
+      const verified=await ctx.runMutation(parentPassword.public.verifyPassword,{userId:prior.userId,password});
+      if(!verified.success)return accepted;
+      await ctx.db.patch(prior._id,{emailProofHash,expiresAt:now+signupTtl,failures:0});
+    }else{
+      const created=await ctx.convexAuth.signUpWithoutSession({profile:{}});
+      const userId=ctx.db.normalizeId("users",created.userId);
+      if(!userId)throw new Error("Cannot initialize signup");
+      const saved=await ctx.runMutation(parentPassword.public._internal_dangerous_setPassword,{userId,password,minimumLength:12});
+      if(!saved.success)throw new Error("Cannot initialize signup");
+      await ctx.db.insert("cupilupiSignupPending",{userId,email,browserHash,emailProofHash,expiresAt:now+signupTtl,failures:0});
+    }
+    await ctx.scheduler.runAfter(0,simulateSignupRef,{email,proof});
+    return accepted;
+  },
+});
+
+export const activateCupiLupiParentSignup=cupilupiParent.authMutation({
+  args:{proof:v.string(),browserSecret:v.optional(v.string()),password:v.optional(v.string())},
+  handler:async(ctx,{proof,browserSecret,password})=>{
+    const invalid={status:"invalid" as const};
+    if(!signupPreviewOn()||!hexProof.test(proof))return invalid;
+    const digest=await digestSignupProof("mail",proof),now=Date.now();
+    const pending=await ctx.db.query("cupilupiSignupPending").withIndex("by_email_proof",q=>q.eq("emailProofHash",digest)).unique();
+    if(!pending||pending.usedAt!==undefined||pending.expiresAt<=now||pending.failures>=6||
+       !syntheticSignupEmail(pending.email))return invalid;
+    const browserVerified=!!browserSecret&&hexProof.test(browserSecret)&&
+      await digestSignupProof("browser",browserSecret)===pending.browserHash;
+    // A mail scanner or mail link alone cannot opt a recipient into an account
+    // created by someone else. Another browser must confirm the same password.
+    if(!browserVerified){
+      if(!password||!validParentPassword(password))return invalid;
+      const verified=await ctx.runMutation(parentPassword.public.verifyPassword,{userId:pending.userId,password});
+      if(!verified.success){
+        if(verified.userError.error!=="RATE_LIMITED")await ctx.db.patch(pending._id,{failures:pending.failures+1});
+        return invalid;
+      }
+    }
+    const active=await ctx.db.query("cupilupiParentLogin").withIndex("by_email",q=>q.eq("email",pending.email)).unique();
+    const grant=(await ctx.db.query("cupilupiParentEnrollment").withIndex("by_email",q=>q.eq("email",pending.email)).filter(q=>q.and(q.eq(q.field("usedAt"),undefined),q.gt(q.field("expiresAt"),now))).first());
+    if(active||grant)return invalid;
+    const sourceParent="native-signup:"+pending.userId;
+    await ctx.db.insert("cupilupiFamilies",{guardianId:pending.userId,sourceParent,importFingerprint:"new-family"});
+    await ctx.db.insert("cupilupiParentLogin",{email:pending.email,userId:pending.userId,failures:0,windowStart:now});
+    await ctx.db.patch(pending._id,{usedAt:now});
+    return {status:"activated" as const};
   },
 });
 

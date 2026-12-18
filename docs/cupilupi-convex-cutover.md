@@ -295,3 +295,23 @@ through Access Management, and untouched legacy storage. These browser
 checks intercept requests with synthetic data; the deployed Convex mutation
 is verified separately. Nothing here enables the form in GitHub Pages
 production or supplies a production/Safari release check.
+
+## Parent registration preview
+
+This is an isolated backend exercise, not a feature enabled in production.
+The switch is off unless explicitly enabled and accepts only reserved
+`cupilupi-signup-…@example.invalid` fixture addresses. Delivery builds a
+sample message but makes no network request. Activation proves possession
+of the one-use mail link **and** the registering browser secret (or the chosen
+password on another device); a mail preview/scanner cannot activate an
+account. There is no sign-in before activation. Resend invalidates the first
+link, expired links cannot activate, and an existing parent email or a pending
+family migration is not linked or overwritten. A new approved signup has an
+empty independent family record.
+
+Before any non-fixture rollout, finish the verified Gmail sender and final
+branded template, form and mail-link handoff, production anti-abuse limits,
+and supported disposal of provisional password credentials in addition to
+expired app records. The preview does not implement the production six-month
+cleanup requirement. Do not copy fixture credentials or activate the feature
+by renaming the preview switch.
