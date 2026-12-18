@@ -45,3 +45,13 @@ button:disabled, input:disabled { opacity: .63; cursor: wait; }
 .roles label { display: flex; align-items: center; gap: 4px; min-height: 44px; padding-inline: 8px; border-radius: 8px; cursor: pointer; }
 .roles label:has(input:checked) { background: #ede6ff; font-weight: 750; }
 .error { color: #a2233e; }
+.native-school-list { display:grid; gap:8px; }
+.native-school-game .cupi-school-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.native-school-game .prompt { font-size:clamp(2rem,10vw,4rem); text-align:center; font-weight:800; }
+.native-school-game .quiz-answer-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(98px,1fr)); gap:8px; }
+.native-school-game .btn-yi-makke { background:#336a83; }
+.native-school-game .btn-yi-tvrde { background:#51449a; }
+.native-school-game .stars { font-size:1.75rem; }
+.native-school-game .star-gold { color:#986500; }
+.native-school-game .star-grey { color:#6b6278; }
+.native-school-game svg { inline-size:24px; block-size:24px; }

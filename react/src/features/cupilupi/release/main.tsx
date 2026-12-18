@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type FormEvent,type InputHTMLAttributes} from 
 import {beginsPreviewEmail,hexProof,makeNativePreviewAuth,type NativeAuth} from "./nativeAuth";
 import type {CupiChild,CupiSession} from "../convexTransport";
 import "./nativeRoot.css";
+import {NativeSchoolGames} from "./NativeSchoolGames";
 import {activationBrand} from "../../../../convex/cupilupiActivationBrand";
 
 type Session=NonNullable<CupiSession>;
@@ -35,16 +36,6 @@ function ParentRoster({api}:{api:NativeAuth}) {
   return <><h2>Moje deti</h2>{failed?<p role="alert">Profily sa nepodarilo načítať.</p>:roster===null?<p role="status">Načítavam profily…</p>:
     roster.length?<ul>{roster.map(c=><li key={c.id}><strong>{labelOf(c.profile)}</strong> {c.pinUsername?"· PIN nastavený":""}</li>)}</ul>:
     <p>K tomuto účtu zatiaľ nie je pripojený žiadny detský profil.</p>}</>;
-}
-function ChildHome({api,account}:{api:NativeAuth;account:Extract<Session,{role:"child"}>}) {
-  const [state,setState]=useState<"reading"|"ready"|"failed">("reading");
-  useEffect(()=>{
-    let live=true;void api.ownProgress().then(p=>{if(live)setState(p?"ready":"failed");}).catch(()=>{if(live)setState("failed");});
-    return()=>{live=false;};
-  },[api,account.childId]);
-  return <><h2>{labelOf(account.profile)}</h2><p role={state==="failed"?"alert":"status"}>
-    {state==="reading"?"Načítavam tvoj pokrok…":state==="failed"?"Pokrok sa nepodarilo načítať.":"Pokrok je načítaný. Hry v tejto skúšobnej zostave zatiaľ nie sú zapojené."}
-  </p></>;
 }
 function Root({api,first}:{api:NativeAuth;first:{proof:string}|null}){
   const [screen,setScreen]=useState<Screen>(first?(first.proof?"activate":"expired"):"login");
@@ -130,8 +121,10 @@ function Root({api,first}:{api:NativeAuth;first:{proof:string}|null}){
     <p className="preview-label">Skúšobná verzia · iba testovacie účty</p>
     <h1 id="root-heading" ref={heading} tabIndex={-1}>{account?(account.role==="parent"?"Rodičovský profil":"Hry"):titles[screen]}</h1>
     {account?(<>
-      {account.role==="parent"?<ParentRoster api={api}/>:<ChildHome api={api} account={account}/>}
-      <button className="quiet" type="button" disabled={busy} onClick={()=>void logout()}>Odhlásiť sa</button>
+      {account.role==="parent"?<>
+        <ParentRoster api={api}/>
+        <button className="quiet" type="button" disabled={busy} onClick={()=>void logout()}>Odhlásiť sa</button>
+      </>:<NativeSchoolGames api={api} account={account} onLogout={logout}/>}
     </>):<>
       {screen==="login"&&<fieldset className="roles"><legend>Kto sa prihlasuje?</legend>
         <label><input type="radio" name="role" checked={role==="parent"} onChange={()=>{setRole("parent");setError("");}} disabled={busy}/>Rodič</label>

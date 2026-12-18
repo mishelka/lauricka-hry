@@ -402,3 +402,13 @@ Pages gate, wire the release-capable approved Convex entry, full game
 catalog and progress flows, full reviewed parent navigation/Profile features
 and actual account email delivery. Its present test output is never a
 deployable root, and the original game remains the public default.
+
+Two original school games are now mounted by the native source entry:
+Mäkké či tvrdé? and Mäkké, tvrdé, obojaké (eligible from grade 2). The native
+build replaces their exact legacy-storage calls and uses only the signed-in
+child's revision-checked Convex port. The old application still gets its
+unchanged original source. The offline browser test completes both real
+authored quizzes, then signs in again and verifies the score. It also
+asserts pre-existing numbers, other school progress, and the old browser's
+save remain unchanged. Other grades and games are still being connected;
+this source review must not be uploaded as the production root.

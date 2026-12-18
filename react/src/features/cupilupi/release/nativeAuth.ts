@@ -2,7 +2,7 @@ import {AuthClient,InMemoryStorage} from "@convex-dev/auth/browser";
 import type {SpaAuthApi} from "@convex-dev/auth/browser";
 import {ConvexHttpClient} from "convex/browser";
 import {makeFunctionReference} from "convex/server";
-import {cupilupiApi,type CupiSession} from "../convexTransport";
+import {cupilupiApi,createScopedChildProgress,type CupiSession} from "../convexTransport";
 
 type Session=NonNullable<CupiSession>;
 const refresh=makeFunctionReference<"mutation",{refreshToken:string},Awaited<ReturnType<SpaAuthApi["refreshSession"]>>>("auth:refreshSession");
@@ -59,6 +59,24 @@ export function makeNativePreviewAuth(origin:string,storage=new InMemoryStorage(
       const roster=await session.client.query(cupilupiApi.children,{});
       if(!session.inScope())throw new Error("Session changed");
       return roster;
+    },
+    childProgressPort(account:Extract<Session,{role:"child"}>){
+      const observed=epoch;
+      const check=(id:string)=>observed===epoch&&active?.role==="child"&&active.id===account.id&&active.childId===id;
+      return createScopedChildProgress(account,{
+        async read(id){
+          if(!check(id))return null;
+          const session=await scoped();
+          if(!session.inScope()||!check(id))return null;
+          return session.client.query(cupilupiApi.progress,{childId:id});
+        },
+        async save(id,revision,progress){
+          if(!check(id))return {status:"forbidden"};
+          const session=await scoped();
+          if(!session.inScope()||!check(id))return {status:"forbidden"};
+          return session.client.mutation(cupilupiApi.saveProgress,{childId:id,expectedRevision:revision,progress});
+        },
+      },()=>observed===epoch?active:null);
     },
     async ownProgress(){
       const session=await scoped();

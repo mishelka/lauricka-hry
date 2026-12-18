@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 
 files=Path(sys.argv[1]).resolve()
 browser_path=sys.argv[2] if len(sys.argv)>2 else None
+capture=sys.argv[3] if len(sys.argv)>3 else None
 host="https://cupilupi-fixture.invalid"
 backend="synthetic-fixture.convex.cloud"
 path_base="/lauricka-hry/"
@@ -36,9 +37,12 @@ parent_token=tokens(id_parent)
 child_token=tokens(id_child)
 roles={"Bearer "+parent_token["accessToken"]:"parent","Bearer "+child_token["accessToken"]:"child"}
 confirmed=True
+score={"letters":{"upper":{},"lower":{}},"numbers":{"5":3},"games":{"player":{"yi":{"bestStars":2},"obojake":{"bestStars":1},"ratanie":{"bestStars":4}}}}
+current_revision=6
+
 
 def route(r):
-    global confirmed
+    global confirmed,score,current_revision
     url=urlsplit(r.request.url)
     assert proof not in r.request.url and proof not in (r.request.headers.get("referer") or "")
     if url.netloc=="cupilupi-fixture.invalid":
@@ -66,14 +70,24 @@ def route(r):
     elif call=="auth:cupilupiSession" and role=="parent":
         value={"id":id_parent,"role":"parent","email":email}
     elif call=="auth:cupilupiSession" and role=="child":
-        value={"id":id_child,"role":"child","childId":id_profile,"profile":'{"displayName":"Skúšobný hráč"}',"settings":None}
+        value={"id":id_child,"role":"child","childId":id_profile,"profile":'{"displayName":"Skúšobný hráč","grade":"2"}',"settings":None}
     elif call=="cupilupiFamily:guardianChildren" and role=="parent":
         assert args=={}
-        value=[{"id":id_profile,"profile":'{"displayName":"Skúšobný hráč"}',"settings":None,
+        value=[{"id":id_profile,"profile":'{"displayName":"Skúšobný hráč","grade":"2"}',"settings":None,
                 "sourceKind":"account-child","pinUsername":"child.fixture"}]
     elif call=="cupilupiFamily:childProgress" and role=="child":
         assert args=={"childId":id_profile}
-        value={"revision":6,"progress":'{"letters":{"upper":{},"lower":{}}}'}
+        value={"revision":current_revision,"progress":json.dumps(score)}
+    elif call=="cupilupiFamily:saveChildProgress" and role=="child":
+        assert args["childId"]==id_profile and args["expectedRevision"]==current_revision
+        newer=json.loads(args["progress"])
+        assert newer["numbers"]=={"5":3}
+        assert newer["games"]["player"]["ratanie"]=={"bestStars":4}
+        assert newer["games"]["player"]["yi"]["bestStars"]>=score["games"]["player"]["yi"]["bestStars"]
+        assert newer["games"]["player"]["obojake"]["bestStars"]>=score["games"]["player"]["obojake"]["bestStars"]
+        score=newer
+        current_revision+=1
+        value={"status":"saved","revision":current_revision}
     elif call=="auth:signOut":
         assert args["refreshToken"] in {parent_token["refreshToken"],child_token["refreshToken"]}
         value=None
@@ -90,11 +104,14 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=browser_path,args=["--no-sandbox"])
     for width in (360,810,1280):
         confirmed=False
+        score={"letters":{"upper":{},"lower":{}},"numbers":{"5":3},"games":{"player":{"yi":{"bestStars":2},"obojake":{"bestStars":1},"ratanie":{"bestStars":4}}}}
+        current_revision=6
         p=browser.new_page(viewport={"width":width,"height":740})
         p.set_default_timeout(6500)
         p.route("**/*",route)
         p.on("pageerror",lambda e:errors.append(str(e)))
         p.add_init_script(f'if(location.origin==="{host}"&&!localStorage.getItem("legacy")) localStorage.setItem("legacy",{json.dumps(seed)});')
+        p.add_init_script("const fixtureTimeout=window.setTimeout.bind(window);window.setTimeout=(fn,ms,...a)=>fixtureTimeout(fn,ms===2500?35:ms,...a);")
         p.goto(host+path_base+"#aktivacia="+proof)
         p.get_by_role("heading",name="Potvrdiť e-mail",exact=True).wait_for()
         assert proof not in p.url and p.locator("section").bounding_box()["width"]<=width
@@ -120,9 +137,37 @@ with sync_playwright() as pw:
         p.get_by_role("button",name="Prihlásiť sa",exact=True).click()
         p.get_by_role("heading",name="Hry",exact=True).wait_for()
         p.get_by_text("Pokrok je načítaný.",exact=False).wait_for()
+        hardness={**dict.fromkeys("H CH K G D T N L".split(),"Tvrdá Y"),
+                  **dict.fromkeys("C Č Š Ž Ď Ť Ň Ľ J DZ DŽ".split(),"Mäkká I"),
+                  **dict.fromkeys("B M P R S V Z F".split(),"Obojaká")}
+        for label,game_id,prior in (("Mäkké či tvrdé?","yi",2),("Mäkké, tvrdé, obojaké","obojake",1)):
+            p.get_by_role("button",name=label,exact=True).click()
+            p.get_by_text(f"Najviac hviezd: {prior}/5 ★",exact=True).wait_for()
+            seen=set()
+            while not p.get_by_role("heading",name="Koniec hry!").is_visible():
+                prompt=p.locator(".native-school-game .prompt").inner_text()
+                assert prompt not in seen,prompt
+                seen.add(prompt)
+                p.get_by_role("button",name=hardness[prompt],exact=True).click()
+                p.wait_for_function("old=>document.querySelector('.native-school-game .prompt')?.textContent?.trim()!==old",arg=prompt)
+            assert len(seen)>=17
+            p.get_by_role("button",name="Späť na hry",exact=True).click()
+            p.get_by_text("Pokrok je načítaný.",exact=True).wait_for()
+            assert score["games"]["player"][game_id]["bestStars"]==5
+        assert current_revision==8
+        p.get_by_role("button",name="Odhlásiť sa",exact=True).click()
+        p.get_by_role("heading",name="Prihlásenie do CupiLupi").wait_for()
+        p.get_by_role("radio",name="Dieťa",exact=True).check()
+        p.locator('[name=identifier]').fill("child.fixture")
+        p.locator('[name=secret]').fill(pin)
+        p.get_by_role("button",name="Prihlásiť sa",exact=True).click()
+        p.get_by_role("button",name="Mäkké či tvrdé?",exact=True).click()
+        p.get_by_text("Najviac hviezd: 5/5 ★",exact=True).wait_for()
+        if capture and width==810:
+            p.screenshot(path=capture,full_page=True,animations="disabled")
         assert p.evaluate("localStorage.length")==1 and p.evaluate("sessionStorage.length")==0
         assert p.evaluate("localStorage.getItem('legacy')")==seed
         assert not unhandled and not errors,(unhandled,errors)
         p.close()
-        print(f"{width} px: repo-native entry, activation, distinct parent and child scopes, unchanged legacy storage.")
+        print(f"{width} px: repo-native entry, activation, two real school games saved and reopened through a scoped child session, unchanged legacy storage.")
     browser.close()
