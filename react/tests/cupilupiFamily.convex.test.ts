@@ -6,7 +6,7 @@ import { registerPassword } from "@convex-dev/auth/components/password/test";
 import { registerUsername } from "@convex-dev/auth/components/username/test";
 import { createHash, createHmac } from "node:crypto";
 import schema from "../convex/schema";
-import {buildSignupPreviewMail} from "../convex/cupilupiSignupPreview";
+import {buildSignupPreviewMail,registrationRemovalAt} from "../convex/cupilupiSignupPreview";
 import type { Id } from "../convex/_generated/dataModel";
 
 const modules = import.meta.glob("../convex/**/*.ts");
@@ -418,15 +418,20 @@ it("simulates parent signup, denies activation from the email link alone, and ac
   expect(await t.action(anyApi.cupilupiSignupPreview.simulateDelivery,{email,proof})).toEqual({status:"simulated"});
   expect(await t.mutation(begin,signup)).toEqual({status:"accepted"});
   expect(await getJobs()).toHaveLength(1);
-  const before=await t.run(ctx=>ctx.db.query("cupilupiSignupPending").unique());
+  const before=await t.run(ctx=>ctx.db.query("cupilupiSignupDrafts").unique());
   if(!before)throw new Error("Missing synthetic pending signup");
   expect(before.browserHash).not.toBe(browserSecret);
   expect(before.emailProofHash).not.toBe(proof);
   expect(Object.hasOwn(before,"password")).toBe(false);
+  expect(before.passwordHash.startsWith("$argon2id$")).toBe(true);
+  expect(Object.hasOwn(before,"userId")).toBe(false);
+  const countUsers=()=>t.run(ctx=>ctx.db.query("users").collect()).then(items=>items.length);
+  expect(await countUsers()).toBe(0);
   expect(await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password})).toMatchObject({status:"error"});
   expect(await t.mutation(activate,{proof})).toEqual({status:"invalid"});
   expect(await t.mutation(activate,{proof,browserSecret:"43".repeat(32)})).toEqual({status:"invalid"});
   expect(await t.mutation(activate,{proof,browserSecret})).toEqual({status:"activated"});
+  expect(await countUsers()).toBe(0);
   expect(await t.mutation(activate,{proof,browserSecret})).toEqual({status:"invalid"});
   expect(await t.mutation(begin,{...signup,browserSecret:"44".repeat(32)})).toEqual({status:"accepted"});
   expect(await getJobs()).toHaveLength(1);
@@ -436,6 +441,8 @@ it("simulates parent signup, denies activation from the email link alone, and ac
   expect(await scope.query(anyApi.auth.cupilupiSession,{})).toMatchObject({role:"parent"});
   expect(await scope.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual([]);
   expect(await t.run(ctx=>ctx.db.query("cupilupiFamilies").unique())).toMatchObject({importFingerprint:"new-family"});
+  expect(await t.run(ctx=>ctx.db.query("cupilupiSignupDrafts").collect())).toEqual([]);
+  expect(await countUsers()).toBe(1);
 });
 
 it("requires the chosen password on another browser and prevents staging over an invited family",async()=>{
@@ -488,9 +495,54 @@ it("replaces a previous signup link only after cooldown and rejects an expired o
   const activate=anyApi.auth.activateCupiLupiParentSignup;
   expect(await t.mutation(activate,{proof:first,browserSecret})).toEqual({status:"invalid"});
   await t.run(async ctx=>{
-    const row=await ctx.db.query("cupilupiSignupPending").unique();
+    const row=await ctx.db.query("cupilupiSignupDrafts").unique();
     if(row)await ctx.db.patch(row._id,{expiresAt:Date.now()-1});
   });
   expect(await t.mutation(activate,{proof:fresh,browserSecret})).toEqual({status:"invalid"});
   expect(await t.mutation(anyApi.auth.signInCupiLupiParent,{email,password})).toMatchObject({status:"error"});
+});
+
+it("purges only dormant signup rows at six calendar months, keeping the newly active and imported families intact",async()=>{
+  const t=convexTest(schema,modules);
+  registerCore(t);
+  registerPassword(t);
+  registerUsername(t);
+  vi.stubEnv("CUPILUPI_SIGNUP_TEST_ENABLED","1");
+  const password="Synthetic calendar cleanup password 51",ticket="2a".repeat(32);
+  await t.mutation(anyApi.cupilupiEnrollment.receiveFamilyMigration,
+    {manifest:{...snapshot,fingerprint},email:"fixture-migrated@example.invalid",ticketHash:createHash("sha256").update(ticket).digest("hex")});
+  const imported=await t.mutation(anyApi.auth.enrollCupiLupiParent,{ticket,password});
+  if(imported.status!=="complete")throw new Error("Missing imported synthetic account");
+  const owner=t.withIdentity(sessionIdentity(imported.tokens));
+  const verifyFamily=()=>t.query(anyApi.cupilupiFamily.verifyPromotedFamily,{sourceParent:snapshot.sourceParent,fingerprint});
+  const before=await owner.query(anyApi.cupilupiFamily.guardianChildren,{});
+  expect(before).toHaveLength(2);
+  expect(await verifyFamily()).toEqual({status:"verified",childCount:2});
+  const begin=anyApi.auth.beginCupiLupiParentSignup,activate=anyApi.auth.activateCupiLupiParentSignup;
+  const start=(key:string,hash:string)=>t.mutation(begin,{email:"cupilupi-signup-"+key+"@example.invalid",password,browserSecret:hash.repeat(32)});
+  await start("older","6a");
+  await start("younger","6b");
+  await start("active","6c");
+  const jobs=await t.run(ctx=>ctx.db.system.query("_scheduled_functions").collect());
+  const proof=jobs.find(j=>j.args[0]?.email==="cupilupi-signup-active@example.invalid")?.args[0].proof;
+  expect(await t.mutation(activate,{proof,browserSecret:"6c".repeat(32)})).toEqual({status:"activated"});
+  const active=await t.mutation(anyApi.auth.signInCupiLupiParent,{email:"cupilupi-signup-active@example.invalid",password});
+  if(active.status!=="complete")throw new Error("Missing activated session");
+  const activeScope=t.withIdentity(sessionIdentity(active.tokens));
+  const now=Date.now();
+  await t.run(async ctx=>{
+    const drafts=await ctx.db.query("cupilupiSignupDrafts").collect();
+    expect(drafts).toHaveLength(2);
+    for(const row of drafts)await ctx.db.patch(row._id,{removeAt:row.email.includes("older")?now-1:now+60_000});
+  });
+  const prune=anyApi.cupilupiSignupPreview.pruneSignupDrafts;
+  expect(await t.mutation(prune,{})).toEqual({status:"complete",removed:1});
+  expect(await t.mutation(prune,{})).toEqual({status:"complete",removed:0});
+  const left=await t.run(ctx=>ctx.db.query("cupilupiSignupDrafts").collect());
+  expect(left.map(d=>d.email)).toEqual(["cupilupi-signup-younger@example.invalid"]);
+  expect(await activeScope.query(anyApi.auth.cupilupiSession,{})).toMatchObject({role:"parent"});
+  expect(await owner.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual(before);
+  expect(await verifyFamily()).toEqual({status:"verified",childCount:2});
+  expect(new Date(registrationRemovalAt(Date.UTC(2026,7,31,9))).toISOString()).toBe("2027-02-28T09:00:00.000Z");
+  expect(new Date(registrationRemovalAt(Date.UTC(2026,11,18,17))).toISOString()).toBe("2027-06-18T17:00:00.000Z");
 });

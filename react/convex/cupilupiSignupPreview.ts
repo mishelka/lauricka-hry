@@ -1,6 +1,6 @@
 import {v} from "convex/values";
 import {makeFunctionReference} from "convex/server";
-import {internalAction,type MutationCtx} from "./_generated/server";
+import {internalAction,internalMutation,type MutationCtx} from "./_generated/server";
 import {emailAddress} from "./cupilupiEnrollment";
 
 declare const process:{env:Record<string,string|undefined>};
@@ -56,5 +56,27 @@ export const simulateDelivery=internalAction({
     // No network I/O; no real recipient and no proof in the result or logs.
     // The test can observe the scheduled call in its private synthetic database.
     return {status:"simulated" as const};
+  },
+});
+
+// Six calendar months in UTC, clamping the day to the destination month.
+export function registrationRemovalAt(now:number){
+  const day=new Date(now),m=day.getUTCMonth()+6,y=day.getUTCFullYear();
+  const last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  day.setUTCDate(1);day.setUTCMonth(m);day.setUTCDate(Math.min(last,new Date(now).getUTCDate()));
+  return day.getTime();
+}
+
+export const pruneSignupDrafts=internalMutation({
+  args:{},
+  handler:async ctx=>{
+    if(!signupPreviewOn())return {status:"disabled" as const,removed:0};
+    const now=Date.now();
+    const drafts=await ctx.db.query("cupilupiSignupDrafts").withIndex("by_removal",q=>q.lte("removeAt",now)).take(100);
+    const throttles=await ctx.db.query("cupilupiSignupThrottle").withIndex("by_last",q=>q.lte("lastAt",now-24*hour)).take(100);
+    for(const row of drafts)await ctx.db.delete(row._id);
+    for(const row of throttles)await ctx.db.delete(row._id);
+    // This job has no reference to profiles, sessions, users, or credentials.
+    return {status:"complete" as const,removed:drafts.length};
   },
 });

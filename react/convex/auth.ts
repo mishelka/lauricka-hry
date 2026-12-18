@@ -1,5 +1,6 @@
 import { emailAddress } from './cupilupiEnrollment';
-import { digestSignupProof,hexProof,newMailProof,signupPreviewOn,signupTtl,simulateSignupRef,syntheticSignupEmail,takeSignupSlot } from './cupilupiSignupPreview';
+import {hashPassword as hashSignupPassword,verifyPassword as verifySignupPassword} from "password-hash-wasm/argon2id";
+import { digestSignupProof,hexProof,newMailProof,registrationRemovalAt,signupPreviewOn,signupTtl,simulateSignupRef,syntheticSignupEmail,takeSignupSlot } from './cupilupiSignupPreview';
 import { promoteFamilyRows } from './cupilupiFamily';
 import { setupConvexAuth } from '@convex-dev/auth/server';
 import { setupUsernamePassword } from '@convex-dev/auth/methods/username-password/server';
@@ -251,21 +252,17 @@ export const beginCupiLupiParentSignup=cupilupiParent.authMutation({
     const active=await ctx.db.query("cupilupiParentLogin").withIndex("by_email",q=>q.eq("email",email)).unique();
     const grant=(await ctx.db.query("cupilupiParentEnrollment").withIndex("by_email",q=>q.eq("email",email)).filter(q=>q.and(q.eq(q.field("usedAt"),undefined),q.gt(q.field("expiresAt"),now))).first());
     if(active||grant)return accepted;
-    const prior=await ctx.db.query("cupilupiSignupPending").withIndex("by_browser",q=>q.eq("browserHash",browserHash)).unique();
-    if(prior&&(prior.email!==email||prior.usedAt!==undefined||prior.expiresAt<=now))return accepted;
+    const prior=await ctx.db.query("cupilupiSignupDrafts").withIndex("by_browser",q=>q.eq("browserHash",browserHash)).unique();
+    if(prior&&(prior.email!==email||prior.confirmedAt!==undefined||prior.removeAt<=now))return accepted;
     if(!await takeSignupSlot(ctx,email,now))return accepted;
     const proof=newMailProof(),emailProofHash=await digestSignupProof("mail",proof);
     if(prior){
-      const verified=await ctx.runMutation(parentPassword.public.verifyPassword,{userId:prior.userId,password});
-      if(!verified.success)return accepted;
+      if(!await verifySignupPassword(password.normalize("NFC"),prior.passwordHash))return accepted;
       await ctx.db.patch(prior._id,{emailProofHash,expiresAt:now+signupTtl,failures:0});
     }else{
-      const created=await ctx.convexAuth.signUpWithoutSession({profile:{}});
-      const userId=ctx.db.normalizeId("users",created.userId);
-      if(!userId)throw new Error("Cannot initialize signup");
-      const saved=await ctx.runMutation(parentPassword.public._internal_dangerous_setPassword,{userId,password,minimumLength:12});
-      if(!saved.success)throw new Error("Cannot initialize signup");
-      await ctx.db.insert("cupilupiSignupPending",{userId,email,browserHash,emailProofHash,expiresAt:now+signupTtl,failures:0});
+      const passwordHash=await hashSignupPassword(password.normalize("NFC"));
+      await ctx.db.insert("cupilupiSignupDrafts",{email,browserHash,emailProofHash,passwordHash,expiresAt:now+signupTtl,
+        removeAt:registrationRemovalAt(now),failures:0});
     }
     await ctx.scheduler.runAfter(0,simulateSignupRef,{email,proof});
     return accepted;
@@ -278,8 +275,8 @@ export const activateCupiLupiParentSignup=cupilupiParent.authMutation({
     const invalid={status:"invalid" as const};
     if(!signupPreviewOn()||!hexProof.test(proof))return invalid;
     const digest=await digestSignupProof("mail",proof),now=Date.now();
-    const pending=await ctx.db.query("cupilupiSignupPending").withIndex("by_email_proof",q=>q.eq("emailProofHash",digest)).unique();
-    if(!pending||pending.usedAt!==undefined||pending.expiresAt<=now||pending.failures>=6||
+    const pending=await ctx.db.query("cupilupiSignupDrafts").withIndex("by_email_proof",q=>q.eq("emailProofHash",digest)).unique();
+    if(!pending||pending.confirmedAt!==undefined||pending.expiresAt<=now||pending.removeAt<=now||pending.failures>=6||
        !syntheticSignupEmail(pending.email))return invalid;
     const browserVerified=!!browserSecret&&hexProof.test(browserSecret)&&
       await digestSignupProof("browser",browserSecret)===pending.browserHash;
@@ -287,19 +284,18 @@ export const activateCupiLupiParentSignup=cupilupiParent.authMutation({
     // created by someone else. Another browser must confirm the same password.
     if(!browserVerified){
       if(!password||!validParentPassword(password))return invalid;
-      const verified=await ctx.runMutation(parentPassword.public.verifyPassword,{userId:pending.userId,password});
-      if(!verified.success){
-        if(verified.userError.error!=="RATE_LIMITED")await ctx.db.patch(pending._id,{failures:pending.failures+1});
+      if(!await verifySignupPassword(password.normalize("NFC"),pending.passwordHash)){
+        await ctx.db.patch(pending._id,{failures:pending.failures+1});
         return invalid;
       }
     }
     const active=await ctx.db.query("cupilupiParentLogin").withIndex("by_email",q=>q.eq("email",pending.email)).unique();
     const grant=(await ctx.db.query("cupilupiParentEnrollment").withIndex("by_email",q=>q.eq("email",pending.email)).filter(q=>q.and(q.eq(q.field("usedAt"),undefined),q.gt(q.field("expiresAt"),now))).first());
     if(active||grant)return invalid;
-    const sourceParent="native-signup:"+pending.userId;
-    await ctx.db.insert("cupilupiFamilies",{guardianId:pending.userId,sourceParent,importFingerprint:"new-family"});
-    await ctx.db.insert("cupilupiParentLogin",{email:pending.email,userId:pending.userId,failures:0,windowStart:now});
-    await ctx.db.patch(pending._id,{usedAt:now});
+    const confirmed=await ctx.db.query("cupilupiSignupDrafts").withIndex("by_email_and_confirmation",
+      q=>q.eq("email",pending.email).gt("confirmedAt",0)).filter(q=>q.gt(q.field("removeAt"),now)).first();
+    if(confirmed)return invalid;
+    await ctx.db.patch(pending._id,{confirmedAt:now});
     return {status:"activated" as const};
   },
 });
@@ -311,7 +307,32 @@ export const signInCupiLupiParent=cupilupiParent.authMutation({
     const email=emailAddress(raw);
     if(!email||!validParentPassword(password))return invalid();
     const row=await ctx.db.query("cupilupiParentLogin").withIndex("by_email",q=>q.eq("email",email)).unique();
-    if(!row)return invalid();
+    if(!row){
+      if(!signupPreviewOn()||!syntheticSignupEmail(email))return invalid();
+      const now=Date.now(),draft=await ctx.db.query("cupilupiSignupDrafts").withIndex("by_email_and_confirmation",
+        q=>q.eq("email",email).gt("confirmedAt",0)).filter(q=>q.gt(q.field("removeAt"),now)).first();
+      if(!draft)return invalid();
+      const grant=await ctx.db.query("cupilupiParentEnrollment").withIndex("by_email",q=>q.eq("email",email))
+        .filter(q=>q.and(q.eq(q.field("usedAt"),undefined),q.gt(q.field("expiresAt"),now))).first();
+      if(grant)return invalid();
+      const recent=draft.loginWindow!==undefined&&draft.loginWindow+15*60_000>now;
+      const failures=recent?draft.loginFailures??0:0;
+      if(failures>=5)return invalid();
+      if(!await verifySignupPassword(password.normalize("NFC"),draft.passwordHash)){
+        await ctx.db.patch(draft._id,{loginFailures:failures+1,loginWindow:recent?draft.loginWindow:now});
+        return invalid();
+      }
+      const tokens=await ctx.convexAuth.completeSignUp({profile:{},authenticatedBy:parentPassword});
+      const userId=ctx.db.normalizeId("users",tokens.userId);
+      if(!userId)throw new Error("Cannot finalize confirmed signup");
+      const stored=await ctx.runMutation(parentPassword.public._internal_dangerous_setPassword,
+        {userId,password,minimumLength:12});
+      if(!stored.success)throw new Error("Cannot finalize confirmed signup");
+      await ctx.db.insert("cupilupiFamilies",{guardianId:userId,sourceParent:"native-signup:"+userId,importFingerprint:"new-family"});
+      await ctx.db.insert("cupilupiParentLogin",{email,userId,failures:0,windowStart:now});
+      await ctx.db.delete(draft._id);
+      return {status:"complete" as const,tokens};
+    }
     const now=Date.now(), autoUnlock=row.windowStart+15*60_000<=now;
     const failures=autoUnlock?0:row.failures;
     if(failures>=8)return invalid();

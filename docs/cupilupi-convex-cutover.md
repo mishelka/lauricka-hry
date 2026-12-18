@@ -310,11 +310,26 @@ family migration is not linked or overwritten. A new approved signup has an
 empty independent family record.
 
 Before any non-fixture rollout, finish the verified Gmail sender and final
-branded template, form and mail-link handoff, production anti-abuse limits,
-and supported disposal of provisional password credentials in addition to
-expired app records. The preview does not implement the production six-month
-cleanup requirement. Do not copy fixture credentials or activate the feature
-by renaming the preview switch.
+branded template, production anti-abuse limits, and production scheduling.
+Do not enable real signups by renaming the preview switch.
+
+The prior draft implementation provisioned an app user and a Convex Auth
+password immediately. The installed v2.1 password component exposes set and
+verify but no password-deletion mutation. The revised preview instead holds
+an app-owned draft and a salted Argon2id verifier, using the same pinned
+password-hash library as Convex Auth. A mail link confirms the address; only
+the first successful, explicitly password-backed sign-in creates the actual
+account, family and long-lived credential, and removes that draft in the same
+transaction. No recoverable password or account credential is kept pending.
+A daily bounded job only removes draft/app throttle rows after their deadlines.
+A draft can be retained at most six calendar months before cleanup, without
+extension on a resend; the email proof is valid for just 24 hours. Old fixture
+tables remain untouched; before production migration confirm no provisional
+credential was created by the superseded prototype. Its deployment never
+enabled real signup or delivery.
+
+Sources: [Convex Auth email/password](https://docs.convex.dev/auth/convex-auth/methods/email-password)
+and the installed version's `src/components/password/public.ts` exports.
 
 The reviewed parent fixture accepts `--signup` and is still marked
 non-publishable. Run `test-parent-signup-preview.py` against its output at the

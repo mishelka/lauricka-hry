@@ -6,13 +6,20 @@ export const cupilupiFamilyTables = {
     ticketHash:v.string(), sourceParent:v.string(), fingerprint:v.string(), email:v.string(),
     expiresAt:v.number(), usedAt:v.optional(v.number())
   }).index("by_ticket",["ticketHash"]).index("by_email",["email"]),
+  // Legacy fixture table. New previews do not write provisional users.
   cupilupiSignupPending: defineTable({
     userId:v.id("users"),email:v.string(),browserHash:v.string(),emailProofHash:v.string(),
     expiresAt:v.number(),failures:v.number(),usedAt:v.optional(v.number())
   }).index("by_browser",["browserHash"]).index("by_email_proof",["emailProofHash"]),
+  cupilupiSignupDrafts: defineTable({
+    email:v.string(),browserHash:v.string(),emailProofHash:v.string(),passwordHash:v.string(),
+    expiresAt:v.number(),removeAt:v.number(),confirmedAt:v.optional(v.number()),failures:v.number(),
+    loginWindow:v.optional(v.number()),loginFailures:v.optional(v.number()),
+  }).index("by_browser",["browserHash"]).index("by_email_proof",["emailProofHash"])
+    .index("by_email_and_confirmation",["email","confirmedAt"]).index("by_removal",["removeAt"]),
   cupilupiSignupThrottle: defineTable({
     key:v.string(),windowStart:v.number(),lastAt:v.number(),attempts:v.number(),
-  }).index("by_key",["key"]),
+  }).index("by_key",["key"]).index("by_last",["lastAt"]),
   cupilupiParentResetQueue: defineTable({
     userId:v.id("users"), lastEnqueuedAt:v.number(),
   }).index("by_user",["userId"]),
