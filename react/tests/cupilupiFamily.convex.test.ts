@@ -338,3 +338,51 @@ it("limits recovery to the verified mailbox and consumes the proof once",async()
     expect(await t.mutation(anyApi.cupilupiPasswords.resetParentPassword,{proof:expiring,newPassword})).toEqual({status:"invalid_reset"});
   }finally{undo.mockRestore();}
 });
+
+it("creates only a new child after current parent password, reuses retries and preserves every existing save",async()=>{
+  const t=convexTest(schema,modules);
+  registerCore(t);
+  registerPassword(t);
+  registerPassword(t,"portablePinPassword");
+  registerUsername(t);
+  const email="parent-add-child@example.invalid",password="Current fixture guardian password",ticket="61".repeat(32);
+  await t.mutation(anyApi.cupilupiEnrollment.receiveFamilyMigration,
+    {manifest:{...snapshot,fingerprint},email,ticketHash:createHash("sha256").update(ticket).digest("hex")});
+  const result=await t.mutation(anyApi.auth.enrollCupiLupiParent,{ticket,password});
+  if(result.status!=="complete")throw new Error("Missing parent session");
+  const guardian=t.withIdentity(sessionIdentity(result.tokens));
+  const before=await guardian.query(anyApi.cupilupiFamily.guardianChildren,{});
+  const read=(childId:Id<"cupilupiChildren">)=>guardian.query(anyApi.cupilupiFamily.childProgress,{childId});
+  const old=await Promise.all(before.map((child:any)=>read(child.id)));
+  const input={requestId:"62".repeat(16),displayName:"  Nový hráč  ",gender:"unspecified",
+    grade:"preschool",dateOfBirth:"2019-02-28",guardianPassword:password};
+  const add=anyApi.cupilupiChildren.addChild;
+  expect(await guardian.mutation(add,input)).toEqual({status:"unavailable"});
+  vi.stubEnv("CUPILUPI_ADD_CHILD_ENABLED","1");
+  expect(await t.mutation(add,input)).toEqual({status:"forbidden"});
+  expect(await guardian.mutation(add,{...input,dateOfBirth:"2019-02-29"})).toEqual({status:"invalid"});
+  expect(await guardian.mutation(add,{...input,guardianPassword:"Wrong fixture guardian password"})).toEqual({status:"password"});
+  expect(await guardian.query(anyApi.cupilupiFamily.guardianChildren,{})).toEqual(before);
+  const results=await Promise.all([guardian.mutation(add,input),guardian.mutation(add,input)]);
+  const [made]=results.filter(r=>r.status==="created");
+  expect(made?.childId).toBeTruthy();
+  expect(results.filter(r=>r.status==="unchanged")).toEqual([{status:"unchanged",childId:made.childId}]);
+  const roster=await guardian.query(anyApi.cupilupiFamily.guardianChildren,{});
+  expect(roster).toHaveLength(3);
+  const created=roster.find((r:any)=>r.id===made.childId);
+  expect(created).toMatchObject({pinUsername:null,settings:null});
+  expect(JSON.parse(created.profile)).toEqual({displayName:"Nový hráč",grade:"preschool",dateOfBirth:"2019-02-28",gender:"unspecified"});
+  const score=await read(made.childId);
+  expect(score.revision).toBe(0);
+  expect(JSON.parse(score.progress)).toMatchObject(baseProgress);
+  expect(roster.filter((r:any)=>r.id!==made.childId)).toEqual(before);
+  expect(await Promise.all(before.map((child:any)=>read(child.id)))).toEqual(old);
+  expect(await guardian.mutation(anyApi.auth.setCupiLupiChildPin,
+    {childId:made.childId,login:"fixture-new-player",pin:"5834",guardianPassword:password})).toEqual({status:"saved"});
+  const child=await t.mutation(anyApi.auth.signInCupiLupiChild,{login:"fixture-new-player",pin:"5834"});
+  if(child.status!=="complete")throw new Error("Missing child session");
+  const childScope=t.withIdentity(sessionIdentity(child.tokens));
+  expect(await childScope.mutation(add,{...input,requestId:"63".repeat(16)})).toEqual({status:"forbidden"});
+  expect(await childScope.query(anyApi.cupilupiFamily.childProgress,{childId:before[0].id})).toBeNull();
+  expect(await childScope.query(anyApi.cupilupiFamily.childProgress,{childId:made.childId})).toEqual(score);
+});

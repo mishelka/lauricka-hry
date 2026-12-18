@@ -41,6 +41,7 @@ async function main(){
   if(!/\bPORTABLE_PIN_PEPPER\b/.test(list))
     cli("Initialize isolated PIN service",["env","set","PORTABLE_PIN_PEPPER"],randomBytes(32).toString("hex"));
 
+  cli("Enable child creation on the isolated preview",["env","set","CUPILUPI_ADD_CHILD_ENABLED"],"1");
   const nonce=randomBytes(8).toString("hex"),sourceParent="ci-fixture-"+nonce;
   const email=sourceParent+"@example.invalid",ticket=randomBytes(32).toString("hex");
   const password=randomBytes(24).toString("base64url"),pins=new Set();
@@ -124,7 +125,21 @@ async function main(){
   assert.equal((await query("auth:cupilupiSession",{},updatedGuardian))?.role,"parent","New password signs into the parent account");
   assert.deepEqual(await getProgress(b.id,updatedGuardian),{revision:4,progress:children[1].progress});
   assert.equal((await query("auth:cupilupiSession",{},secondSession))?.role,"child","Existing child session remains valid");
-  console.log("Hosted synthetic parent + two child accounts, stale receipt recovery, one-use enrollment, isolation, password change, and saves passed.");
+  const childInput={requestId:randomBytes(16).toString("hex"),displayName:"Synthetic C",
+    dateOfBirth:null,grade:"preschool",gender:"unspecified",guardianPassword:updatedPassword};
+  const addChild=(args,token)=>mutation("cupilupiChildren:addChild",args,token);
+  assert.deepEqual(await addChild(childInput,secondSession),{status:"forbidden"});
+  assert.deepEqual(await addChild({...childInput,guardianPassword:password},updatedGuardian),{status:"password"});
+  const created=await addChild(childInput,updatedGuardian);
+  assert.equal(created?.status,"created");
+  assert.deepEqual(await addChild(childInput,updatedGuardian),{status:"unchanged",childId:created.childId});
+  const afterAdd=await query("cupilupiFamily:guardianChildren",{},updatedGuardian);
+  assert.equal(afterAdd.length,3);
+  assert.equal(afterAdd.find(c=>c.id===created.childId)?.pinUsername,null);
+  assert.equal((await getProgress(created.childId,updatedGuardian))?.revision,0);
+  assert.deepEqual(await getProgress(a.id,updatedGuardian),saved);
+  assert.deepEqual(await getProgress(b.id,updatedGuardian),{revision:4,progress:children[1].progress});
+  console.log("Hosted synthetic parent + two child accounts, stale receipt recovery, one-use enrollment, isolation, password change, saves and reauthenticated child creation passed.");
 
 }
 try{await main()}catch(e){

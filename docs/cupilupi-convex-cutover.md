@@ -276,3 +276,13 @@ Unknown paths and missing assets stay 404. The public audio studio pointer
 is reproduced without opening it or copying its private contents.
 This is a non-publishable fixture; actual Pages and Safari checks remain
 necessary before switching the real root.
+
+## Adding a child after rollout
+
+The staged Convex mutation requires the signed-in parent and their current password,
+creates an independent empty profile, and leaves saved child progress intact. A
+retry uses the same opaque request ID. PIN enrollment remains a separate parent
+action. The capability is off unless explicitly enabled; exercise it only on the
+isolated synthetic preview until a release-matched profile form is wired and tested.
+Before a real cutover, leave it off for the baseline migration receipt and readback.
+The old site's password-based child form is not the final CupiLupi PIN workflow.
