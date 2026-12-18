@@ -23,6 +23,17 @@ Before promotion, re-check current source revisions and compare the
 destination readback, verify access isolation, sign-in, save, reload, child
 switching and old bookmarks. Keep the existing source and rollback intact.
 
+For a late source save, compare the current owner-private fingerprint to
+the expected pre-handoff receipt. If it differs, do not use the older code.
+An operator may use the internal `replaceUnpromotedStage` for exactly the
+same source children, with the old fingerprint as a compare-and-swap
+guard. No already-promoted family can be replaced. Issue a new one-use
+grant on the fresh snapshot and recheck the readback; the old grant is
+no longer valid. Rehearse this with synthetic data. This does not lock the
+source across services: the real cutover needs a short verified quiet
+interval or a source-side write fence before the final handoff.
+
+
 ## Isolated cloud preview
 
 The cutover workflow accepts a preview-scoped Convex key, never the existing

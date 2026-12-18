@@ -69,3 +69,13 @@ export async function readFamilySnapshot(db, { parentSession, trustedOwner, veri
   if(new TextEncoder().encode(json).length>600_000) throw new Error('Family snapshot exceeds limit');
   return {...doc,fingerprint:await digest(json)};
 }
+
+// Read-only final source check. A stale snapshot is not promoted, and no
+// source row is changed. Cross-store finalization still needs a quiet interval
+// or an independently implemented write fence.
+export async function requireCurrentFamilySnapshot(db,options,expectedFingerprint) {
+  if(!/^[a-f0-9]{64}$/.test(expectedFingerprint??""))throw new Error("Invalid expected snapshot");
+  const current=await readFamilySnapshot(db,options);
+  if(!current||current.fingerprint!==expectedFingerprint)throw new Error("Source family snapshot changed; re-stage before promotion");
+  return current;
+}

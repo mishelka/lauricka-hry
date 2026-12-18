@@ -50,10 +50,19 @@ async function main(){
     {sourceKey:"ci-fixture-a",sourceKind:"account-child",revision:2,profile:json({name:"Synthetic A"}),progress:json({...base,games:{player:{yi:{bestStars:5}}}}),settings:null},
     {sourceKey:"ci-fixture-b",sourceKind:"linked-tablet",revision:4,profile:json({name:"Synthetic B"}),progress:json({...base,numbers:{5:3}}),settings:json({theme:"blue"})},
   ];
+  const firstChildren=children.map((child,index)=>index?child:{...child,revision:1,progress:json(base)});
+  const first={sourceParent,children:firstChildren,fingerprint:hash(JSON.stringify({sourceParent,children:firstChildren}))};
+  const oldTicket=randomBytes(32).toString("hex");
   const fingerprint=hash(JSON.stringify({sourceParent,children}));
-  cli("Stage synthetic family",["run","cupilupiEnrollment:receiveFamilyMigration",JSON.stringify({
-    manifest:{sourceParent,children,fingerprint},email,ticketHash:hash(ticket),
+  const manifest={sourceParent,children,fingerprint};
+  const receive=(value,code)=>cli("Stage synthetic family",["run","cupilupiEnrollment:receiveFamilyMigration",JSON.stringify({
+    manifest:value,email,ticketHash:hash(code),
   })]);
+  receive(first,oldTicket);
+  const restaged=JSON.parse(cli("Re-stage after a later fixture save",["run","cupilupiImport:replaceUnpromotedStage",
+    JSON.stringify({manifest,previousFingerprint:first.fingerprint})]));
+  assert.deepEqual(restaged,{status:"restaged",fingerprint,childCount:2},"Fresh snapshot retries only before promotion");
+  receive(manifest,ticket);
   const call=async(type,path,args,token)=>{
     const headers={"Content-Type":"application/json"};
     if(token)headers.Authorization="Bearer "+token;
@@ -66,6 +75,8 @@ async function main(){
   const mutation=(path,args,token)=>call("mutation",path,args,token);
   const query=(path,args,token)=>call("query",path,args,token);
   const getToken=(value)=>{if(value?.status!=="complete"||typeof value?.tokens?.accessToken!=="string")throw new Error("Synthetic login or enrollment did not complete");return value.tokens.accessToken};
+  const stale=await mutation("auth:enrollCupiLupiParent",{ticket:oldTicket,password});
+  assert.equal(stale?.userError?.error,"INVALID_ENROLLMENT","Earlier ticket cannot promote a stale family");
   const enroll=await mutation("auth:enrollCupiLupiParent",{ticket,password});
   getToken(enroll);
   const promoted=JSON.parse(cli("Read back promoted family receipt",["run","cupilupiFamily:verifyPromotedFamily",JSON.stringify({sourceParent,fingerprint})]));
@@ -105,7 +116,7 @@ async function main(){
   assert.equal(JSON.parse(saved.progress).numbers["4"],2);
   assert.equal(JSON.parse(saved.progress).games.player.yi.bestStars,5,"Historical school best retained");
   assert.deepEqual(await getProgress(b.id,guardian),{revision:4,progress:children[1].progress});
-  console.log("Hosted synthetic parent + two child accounts, single-use enrollment, cross-child isolation, monotonic save and persistence passed.");
+  console.log("Hosted synthetic parent + two child accounts, stale receipt recovery, single-use enrollment, cross-child isolation, monotonic save and persistence passed.");
 }
 try{await main()}catch(e){
   // Assertion values can carry responses. Do not log them, even for synthetic tests.

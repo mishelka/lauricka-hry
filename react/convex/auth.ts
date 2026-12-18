@@ -218,6 +218,9 @@ export const enrollCupiLupiParent=cupilupiParent.authMutation({
       .withIndex("by_ticket",q=>q.eq("ticketHash",ticketHash)).unique();
     const now=Date.now();
     if(!grant||grant.usedAt!==undefined||now>=grant.expiresAt)return invalid();
+    const staged=await ctx.db.query("cupilupiImportInbox")
+      .withIndex("by_source_parent",q=>q.eq("sourceParent",grant.sourceParent)).unique();
+    if(staged?.fingerprint!==grant.fingerprint)return invalid();
     if(await ctx.db.query("cupilupiParentLogin").withIndex("by_email",q=>q.eq("email",grant.email)).unique())return invalid();
     if(await ctx.db.query("cupilupiFamilies").withIndex("by_source_parent",q=>q.eq("sourceParent",grant.sourceParent)).unique())return invalid();
 

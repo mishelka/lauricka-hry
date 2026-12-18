@@ -22,7 +22,8 @@ const fingerprintOf = async (value: string) => {
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
-export async function stageFamilyRows(ctx:MutationCtx,{sourceParent,fingerprint,children}:ObjectType<typeof importRecord>) {
+export async function stageFamilyRows(ctx:MutationCtx,{sourceParent,fingerprint,children}:ObjectType<typeof importRecord>,replaces?:string) {
+    if(replaces!==undefined&&!/^[a-f0-9]{64}$/.test(replaces))throw new Error("Invalid previous receipt");
     if (!/^[\w-]{1,160}$/.test(sourceParent) || !/^[a-f0-9]{64}$/.test(fingerprint)
       || children.length < 1 || children.length > 12) throw new Error("Invalid migration manifest");
     const keys = new Set<string>();
@@ -41,6 +42,25 @@ export async function stageFamilyRows(ctx:MutationCtx,{sourceParent,fingerprint,
     if (await fingerprintOf(encoded) !== fingerprint) throw new Error("Migration manifest mismatch");
     const existing = await ctx.db.query("cupilupiImportInbox")
       .withIndex("by_source_parent", (q) => q.eq("sourceParent", sourceParent)).unique();
+    if(replaces!==undefined){
+      // An operator may update only an unpromoted staging row, with the
+      // exact previous receipt and the same original sources. Never touch
+      // the live family, existing child accounts or the source store.
+      const promoted=await ctx.db.query("cupilupiFamilies")
+        .withIndex("by_source_parent",q=>q.eq("sourceParent",sourceParent)).unique();
+      if(promoted)throw new Error("Migration is already promoted");
+      if(!existing)throw new Error("Previous staged receipt does not match");
+      if(existing.fingerprint===fingerprint)return {status:"unchanged" as const,fingerprint,childCount:sorted.length};
+      if(existing.fingerprint!==replaces)throw new Error("Previous staged receipt does not match");
+      const prior=new Map(existing.children.map(child=>[child.sourceKey,child]));
+      if(prior.size!==sorted.length||sorted.some(child=>{
+        const current=prior.get(child.sourceKey);
+        return !current||child.sourceKind!==current.sourceKind||child.revision<current.revision||
+          child.revision===current.revision&&child.progress!==current.progress;
+      }))throw new Error("Refusing to replace staged child identities or regress progress");
+      await ctx.db.patch(existing._id,{fingerprint,children:sorted});
+      return {status:"restaged" as const,fingerprint,childCount:sorted.length};
+    }
     if (existing) {
       if (existing.fingerprint !== fingerprint) throw new Error("Migration already staged");
       return { status: "unchanged" as const, fingerprint, childCount: sorted.length };
@@ -49,6 +69,11 @@ export async function stageFamilyRows(ctx:MutationCtx,{sourceParent,fingerprint,
     return { status: "staged" as const, fingerprint, childCount: sorted.length };
 }
 export const stageFamily=internalMutation({args:importRecord,handler:stageFamilyRows});
+export const replaceUnpromotedStage=internalMutation({
+  args:{manifest:v.object(importRecord),previousFingerprint:v.string()},
+  handler:(ctx,{manifest,previousFingerprint})=>stageFamilyRows(ctx,manifest,previousFingerprint),
+});
+
 
 export const stagedReceipt = internalQuery({
   args: {sourceParent: v.string()},

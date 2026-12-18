@@ -211,3 +211,49 @@ it("rejects a tampered transfer and stages both profiles and the grant only afte
   expect(repeated.status).toBe(200);
   expect(await repeated.json()).toMatchObject({status:"unchanged",fingerprint,childCount:2});
 });
+
+it("re-stages only an unpromoted receipt and invalidates the old enrollment after new play",async()=>{
+  const t=convexTest(schema,modules);
+  registerCore(t);
+  registerPassword(t);
+  registerPassword(t,"portablePinPassword");
+  registerUsername(t);
+  const oldTicket="09".repeat(32),freshTicket="37".repeat(32),email="late-save@example.invalid";
+  const ticketHash=(ticket:string)=>createHash("sha256").update(ticket).digest("hex");
+  const password="A fixture password 886";
+  const prepare=(manifest: typeof snapshot & {fingerprint:string},ticket:string)=>t.mutation(
+    anyApi.cupilupiEnrollment.receiveFamilyMigration,{manifest,email,ticketHash:ticketHash(ticket)});
+  const enroll=(ticket:string)=>t.mutation(anyApi.auth.enrollCupiLupiParent,{ticket,password});
+  const stage=(manifest: typeof snapshot & {fingerprint:string},previousFingerprint=fingerprint)=>t.mutation(
+    anyApi.cupilupiImport.replaceUnpromotedStage,{manifest,previousFingerprint});
+  const fresh={...snapshot,children:snapshot.children.map((row,index)=>index?row:{...row,revision:row.revision+1,
+    progress:JSON.stringify(canonical({...JSON.parse(row.progress),numbers:{4:2}}))})};
+  const attachFingerprint=(value:typeof snapshot)=>({...value,fingerprint:createHash("sha256").update(JSON.stringify(value)).digest("hex")});
+  const latest=attachFingerprint(fresh);
+  await prepare({...snapshot,fingerprint},oldTicket);
+  await expect(prepare(latest,freshTicket)).rejects.toThrow("Migration already staged");
+  await expect(stage(latest,"a".repeat(64))).rejects.toThrow("Previous staged receipt does not match");
+  await expect(stage(attachFingerprint({...fresh,children:[fresh.children[0]]}))).rejects.toThrow("staged child identities");
+  await expect(stage(attachFingerprint({...fresh,children:[{...fresh.children[0],revision:snapshot.children[0].revision},fresh.children[1]]})))
+    .rejects.toThrow("regress progress");
+  expect(await t.query(anyApi.cupilupiImport.stagedReceipt,{sourceParent:snapshot.sourceParent}))
+    .toEqual({fingerprint,childCount:2});
+  expect(await stage(latest)).toEqual({status:"restaged",fingerprint:latest.fingerprint,childCount:2});
+  expect(await stage(latest)).toEqual({status:"unchanged",fingerprint:latest.fingerprint,childCount:2});
+  expect(await enroll(oldTicket)).toMatchObject({status:"error",userError:{error:"INVALID_ENROLLMENT"}});
+  expect(await t.run(ctx=>ctx.db.query("cupilupiFamilies").take(2))).toEqual([]);
+  await prepare(latest,freshTicket);
+  const result=await enroll(freshTicket);
+  if(result.status!=="complete")throw new Error("Missing fresh enrollment");
+  const guardian=t.withIdentity(sessionIdentity(result.tokens));
+  const roster=await guardian.query(anyApi.cupilupiFamily.guardianChildren,{});
+  expect(roster).toHaveLength(2);
+  for(const person of roster){
+    const original=latest.children.find(child=>child.profile===person.profile)!;
+    expect(await guardian.query(anyApi.cupilupiFamily.childProgress,{childId:person.id}))
+      .toEqual({revision:original.revision,progress:original.progress});
+  }
+  await expect(stage({...snapshot,fingerprint},latest.fingerprint)).rejects.toThrow("already promoted");
+  expect(await t.query(anyApi.cupilupiFamily.verifyPromotedFamily,{sourceParent:snapshot.sourceParent,fingerprint:latest.fingerprint}))
+    .toEqual({status:"verified",childCount:2});
+});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { readFamilySnapshot } from './read-family-snapshot.mjs';
+import { readFamilySnapshot, requireCurrentFamilySnapshot } from './read-family-snapshot.mjs';
 
 const parentSession='f5'.repeat(32);
 const hash=text=>createHash('sha256').update(text).digest('hex');
@@ -73,4 +73,21 @@ test('sends only to an approved Convex host and never includes the clear one-use
   assert.equal(request.input.redirect,'error');
   await assert.rejects(sendFamilySnapshot(db,{...options,convexSite:'https://example.invalid'},deliver),
     /configuration is incomplete/);
+});
+
+test("a completed old-source game invalidates the previous handoff without altering either child",async()=>{
+  const {db,raw}=fixture();
+  const options={parentSession,verifiedParentEmail,trustedOwner:'fixture-owner',now};
+  const first=await readFamilySnapshot(db,options);
+  const oldTablet=first.children[0];
+  raw.prepare("UPDATE family_role_child_progress SET revision=revision+1,progress_json=? WHERE child_id='child-fixture'")
+    .run('{"games":{"player":{"obojake":{"bestStars":3},"yi":{"bestStars":5}}}}');
+  await assert.rejects(requireCurrentFamilySnapshot(db,options,first.fingerprint),/Source family snapshot changed/);
+  const fresh=await readFamilySnapshot(db,options);
+  assert.notEqual(fresh.fingerprint,first.fingerprint);
+  assert.deepEqual(fresh.children[0],oldTablet);
+  assert.equal(fresh.children[1].revision,first.children[1].revision+1);
+  assert.equal(JSON.parse(fresh.children[1].progress).games.player.obojake.bestStars,3);
+  assert.deepEqual(await requireCurrentFamilySnapshot(db,options,fresh.fingerprint),fresh);
+  assert.deepEqual(await readFamilySnapshot(db,options),fresh);
 });
