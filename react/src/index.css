@@ -2302,3 +2302,21 @@ button:disabled {
 .parent-flower-drawer button.parent-flower-all { grid-column: 1 / -1; min-height: 48px; justify-content: center; }
 
 .parent-menu-field [role="alert"] { color: #fff; background: #991b1b; padding: 3px 6px; border-radius: 4px; }
+
+.cupilupi-new-game-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  margin: 8px 0 16px;
+  padding: 8px 16px;
+  color: #24205a;
+  background: #f0edff;
+  border: 1px solid #6c63ab;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.cupilupi-new-game-link:focus-visible {
+  outline: 3px solid #5342ad;
+  outline-offset: 3px;
+}

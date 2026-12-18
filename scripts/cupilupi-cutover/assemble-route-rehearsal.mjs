@@ -5,9 +5,9 @@ import {createHash} from "node:crypto";
 import {browser404Script,plannedRedirect,shortcuts} from "./staged-route-plan.mjs";
 
 const input=process.argv.slice(2);
-if(input.length!==3)throw new Error("Expected the synthetic parent/child fixture, clean legacy build, and new output directory");
-const [fixture,archive,target]=input.map(file=>resolve(file));
-for(const other of [fixture,archive]){
+if(input.length!==4)throw new Error("Expected the synthetic parent/child fixture, clean /react and /old builds, and new output directory");
+const [fixture,legacy,archive,target]=input.map(file=>resolve(file));
+for(const other of [fixture,legacy,archive]){
   const rel=relative(other,target);
   if(!rel||!rel.startsWith("../")||!relative(target,other).startsWith("../"))throw new Error("Keep all rehearsal folders separate");
 }
@@ -28,14 +28,16 @@ const same=await Promise.all(files.map(async(name,i)=>{
   return path===name&&hash===createHash("sha256").update(await readFile(resolve(fixture,name))).digest("hex");
 }));
 if(files.length!==marked.manifest.length||same.some(valid=>!valid))throw new Error("Fixture content does not match its manifest");
-if(!(await lstat(archive)).isDirectory())throw new Error("Expected the archived static build");
-const oldHTML=await readFile(resolve(archive,"index.html"),"utf8");
-const scripts=(await sourceFiles(archive)).filter(name=>name.startsWith("assets/")&&name.endsWith(".js"));
-if(!oldHTML.includes('src="/lauricka-hry/old/assets/')||oldHTML.includes("synthetic-fixture.convex.cloud")||!scripts.length)
-  throw new Error("Wrong archived app base");
-for(const path of scripts){
-  const body=await readFile(resolve(archive,path),"utf8");
-  if(/glad-viper-9\.|convex\.site|cabledflea\.chatgpt\.site/.test(body))throw new Error("Live services are not permitted in this rehearsal");
+for(const [dir,base] of [[legacy,"react"],[archive,"old"]]){
+  if(!(await lstat(dir)).isDirectory())throw new Error("Missing legacy static build");
+  const oldHTML=await readFile(resolve(dir,"index.html"),"utf8");
+  const scripts=(await sourceFiles(dir)).filter(name=>name.startsWith("assets/")&&name.endsWith(".js"));
+  if(!oldHTML.includes('src="/lauricka-hry/'+base+'/assets/')||oldHTML.includes("synthetic-fixture.convex.cloud")||!scripts.length)
+    throw new Error("Wrong legacy app base");
+  for(const path of scripts){
+    const body=await readFile(resolve(dir,path),"utf8");
+    if(/glad-viper-9\.|convex\.site|cabledflea\.chatgpt\.site/.test(body))throw new Error("Live services are not permitted in this rehearsal");
+  }
 }
 const workflow=await readFile(new URL("../../.github/workflows/pages.yml",import.meta.url),"utf8");
 const recorder=workflow.match(/cat > public\/sound-recorder\/index\.html <<'EOF'\n([\s\S]*?)\n\s+EOF/);
@@ -43,7 +45,7 @@ if(!recorder)throw new Error("Public recorder pointer not found in the current u
 
 await cp(fixture,target,{recursive:true,errorOnExist:true,force:false});
 await cp(archive,resolve(target,"old"),{recursive:true,errorOnExist:true,force:false});
-await mkdir(resolve(target,"react"));
+await cp(legacy,resolve(target,"react"),{recursive:true,errorOnExist:true,force:false});
 await mkdir(resolve(target,"sound-recorder"));
 await writeFile(resolve(target,"sound-recorder","index.html"),recorder[1].replace(/^          /gm,"")+"\n");
 const header='<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">';
@@ -52,10 +54,9 @@ const jump=async(path,destination)=>{
   await writeFile(resolve(target,path),
     `<!doctype html><html lang="sk"><head>${header}<title>CupiLupi</title><script>if(location.origin==="https://cupilupi-fixture.invalid")location.replace(${JSON.stringify(destination)});</script></head><body><p><a href="${destination}">Pokračovať do CupiLupi</a></p></body></html>\n`);
 };
-await jump("react/index.html",plannedRedirect("/lauricka-hry/react"));
 for(const shortcut of Object.keys(shortcuts))await jump(shortcut,plannedRedirect("/lauricka-hry/"+shortcut));
 await writeFile(resolve(target,"404.html"),
-  `<!doctype html><html lang="sk"><head>${header}<title>Stránka sa nenašla · CupiLupi</title><script>${browser404Script()}</script></head><body><h1>Stránka sa nenašla</h1><p><a href="/lauricka-hry/">Nové CupiLupi</a> · <a href="/lauricka-hry/old/">Pôvodná hra</a></p></body></html>\n`);
+  `<!doctype html><html lang="sk"><head>${header}<title>Stránka sa nenašla · CupiLupi</title><script>${browser404Script()}</script></head><body><h1>Stránka sa nenašla</h1><p><a href="/lauricka-hry/">Nové CupiLupi</a> · <a href="/lauricka-hry/react/">Pôvodná hra</a></p></body></html>\n`);
 const marker=JSON.stringify({kind:"synthetic-pages-route-rehearsal",publishable:false,host:"cupilupi-fixture.invalid"})+"\n";
 await writeFile(resolve(target,".non-publishable.json"),marker);
 await writeFile(resolve(dirname(target),basename(target)+".non-publishable.json"),marker);

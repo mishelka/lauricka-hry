@@ -60,20 +60,26 @@ with sync_playwright() as pw:
     def go(path):
         docs.clear()
         page.goto(host+base+path,wait_until="commit",timeout=8000)
-    for incoming in ("/react","/react/","/react/index.html"):
-        go(incoming+"?code=drop-this#never-forward")
-        page.wait_for_url(host+base+"/")
-        page.get_by_role("heading",name="Prihlásenie do CupiLupi",exact=True).wait_for()
-        assert page.evaluate("rawLegacy()")==seed and page.evaluate("legacyReads")==0
-        assert page.evaluate("sessionStorage.length")==0
-        assert "LEGACY-ROUTE-TEST" not in page.locator("body").inner_text()
-        assert docs[-1]==host+base+"/"
-    for incoming in ("/react/yi/","/yi.html","/old/yi"):
+    for incoming in ("/react","/react/"):
+        go(incoming)
+        page.wait_for_url(host+base+"/react/")
+        assert page.locator(".btn-menu-yi").inner_text().strip().endswith("4")
+        assert page.get_by_role("link",name="Prejsť do nového CupiLupi").get_attribute("href")==base+"/"
+        assert docs[-1]==host+base+"/react/"
+    before_switch=page.evaluate("rawLegacy()")
+    assert json.loads(before_switch)["games"]["yi"]["bestStars"]==4
+    page.get_by_role("link",name="Prejsť do nového CupiLupi").click()
+    page.wait_for_url(host+base+"/")
+    page.get_by_role("heading",name="Prihlásenie do CupiLupi",exact=True).wait_for()
+    assert page.evaluate("rawLegacy()")==before_switch, "New game changed the stored legacy record"
+    assert page.evaluate("legacyReads")==0, "New game read the stored legacy record"
+    assert page.evaluate("sessionStorage.length")==0
+    assert "LEGACY-ROUTE-TEST" not in page.locator("body").inner_text()
+    assert docs[-1]==host+base+"/"
+    for incoming,expected in (("/react/yi/","/react/yi"),("/yi.html","/react/yi"),("/old/yi","/old/yi")):
         go(incoming+"?token=only-in-old-url#skip-this")
-        page.wait_for_url(host+base+"/old/yi")
+        page.wait_for_url(host+base+expected)
         page.get_by_text("Mäkká alebo Tvrdá spoluhláska?",exact=True).wait_for()
-        assert any(urlsplit(url).path==base+"/old/yi" for url in docs)
-        assert "token=" not in docs[-1] and "skip-this" not in page.url
         assert json.loads(page.evaluate("rawLegacy()"))["games"]["yi"]["bestStars"]==4
     go("/old")
     page.wait_for_url(host+base+"/old/")
@@ -86,5 +92,5 @@ with sync_playwright() as pw:
     page.wait_for_url(recorder)
     assert page.get_by_text("CupiLupi recorder destination reached").is_visible()
     assert not unexpected,unexpected
-    print("Static root /react redirects, archived games and four-star seed, closed unknown routes, unchanged private recorder pointer: verified in offline browser.")
+    print("Old /react remains playable, explicit new-game link reaches login, and old bookmarks and recorder pointer are preserved.")
     browser.close()

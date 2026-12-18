@@ -177,6 +177,11 @@ function MenuPage() {
       {parentMode && <p className="parent-menu-hint">
         Vyber posledný zvládnutý level a stlač Uložiť. Všetky vyššie levely budú nezvládnuté.
       </p>}
+      {import.meta.env.VITE_CUPILUPI_NEW_GAME_LINK === 'true' && (
+        <a className="cupilupi-new-game-link" href="/lauricka-hry/">
+          Prejsť do nového CupiLupi
+        </a>
+      )}
       <Menu>
         <MenuSection categoryId="matematika" title="Matematické hry">
           <MenuItem title="Plus a Mínus"

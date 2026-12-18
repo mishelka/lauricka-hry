@@ -14,23 +14,19 @@ const archivedRoutes=new Set([
 
 export function plannedRedirect(path) {
   if(path===root.slice(0,-1))return root;
-  if(path===oldRouter||path===oldRouter+"/"||path===oldRouter+"/index.html")return root;
-  if(path===archive)return archive+"/";
+  if(path===oldRouter||path===archive)return path+"/";
   if(!path.startsWith(root))return null;
   const local=path.slice(root.length);
-  if(Object.hasOwn(shortcuts,local))return archive+"/"+shortcuts[local];
-  if(path.startsWith(oldRouter+"/")){
-    const route=path.slice(oldRouter.length+1).replace(/\/$/,"");
-    if(archivedRoutes.has(route))return archive+"/"+route;
-  }
+  if(Object.hasOwn(shortcuts,local))return oldRouter+"/"+shortcuts[local];
   return null;
 }
 
-// This is used only by the static 404 page, never for an archive asset.
+// Reconstruct known legacy and archive routes only, within their own bases.
 export function archivedFallback(path) {
-  if(!path.startsWith(archive+"/"))return null;
-  const route=path.slice(archive.length+1).replace(/\/$/,"");
-  return archivedRoutes.has(route)?archive+"/?p="+encodeURIComponent(archive+"/"+route):null;
+  const parent=[oldRouter,archive].find(base=>path.startsWith(base+"/"));
+  if(!parent)return null;
+  const route=path.slice(parent.length+1).replace(/\/$/,"");
+  return archivedRoutes.has(route)?parent+"/?p="+encodeURIComponent(parent+"/"+route):null;
 }
 
 export function browser404Script(){

@@ -5,9 +5,12 @@ progress. Do not copy the private trial artifact wholesale onto public Pages.
 It includes internal pages and private migration code. No profile rows,
 credentials, session tokens or binding values in source or build artifacts.
 
-Publish the archive under /old/ using the existing legacy Convex connection,
-and preserve the existing namespace. Do not replace /react/ or the project
-root until the new site passes authenticated family tests.
+Keep the old game at /react/ on its existing legacy Convex connection and
+preserve its namespace and the existing /old/ compatibility path. The old
+home gets an explicit link to the new sign-in at the project root, never an
+automatic redirect. Keep the link disabled in legacy builds until release.
+Do not replace the root until authenticated family tests and real-data
+validation pass.
 
 Authorize the data transfer from the existing parent identity. Bring the
 linked tablet profile and account child profile under the same verified
@@ -220,20 +223,13 @@ different `doplnovacky_dtnl` game or altering archived counts.
 
 ## Offline Pages URL rehearsal
 
-Use `assemble-route-rehearsal.mjs <sealed synthetic frontend> <legacy /old/
-build with all cloud flags off> <new rehearsal directory>` and run
+Use `assemble-route-rehearsal.mjs <sealed synthetic frontend> <legacy /react/
+build with all cloud flags off and VITE_CUPILUPI_NEW_GAME_LINK=true> <legacy
+/old/ build with cloud flags off> <new rehearsal directory>` and run
 `test-route-rehearsal.py <rehearsal directory> <Chromium executable>`.
-This creates literal static entry documents and a custom 404 under a
-synthetic origin; redirect scripts refuse to run on production hosts.
-The rehearsal preserves the existing public pointer to the private audio
-studio without opening it or copying its contents.
-
-The browser verified `/react`, `/react/`, and `/react/index.html` reach
-the new sign-in screen with old query/fragment removed; a deep and an
-HTML bookmark open the archived game; the compiled archive shows the
-seeded score while the root never reads it. Unknown paths and missing
-assets stay 404. The test covers browser navigation through the
-assembled files, not GitHub's serving behavior; it emulates directory
-normalization and [the Pages custom 404](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site).
-No publication workflow includes this fixture. Actual Pages smoke
-tests remain necessary before switching the real URLs.
+The old home stays at `/react/`; clicking the explicit link opens the new
+sign-in. Known legacy deep URLs and the existing `/old/` archive are kept.
+Unknown paths and missing assets stay 404. The public audio studio pointer
+is reproduced without opening it or copying its private contents.
+This is a non-publishable fixture; actual Pages and Safari checks remain
+necessary before switching the real root.
