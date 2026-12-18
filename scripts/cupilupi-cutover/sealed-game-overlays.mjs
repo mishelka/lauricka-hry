@@ -5,6 +5,10 @@ const swap=(value,from,to)=>{
 };
 export function sealPreschoolSources(sourceRoot,code,id) {
   const fromGame=name=>id.split("?")[0]===resolve(sourceRoot,"src/games",name);
+  if(fromGame("GradeDtnl.tsx")){
+    code=swap(code,"function GradeDtnl()","function GradeDtnl({progressStore})");
+    return swap(code,"<WordFillGame title=","<WordFillGame progressStore={progressStore} title=");
+  }
   if(fromGame("PreschoolMath.tsx")) {
     code=swap(code,'import {\n  PRESCHOOL_MATH_ROUND_SIZE as ROUND_SIZE, readPreschoolMathStage, recordPreschoolMathRound,\n} from "./preschoolMathProgress";',
       'import {PRESCHOOL_MATH_ROUND_SIZE as ROUND_SIZE} from "./preschoolMathPractice";');

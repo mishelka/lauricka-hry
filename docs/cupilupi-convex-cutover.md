@@ -41,8 +41,8 @@ The assembler picks the existing form and profile styles and only the
 selected assets, removes the local demonstration path, and emits a
 non-publishable manifest. The module redirects the parent's ordinary
 account and progress requests to Convex while leaving window.fetch and all
-unrelated modules alone. It does not mount child games or profile edits;
-those are still release blockers. It keeps credentials in memory while the
+unrelated modules alone. The baseline shell can optionally mount the child fixture; guarded parent
+profile edits and child coverage are described below. It keeps credentials in memory while the
 production same-origin storage model is being reviewed.
 
 Run the offline Playwright fixture with a browser executable and the
@@ -98,8 +98,8 @@ but mounts inline instead of starting the legacy app. The child bundle does
 not import legacy persistence and keeps sound preferences in memory.
 An offline browser run with `--school` finishes both real quizzes and checks
 their scores on reauthentication plus the untouched synthetic legacy seed.
-This still leaves the rest of the school catalog, parent editing, durable
-sign-in and live Convex verification open.
+This still leaves the rest of the school catalog, durable sign-in, and
+live Convex verification open.
 
 ## Parent child-profile edits
 
@@ -184,6 +184,13 @@ without modifying other Vybrané slová records, archived level counts, or
 play history. `--words-b` plays all eleven first-level prompts, verifies
 five-star unlock and the saved record after a new login, and checks that
 the game is absent in grade 2. Block Out and later letters are not bundled.
+
+**i/y po d, t, n, l** mounts the original three-level grade 2 game and
+its authored consonant filter. `--dtnl` completes a six-word round through
+the normal UI, verifies five-star unlock after a new login, and checks
+grade 1 exclusion and grade 2–3 availability. Results use the existing
+`games.player.glass_dtnl_zaklady` lane, without combining it with the
+different `doplnovacky_dtnl` game or altering archived counts.
 
 ## Offline Pages URL rehearsal
 

@@ -17,12 +17,13 @@ project="/lauricka-hry/"
 backend="synthetic-fixture.convex.cloud"
 child_id="d12345678901234567890123456789012"
 seed=json.dumps({"playerName":"LEGACY-ONLY-FIXTURE","games":{"yi":{"bestStars":4}}})
+dtnl="--dtnl" in sys.argv
 words_b="--words-b" in sys.argv
 adaptive="--adaptive" in sys.argv
 facts="--facts" in sys.argv
 written="--written" in sys.argv
 levels="--levels" in sys.argv
-school=words_b or adaptive or facts or levels or "--school" in sys.argv
+school=dtnl or words_b or adaptive or facts or levels or "--school" in sys.argv
 fixture={"revision":3,"progress":{"version":1,"numbers":{"0":1,"5":3},"letters":{"upper":{},"lower":{}},
     "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
     "miniFlowers":None,"recentGames":[],"games":{"player":{"yi":{"bestStars":5}}}}}
@@ -48,13 +49,16 @@ if words_b:
     words_archive=[2]+[0]*8+[4]
     fixture["progress"]["games"]["player"].update({"vybraneB":{"bestStars":4,"levelStars":words_archive,"levelPlays":[7,2,1]},
         "vybraneM":{"bestStars":4,"levelStars":[4],"levelPlays":[8]}})
+if dtnl:
+    fixture["progress"]["games"]["player"].update({"glass_dtnl_zaklady":{"bestStars":4,"levelStars":[2,0,0,4],"levelPlays":[3,0,1,2]},
+        "doplnovacky_dtnl":{"bestStars":4,"levelStars":[4,2],"levelPlays":[6,5]},"doplnovacky_b":{"bestStars":3,"levelStars":[3]}})
 calls=[]
 blocked=[]
 def b64(obj):
     return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
 access=b64({"alg":"none"})+"."+b64({"sub":"fixture-child","exp":int(time.time())+360})+".fixture"
 child={"role":"child","id":"fixture-child","childId":child_id,
-       "profile":json.dumps({"displayName":"Skúšobný hráč","grade":"1" if written else "3" if school else "preschool"}),"settings":None}
+       "profile":json.dumps({"displayName":"Skúšobný hráč","grade":"1" if written else "2" if dtnl else "3" if school else "preschool"}),"settings":None}
 tokens={"accessToken":access,"refreshToken":"unused-test-fixture","refreshTokenExpiresAt":int(time.time()*1000)+360000,
         "userId":child["id"]}
 
@@ -127,14 +131,58 @@ with sync_playwright() as pw:
       HTMLMediaElement.prototype.play=function(){{setTimeout(()=>this.dispatchEvent(new Event("ended")),30);return Promise.resolve();}};
       HTMLMediaElement.prototype.pause=function(){{}};
     }}''')
-    def login():
+    def login(landing=None):
         page.locator("#family-username").fill("test-hrac")
         page.locator("#family-password").fill("5834")
         page.get_by_role("button",name="Prihlásiť sa",exact=True).click()
-        try: page.get_by_role("button",name="Plus a mínus do 20" if written else "Mäkké či tvrdé?" if school else "Čísielka",exact=True).wait_for(timeout=6000)
+        try: page.get_by_role("button",name=landing or ("Plus a mínus do 20" if written else "Mäkké či tvrdé?" if school else "Čísielka"),exact=True).wait_for(timeout=6000)
         except Exception: print(page.locator("body").inner_text(), "blocked:",blocked,"calls:",calls);raise
     page.goto("https://"+app_host+project)
     login()
+    if dtnl:
+        title="i/y po d, t, n, l"
+        page.get_by_role("button",name=title,exact=True).click()
+        first=page.get_by_role("button",name=re.compile(r"^Level 1(?: |$)"))
+        second=page.get_by_role("button",name=re.compile(r"^Level 2(?: |$)"))
+        assert page.locator(".level-btn").count()==3
+        assert first.is_enabled() and second.is_disabled()
+        first.click()
+        # The authored filter blanks only after d/t/n/l; e.g. the second i
+        # in diviak and the final a in lipa are visible, not input slots.
+        answers={"d_viak":["i"],"det_":["i"],"ded_na":["i"],"t_cho":["i"],"d_ktát":["i"],"l_pa":["i"]}
+        for step in range(6):
+            word=page.locator(".dopln-word")
+            signature=word.evaluate("el=>Array.from(el.children).map(node=>node.tagName==='SELECT'?'_':node.textContent).join('')")
+            letters=answers.pop(signature)
+            slots=word.get_by_role("combobox")
+            assert slots.count()==len(letters)
+            for index,letter in enumerate(letters):slots.nth(index).select_option(letter)
+            if step<5:page.get_by_role("button",name="Ďalej",exact=True).click()
+        page.get_by_role("button",name="Skontrolovať",exact=True).click()
+        page.get_by_role("heading",name="Koniec levelu!").wait_for()
+        assert not answers and page.locator(".star-gold").count()==5
+        page.get_by_role("button",name="Späť na hry",exact=True).click()
+        page.get_by_text("Čo si dnes zahráme?",exact=True).wait_for()
+        progress=fixture["progress"]["games"]
+        assert progress["player"]["glass_dtnl_zaklady"]=={"bestStars":5,"levelStars":[5,0,0,4],"levelPlays":[3,0,1,2]}
+        assert progress["player"]["doplnovacky_dtnl"]=={"bestStars":4,"levelStars":[4,2],"levelPlays":[6,5]}
+        assert progress["player"]["doplnovacky_b"]=={"bestStars":3,"levelStars":[3]}
+        assert progress["pyramid"]=={"masteredLevels":[1,2],"flowers":2}
+        assert calls.count("cupilupiFamily:saveChildProgress")==1
+        page.reload();login()
+        page.get_by_role("button",name=title,exact=True).click()
+        assert first.get_by_text("★★★★★",exact=True).count()==1 and second.is_enabled()
+        child["profile"]=json.dumps({"displayName":"Skúšobný hráč","grade":"1"})
+        page.reload();login("Plus a mínus do 20")
+        assert page.get_by_role("button",name=title,exact=True).count()==0
+        child["profile"]=json.dumps({"displayName":"Skúšobný hráč","grade":"3"})
+        page.reload();login()
+        assert page.get_by_role("button",name=title,exact=True).count()==1
+        assert calls.count("cupilupiFamily:saveChildProgress")==1
+        assert page.evaluate("rawLegacyRecord()")==seed and page.evaluate("legacyReads + legacyWrites")==0
+        assert not blocked,blocked
+        print("Original d/t/n/l fill-in: complete round, filtered slots, separate persisted lane, archive and other games untouched, grade 2–3 availability.")
+        sys.exit(0)
     if words_b:
         title="Vybrané slová po B"
         page.get_by_role("button",name=title,exact=True).click()

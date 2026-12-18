@@ -14,6 +14,7 @@ import type { CupiSession } from "./convexTransport";
 import YiGame from "cupi-school/YiGame.jsx";
 import ObojakeGame from "cupi-school/ObojakeGame.jsx";
 import CudzieGame from "cupi-school/CudzieGame.jsx";
+import {GradeDtnl} from "cupi-games/GradeDtnl";
 import VybraneBGame from "cupi-school-words/VybraneBGame.jsx";
 import SlovaYiGame from "cupi-school/SlovaYiGame.jsx";
 import AdaptivneOpakovanieGame from "cupi-school-math/AdaptivneOpakovanieGame.jsx";
@@ -31,14 +32,14 @@ import "./childPreview.css";
 
 const schoolQuizzes={yi:YiGame,obojake:ObojakeGame};
 const schoolRoutes=[...gradeGames["1"],...gradeGames["2"],...gradeGames["3"]]
-  .filter(game=>game.id==="multiply"||game.id==="multiply5"||game.id==="divide5"||game.id==="plus"||game.id==="plus100"||game.id==="yi"||game.id==="obojake"||game.id==="cudzie"||game.id==="slova"||game.id==="words");
-const levelGames={cudzie:CudzieGame,slova:SlovaYiGame,words:VybraneBGame};
+  .filter(game=>game.id==="multiply"||game.id==="multiply5"||game.id==="divide5"||game.id==="plus"||game.id==="plus100"||game.id==="yi"||game.id==="obojake"||game.id==="cudzie"||game.id==="slova"||game.id==="words"||game.id==="dtnl");
+const levelGames={cudzie:CudzieGame,slova:SlovaYiGame,words:VybraneBGame,dtnl:GradeDtnl};
 const controls={Choices:GameChoices};
 const writtenControls={...controls,Primary:ChildGamePrimaryButton};
 
 type Child=Extract<NonNullable<CupiSession>,{role:"child"}>;
 type Active=Awaited<ReturnType<typeof openCupiLupiGameStore>>;
-type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId|"words"|"cudzie"|"slova"|"plus"|"plus100"|"multiply5"|"divide5"|"multiply";
+type Screen="home"|"letters"|"numbers"|"math"|"garden"|QuizId|"dtnl"|"words"|"cudzie"|"slova"|"plus"|"plus100"|"multiply5"|"divide5"|"multiply";
 type Phase="loading"|"ready"|"saving"|"blocked"|"closed";
 const encodeLetters=({upper,lower}:LetterProgress)=>({upper,lower});
 
@@ -76,8 +77,9 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
   const arithmetic=engine&&canPlay?createPreschoolProgress(engine,{roundSize:PRESCHOOL_MATH_ROUND_SIZE,roundsRequired:PRESCHOOL_MATH_REQUIRED_ROUNDS,qualify:qualifyMathRound}):null;
   const school=screen==="yi"||screen==="obojake"?screen:null;
   const schoolScore=useMemo(()=>engine&&school?schoolQuizScore(engine,school):null,[engine,school]);
-  const level=screen==="words"&&canPlayAtGrade("/vybrane-b",profile.grade)?screen:screen==="cudzie"||screen==="slova"?screen:null;
-  const levelScore=useMemo(()=>engine&&level?schoolLevelScore(engine,level==="slova"?"slovaYi":level==="words"?"vybraneB":level):null,[engine,level]);
+  const level=screen==="dtnl"&&canPlayAtGrade("/doplnovacky-dtnl-zaklady",profile.grade)?screen:
+    screen==="words"&&canPlayAtGrade("/vybrane-b",profile.grade)?screen:screen==="cudzie"||screen==="slova"?screen:null;
+  const levelScore=useMemo(()=>engine&&level?schoolLevelScore(engine,level==="slova"?"slovaYi":level==="words"?"vybraneB":level==="dtnl"?"glass_dtnl_zaklady":level):null,[engine,level]);
   const LevelGame=level?levelGames[level]:null;
   const range=screen==="plus"&&canPlayAtGrade("/ratanie",profile.grade)?1:
     screen==="plus100"&&canPlayAtGrade("/ratanie-100",profile.grade)?2:null;
@@ -111,7 +113,7 @@ function ChildPreview({child,onSignOut}:{child:Child;onSignOut:()=>void}) {
         <button type="button" onClick={()=>setScreen("garden")}>Mini kvietky</button>
       </div>:<div className="cupi-child-preview__choices">
         {schoolRoutes.filter(game=>canPlayAtGrade(game.route,profile.grade)).map(game=><button type="button" key={game.id}
-          onClick={()=>setScreen(game.id as Screen)}>{game.id==="words"?"Vybrané slová po B":game.title}</button>)}
+          onClick={()=>setScreen(game.id as Screen)}>{game.id==="words"?"Vybrané slová po B":game.id==="dtnl"?"i/y po d, t, n, l":game.title}</button>)}
         {!schoolRoutes.some(game=>canPlayAtGrade(game.route,profile.grade))&&<p>Hry pre tento ročník ešte nie sú súčasťou skúšky.</p>}
       </div>}
     </section>}
