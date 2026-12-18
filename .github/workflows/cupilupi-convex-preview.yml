@@ -50,6 +50,20 @@ jobs:
           keyfile="$(mktemp)"
           log="$(mktemp)"
           trap 'rm -f "$keyfile" "$log"' EXIT
+          if [[ "$CONVEX_DEPLOY_KEY" == *          unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY
+          NO_COLOR=1 FORCE_COLOR=0 npx --no-install convex deploy --env-file "$keyfile" --preview-name cupilupi-cutover --typecheck enable 2>&1 | tee "$log"
+          env -u CONVEX_DEPLOY_KEY node ../scripts/cupilupi-cutover/smoke-preview.mjs "$log"
+          printf '### Convex preview deployed and guest checks passed\n\nAuthenticated family and save checks have not run.\n' >> "$GITHUB_STEP_SUMMARY"
+\n'* || "$CONVEX_DEPLOY_KEY" == *          unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY
+          NO_COLOR=1 FORCE_COLOR=0 npx --no-install convex deploy --env-file "$keyfile" --preview-name cupilupi-cutover --typecheck enable 2>&1 | tee "$log"
+          env -u CONVEX_DEPLOY_KEY node ../scripts/cupilupi-cutover/smoke-preview.mjs "$log"
+          printf '### Convex preview deployed and guest checks passed\n\nAuthenticated family and save checks have not run.\n' >> "$GITHUB_STEP_SUMMARY"
+\r'* ]]; then
+            echo "::error::Preview deploy key must be single-line."
+            exit 1
+          fi
+          chmod 600 "$keyfile"
+          printf 'CONVEX_DEPLOY_KEY=%s\n' "$CONVEX_DEPLOY_KEY" > "$keyfile"
           unset CONVEX_DEPLOYMENT CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY
           NO_COLOR=1 FORCE_COLOR=0 npx --no-install convex deploy --env-file "$keyfile" --preview-name cupilupi-cutover --typecheck enable 2>&1 | tee "$log"
           env -u CONVEX_DEPLOY_KEY node ../scripts/cupilupi-cutover/smoke-preview.mjs "$log"
