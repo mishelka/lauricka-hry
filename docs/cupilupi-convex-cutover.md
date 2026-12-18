@@ -371,3 +371,17 @@ Choose the same candidate directory for the release browser smoke and
 `upload-pages-artifact`; never copy a different build after testing. No
 production workflow or Pages root is switched here. The production-owned
 full CupiLupi web entry and real auth/progress checks are still required.
+
+The staged Pages workflow now keeps its legacy layout by default. Only an
+explicitly approved exact commit revision selects the candidate mode. That
+mode requires the checked-in production root builder, assembles
+`public-release`, and runs the offline browser smoke on that same directory
+before allowing its upload. If the builder or smoke does not pass, the release
+is not uploaded. No revision variable has been set by this work.
+`test-pages-release-candidate.py` opens the candidate through intercepted
+requests at the real project path. It checks the signed-out root, the explicit
+legacy link, legacy score and direct bookmarks, the private-recorder pointer
+without fetching it, and dummy activation in a fresh browser context. A dry
+run at 360/810/1280 px used throwaway new-root markup and the reviewed old
+app builds to verify the gate, not to qualify the missing new production UI.
+The throwaway new-root markup is never a commit, uploaded artifact or fallback.

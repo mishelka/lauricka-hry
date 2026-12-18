@@ -2,6 +2,9 @@ name: Deploy GitHub Pages
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Activation requires explicit review and a pinned revision; the existing
+  # release stays on its current artifact while the new root is incomplete.
+  CUPILUPI_APPROVED_RELEASE_REVISION: ${{ vars.CUPILUPI_APPROVED_RELEASE_REVISION }}
 
 on:
   push:
@@ -41,10 +44,15 @@ jobs:
           VITE_ENABLE_PLAY_HISTORY: "true"
         run: |
           npm ci
-          npm run build
+          if [[ -n "$CUPILUPI_APPROVED_RELEASE_REVISION" && "$CUPILUPI_APPROVED_RELEASE_REVISION" == "$GITHUB_SHA" ]]; then
+            VITE_CUPILUPI_NEW_GAME_LINK=true npm run build
+          else
+            npm run build
+          fi
           CUPILUPI_LEGACY_BASE=/lauricka-hry/old/ npm run build -- --outDir dist-old
 
-      - name: Prepare Pages artifact
+      - name: Prepare current legacy Pages artifact
+        if: env.CUPILUPI_APPROVED_RELEASE_REVISION != github.sha
         run: |
           rm -rf public
           mkdir -p public
@@ -91,13 +99,35 @@ jobs:
           </html>
           EOF
 
+      - name: Prepare exact CupiLupi release artifact
+        if: env.CUPILUPI_APPROVED_RELEASE_REVISION == github.sha
+        run: |
+          set -euo pipefail
+          if [[ ! -f react/scripts/build-release-root.mjs ]]; then
+            echo "::error::Reviewed CupiLupi production entry is missing. Nothing was uploaded."
+            exit 1
+          fi
+          # Future root build must use repository-owned release source only.
+          node react/scripts/build-release-root.mjs "$GITHUB_SHA"
+          node scripts/cupilupi-cutover/package-release-pages.mjs \
+            react/dist-cupilupi react/dist react/dist-old react/cupilupi-release-manifest.json public-release "$GITHUB_SHA"
+
+      - name: Smoke-test the exact Pages upload directory
+        if: env.CUPILUPI_APPROVED_RELEASE_REVISION == github.sha
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/cupi-pages-smoke"
+          "$RUNNER_TEMP/cupi-pages-smoke/bin/pip" install playwright==1.62.0
+          "$RUNNER_TEMP/cupi-pages-smoke/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/cupi-pages-smoke/bin/python" scripts/cupilupi-cutover/test-pages-release-candidate.py public-release
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: ${{ env.CUPILUPI_APPROVED_RELEASE_REVISION == github.sha && 'public-release' || 'public' }}
 
   deploy:
     if: github.ref == 'refs/heads/main'
