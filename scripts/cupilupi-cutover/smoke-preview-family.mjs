@@ -42,7 +42,8 @@ async function main(){
   if(!/\bPORTABLE_PIN_PEPPER\b/.test(list))
     cli("Initialize isolated PIN service",["env","set","PORTABLE_PIN_PEPPER"],randomBytes(32).toString("hex"));
 
-  cli("Enable child creation on the isolated preview",["env","set","CUPILUPI_ADD_CHILD_ENABLED"],"1");
+  cli("Enable child creation on the isolated preview",["env","set","CUPILUPI_ADD_CHILD_ENABLED","1"]);
+  if(cli("Read child creation switch",["env","get","CUPILUPI_ADD_CHILD_ENABLED"])!=="1")throw new Error("Isolated child creation switch did not read back");
   const nonce=randomBytes(8).toString("hex"),sourceParent="ci-fixture-"+nonce;
   const email=sourceParent+"@example.invalid",ticket=randomBytes(32).toString("hex");
   const password=randomBytes(24).toString("base64url"),pins=new Set();
@@ -139,7 +140,10 @@ async function main(){
   assert.deepEqual(await addChild(childInput,secondSession),{status:"forbidden"});
   check="child creation with current parent password";
   const created=await addChild(childInput,updatedGuardian);
-  assert.equal(created?.status,"created");
+  if(created?.status!=="created"){
+    const known=["unavailable","forbidden","invalid","password","rate","limit","unchanged"];
+    throw new Error("Expected child creation; got "+(known.includes(created?.status)?created.status:"unexpected status"));
+  }
   check="child creation retry";
   assert.deepEqual(await addChild(childInput,updatedGuardian),{status:"unchanged",childId:created.childId});
   check="new child and untouched sibling readback";
