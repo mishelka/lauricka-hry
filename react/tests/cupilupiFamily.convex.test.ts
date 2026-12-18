@@ -409,7 +409,7 @@ it("simulates parent signup, denies activation from the email link alone, and ac
   const proof=jobs[0].args[0].proof;
   expect(jobs[0].args[0].email).toBe(email);
   const mail=buildSignupPreviewMail(email,proof);
-  expect(mail).toMatchObject({to:email,subject:"Potvrď e-mail pre CupiLupi"});
+  expect(mail).toMatchObject({to:email,subject:"Potvrď e-mail rodičovského účtu CupiLupi"});
   const link=mail?.html.match(/href="([^"]+)"/)?.[1];
   expect(link).toBe("https://cupilupi-fixture.invalid/lauricka-hry/#aktivacia="+proof);
   expect(mail?.html).not.toContain(password);

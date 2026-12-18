@@ -2,6 +2,7 @@ import {v} from "convex/values";
 import {makeFunctionReference} from "convex/server";
 import {internalAction,internalMutation,type MutationCtx} from "./_generated/server";
 import {emailAddress} from "./cupilupiEnrollment";
+import {renderActivationEmail} from "./cupilupiActivationMail";
 
 declare const process:{env:Record<string,string|undefined>};
 const permittedEmail=/^cupilupi-signup-[a-z0-9-]{1,48}@example\.invalid$/;
@@ -40,12 +41,8 @@ export async function takeSignupSlot(ctx:MutationCtx,email:string,now:number) {
 
 export function buildSignupPreviewMail(email:string,proof:string){
   if(!syntheticSignupEmail(email)||!hexProof.test(proof))return null;
-  const url=new URL("https://cupilupi-fixture.invalid/lauricka-hry/");
-  url.hash="aktivacia="+proof;
-  return {to:email,subject:"Potvrď e-mail pre CupiLupi",
-    text:"Potvrď svoj e-mail do 24 hodín: "+url.href+"\nAk si sa neregistrovala ani neregistroval, správu môžeš ignorovať.",
-    html:'<html lang="sk"><body><main><h1>CupiLupi</h1><p>Potvrď e-mail rodičovského účtu do 24 hodín.</p>'+
-      '<p><a href="'+url.href+'">Potvrdiť e-mail</a></p><p>Ak si si účet nezakladala ani nezakladal, správu môžeš ignorovať.</p></main></body></html>'};
+  const message=renderActivationEmail({email,proof,linkMode:"fixture"});
+  return message?{to:email,...message}:null;
 }
 
 export const simulateDelivery=internalAction({

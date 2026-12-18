@@ -341,3 +341,17 @@ before calling Convex, the fixture opts out of referrers, and the signup
 browser proof is kept in memory only. There is no password or signup secret in
 local/session storage, no material from a real mailbox, and no new claim of
 Safari, real mail delivery, or production readiness.
+
+## Activation email delivery rehearsal
+
+The activation renderer uses the selected full CupiLupi wordmark **01, side by
+side** as a metadata-stripped inline PNG (no remote image or tracking pixel),
+a Slovak multipart plain-text/HTML layout, one CTA, and a one-use activation
+fragment on the pinned Pages root. The preview renders the same message
+against the reserved synthetic host and does not send it. Isolated Gmail
+tests use a reserved recipient, dummy credential strings and an injected
+transport; they check the exact send-only scope, URL, recipient and MIME
+format described in the [Gmail sending guide](https://developers.google.com/workspace/gmail/api/guides/sending).
+There is no production activation sender action connected to this rehearsal.
+Before rollout, verify the approved sender and real delivery with a separately
+authorized test only after the stable release activation endpoint is ready.
