@@ -1,10 +1,15 @@
 import {resolve} from "node:path";
+
+// Vite module IDs use slashes even on Windows, unlike node:path.resolve.
+export const modulePath=id=>id.split("?")[0].replaceAll("\\","/");
+const normalizeSource=code=>code.replace(/\r\n/g,"\n");
 const swap=(value,from,to)=>{
   if(value.split(from).length!==2)throw new Error("Unrecognized game integration source");
   return value.replace(from,to);
 };
 export function sealPreschoolSources(sourceRoot,code,id) {
-  const fromGame=name=>id.split("?")[0]===resolve(sourceRoot,"src/games",name);
+  code=normalizeSource(code);
+  const fromGame=name=>modulePath(id)===modulePath(resolve(sourceRoot,"src/games",name));
   if(fromGame("GradeDtnl.tsx")){
     code=swap(code,"function GradeDtnl()","function GradeDtnl({progressStore})");
     return swap(code,"<WordFillGame title=","<WordFillGame progressStore={progressStore} title=");
@@ -46,7 +51,8 @@ export function sealPreschoolSources(sourceRoot,code,id) {
 }
 
 export function sealSchoolSources(sourceRoot,code,id) {
-  const is=file=>id.split("?")[0]===resolve(sourceRoot,"react/src",file);
+  code=normalizeSource(code);
+  const is=file=>modulePath(id)===modulePath(resolve(sourceRoot,"react/src",file));
   for(const [file,game] of [["YiGame","yi"],["ObojakeGame","obojake"]]){
     if(!is("games/slovencina/"+file+".jsx"))continue;
     code=swap(code,"import { getBestStars, updateBestStars } from '../../utils/player';","");
@@ -288,7 +294,8 @@ export function GameStatus({children,variant}){return <section className={["writ
 }
 
 export function sealLearningSounds(sourceRoot,code,id) {
-  if(id.split("?")[0]!==resolve(sourceRoot,"react/src/utils/learningSounds.js"))return;
+  if(modulePath(id)!==modulePath(resolve(sourceRoot,"react/src/utils/learningSounds.js")))return;
+  code=normalizeSource(code);
   code=swap(code,"import { writeGameStorage } from './gameStorage.js';","");
   code=swap(code,`function readPreferences() {
   try { return normalize(JSON.parse(localStorage.getItem(STORAGE_KEY))); }

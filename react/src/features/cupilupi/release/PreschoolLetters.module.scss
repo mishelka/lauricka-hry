@@ -1,0 +1,56 @@
+@use "./preschoolTokens" as g;
+
+.root {
+  display: grid;
+  gap: g.$space-m;
+  inline-size: min(100%, 44rem);
+  margin-inline: auto;
+  padding: 0 g.$space-m g.$space-m;
+}
+
+.count {
+  color: #4a368a;
+  font: 850 clamp(1rem, 3.2vw, 1.25rem)/1.1 g.$font;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.correctCount { color: #176047; }
+.incorrectCount { color: #a1203e; }
+
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: g.$space-m;
+  padding: g.$space-l;
+  border: 1px solid #fff;
+  border-radius: 32px;
+  background: #fcfaffdf;
+  box-shadow: 0 8px 32px #493b801a;
+  text-align: center;
+
+  h2 { margin: 0; }
+}
+
+.status {
+  min-block-size: 24px;
+  margin: 0;
+  font-weight: 750;
+}
+
+@media (max-width: 520px) {
+  .root { padding: 0 g.$space-s g.$space-s; }
+  .panel { padding: g.$space-m; }
+}
+
+.soundHelp {
+  font-size: .9375rem;
+  color: #493c67;
+  summary { cursor: pointer; min-block-size: 44px; align-content: center; text-align: center; }
+  p { margin: 0; }
+}
+
+@media (max-height: 690px) {
+  .root, .panel { gap: .625rem; }
+  .panel { padding: .75rem; }
+}

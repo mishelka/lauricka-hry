@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {modulePath,sealSchoolSources} from "./sealed-game-overlays.mjs";
 import {runPreviewSmoke,verifiedPreviewUrl} from "./smoke-preview.mjs";
 
 const origin="https://sample-preview-123.convex.cloud";
@@ -56,4 +60,19 @@ test("fails closed on malformed replies, missing functions or accidental access"
   const values=[null,[],null,{status:"saved",revision:1}];
   await assert.rejects(runPreviewSmoke(log,{request:()=>json(values.shift()),syntheticChildId:id}),/not denied/);
   await assert.rejects(runPreviewSmoke(log,{request:()=>assert.fail(),syntheticChildId:"not-a-fixture"}));
+});
+
+test("Vite IDs and CRLF checkouts cannot bypass the scoped school game adapter",()=>{
+  assert.equal(modulePath("C:\\workspace\\game.jsx?import"),"C:/workspace/game.jsx");
+  const sourceRoot=fileURLToPath(new URL("../../",import.meta.url));
+  for(const [name,game] of [["YiGame","yi"],["ObojakeGame","obojake"]]){
+    const path=resolve(sourceRoot,"react/src/games/slovencina",name+".jsx");
+    const recognized=readFileSync(path,"utf8")
+      .replace(/\r?\n/g,"\r\n")
+      .replace("updateBestStars('"+game+"', stars, { completed: true })","updateBestStars('"+game+"', stars)");
+    const adapted=sealSchoolSources(sourceRoot,recognized,modulePath(path)+"?import");
+    assert.match(adapted,/progressStore\.read\(\)/);
+    assert.match(adapted,/progressStore\.write\(stars\)/);
+    assert.doesNotMatch(adapted,/utils\/player|updateBestStars/);
+  }
 });

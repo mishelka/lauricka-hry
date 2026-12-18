@@ -130,8 +130,13 @@ def route(r):
     elif call=="cupilupiFamily:saveChildProgress" and role=="preschool":
         assert args["childId"]==id_preschool_profile and args["expectedRevision"]==preschool_revision
         newer=json.loads(args["progress"])
-        for key in ("letters","numbers","miniFlowers","games"):
+        for key in ("letters","miniFlowers","games"):
             assert newer[key]==preschool_score[key]
+        if number_mode:
+            assert newer["math"]==preschool_score["math"]
+            assert newer["numbers"]=={"0":1,"5":3}
+        else:
+            assert newer["numbers"]==preschool_score["numbers"]
         preschool_score=newer
         preschool_revision+=1
         value={"status":"saved","revision":preschool_revision}
@@ -156,6 +161,7 @@ with sync_playwright() as pw:
         requests.clear()
         score={"letters":{"upper":{},"lower":{}},"numbers":{"5":3},"games":{"player":{"yi":{"bestStars":2},"obojake":{"bestStars":1},"ratanie":{"bestStars":4}}}}
         current_revision=6
+        number_mode=False
         preschool_revision=12
         preschool_score={"letters":{"upper":{"A":3},"lower":{}},"numbers":{"5":3},"miniFlowers":None,
           "math":{"plus":0,"minus":0,"consecutiveRounds":0,"minusUnlocked":False},
@@ -278,10 +284,43 @@ with sync_playwright() as pw:
         p.get_by_text("Pokrok je načítaný.",exact=True).wait_for()
         assert preschool_revision>12 and preschool_score["math"]["plus"]==10
         assert preschool_score["math"]["consecutiveRounds"]==1 and not preschool_score["math"]["minusUnlocked"]
+        assert preschool_score["numbers"]=={"5":3}
+        number_mode=True
+        numbers_revision=preschool_revision
+        p.evaluate("""() => {
+            Math.random=()=>0;
+            window.numberClips=[];
+            HTMLMediaElement.prototype.play=function () {
+                window.numberClips.push(this.src);
+                if (window.numberClips.length===1)
+                    return Promise.reject(new DOMException("Test autoplay policy", "NotAllowedError"));
+                setTimeout(()=>this.dispatchEvent(new Event("ended")),0);
+                return Promise.resolve();
+            };
+        }""")
+        p.get_by_role("button",name="Čísielka",exact=True).click()
+        p.get_by_role("heading",name="Počúvaj a vyber čísielko").wait_for()
+        p.get_by_text("Ťukni na Pustiť čísielko, aby sa zvuk spustil.",exact=True).wait_for()
+        zero=p.get_by_role("group",name="Možnosti").get_by_role("button",name="0",exact=True)
+        assert not zero.is_enabled()
+        p.get_by_role("button",name="Pustiť čísielko",exact=True).click()
+        p.get_by_text("Ktoré čísielko to bolo?",exact=True).wait_for()
+        assert p.evaluate(r"""async () => {
+            const clips=window.numberClips;
+            const audio=await fetch(clips[0]);
+            return clips.length===2 && clips[0]===clips[1] &&
+              /\/assets\/0-[^/]+\.mp3$/.test(clips[0]) &&
+              audio.ok && (await audio.arrayBuffer()).byteLength===12896;
+        }""")
+        zero.click()
+        p.get_by_text("Správne!",exact=True).wait_for()
+        p.get_by_role("button",name="Späť na hry",exact=True).click()
+        assert preschool_revision==numbers_revision+1 and preschool_score["numbers"]=={"0":1,"5":3}
+        assert score["numbers"]=={"5":3}
         assert score["games"]["player"]["yi"]["bestStars"]==5 and current_revision==8
         assert p.evaluate("localStorage.length")==1 and p.evaluate("sessionStorage.length")==0
         assert p.evaluate("localStorage.getItem('legacy')")==seed
         assert not unhandled and not errors,(unhandled,errors)
         p.close()
-        print(f"{width} px: repo-native entry, activation and parent profile actions, isolated preschool and school results, untouched legacy storage.")
+        print(f"{width} px: repo-native entry, activation and parent profile actions, isolated preschool and school results, bundled audio and autoplay recovery, untouched legacy storage.")
     browser.close()
