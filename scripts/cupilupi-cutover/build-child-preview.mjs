@@ -50,6 +50,7 @@ await vite.build({
     alias:[{find:/^cupi-games\//,replacement:sourceRoot+"/src/games/"},
       {find:/^cupi-school\//,replacement:sourceRoot+"/react/src/games/slovencina/"},
       {find:/^cupi-school-math\//,replacement:sourceRoot+"/react/src/games/matematika/"},
+      {find:/^cupi-school-words\//,replacement:sourceRoot+"/react/src/games/vybraneSlova/"},
       {find:/^cupi-school-utils\//,replacement:sourceRoot+"/react/src/utils/"},
       {find:/^cupi-game-ui\//,replacement:sourceRoot+"/react/src/atomic/"},
       {find:/^cupi-catalog\//,replacement:sourceRoot+"/src/features/prototype/"},

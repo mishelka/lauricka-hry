@@ -176,6 +176,15 @@ mastered fact skipped, confirms newly mastered evidence after signing in
 again, verifies the fully mastered screen makes no writes, and hides the
 game below grade 3. This is an isolated fixture, not a public release.
 
+**Vybrané slová po B** uses the authored nine levels, original prompts,
+hints and rules, and the original five-star unlock. Only the B module is
+available in this fixture and is labeled accordingly. It is offered from
+grade 3. New scores use the existing child's `games.player.vybraneB`
+without modifying other Vybrané slová records, archived level counts, or
+play history. `--words-b` plays all eleven first-level prompts, verifies
+five-star unlock and the saved record after a new login, and checks that
+the game is absent in grade 2. Block Out and later letters are not bundled.
+
 ## Offline Pages URL rehearsal
 
 Use `assemble-route-rehearsal.mjs <sealed synthetic frontend> <legacy /old/
