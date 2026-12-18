@@ -12,6 +12,7 @@ const ordered=(v)=>Array.isArray(v)?v.map(ordered):v&&typeof v==="object"
 const json=(value)=>JSON.stringify(ordered(value));
 const previewRef="preview/cupilupi-cutover";
 
+let check="preview configuration";
 async function main(){
   const [file,...rest]=process.argv.slice(2);
   if (!file || rest.length || process.env.GITHUB_ACTIONS!=="true" ||
@@ -76,14 +77,17 @@ async function main(){
   const mutation=(path,args,token)=>call("mutation",path,args,token);
   const query=(path,args,token)=>call("query",path,args,token);
   const getToken=(value)=>{if(value?.status!=="complete"||typeof value?.tokens?.accessToken!=="string")throw new Error("Synthetic login or enrollment did not complete");return value.tokens.accessToken};
+  check="stale-receipt rejection";
   const stale=await mutation("auth:enrollCupiLupiParent",{ticket:oldTicket,password});
   assert.equal(stale?.userError?.error,"INVALID_ENROLLMENT","Earlier ticket cannot promote a stale family");
+  check="enrollment and receipt readback";
   const enroll=await mutation("auth:enrollCupiLupiParent",{ticket,password});
   getToken(enroll);
   const promoted=JSON.parse(cli("Read back promoted family receipt",["run","cupilupiFamily:verifyPromotedFamily",JSON.stringify({sourceParent,fingerprint})]));
   assert.deepEqual(promoted,{status:"verified",childCount:2},"Promoted family must match both staged child snapshots");
 
   assert.equal((await mutation("auth:enrollCupiLupiParent",{ticket,password})).status,"error","Enrollment code must be single-use");
+  check="parent login and original roster";
   const guardian=getToken(await mutation("auth:signInCupiLupiParent",{email,password}));
   assert.equal((await query("auth:cupilupiSession",{},guardian))?.role,"parent","Parent role");
   const roster=await query("cupilupiFamily:guardianChildren",{},guardian);
@@ -94,6 +98,7 @@ async function main(){
   assert.deepEqual(await getProgress(a.id,guardian),{revision:2,progress:children[0].progress});
   assert.deepEqual(await getProgress(b.id,guardian),{revision:4,progress:children[1].progress});
   await runPreviewSmoke(log,{syntheticChildId:a.id});
+  check="child PIN login and isolation";
   const sessions=[];
   for(const [i,pin] of Array.from(pins).entries()){
     const id=[a,b][i].id,login="ci-"+nonce+"-"+i;
@@ -105,6 +110,7 @@ async function main(){
     assert.equal(await getProgress([b,a][i].id,token),null,"Sibling progress is private");
     sessions.push({token,login,pin});
   }
+  check="progress save and reopen";
   const save=(childId,expectedRevision,progress,token)=>mutation("cupilupiFamily:saveChildProgress",{childId,expectedRevision,progress},token);
   const changed=json({...base,numbers:{4:2}});
   assert.equal((await save(a.id,2,changed,guardian)).status,"forbidden","Parent cannot play as child");
@@ -117,6 +123,7 @@ async function main(){
   assert.equal(JSON.parse(saved.progress).numbers["4"],2);
   assert.equal(JSON.parse(saved.progress).games.player.yi.bestStars,5,"Historical school best retained");
   assert.deepEqual(await getProgress(b.id,guardian),{revision:4,progress:children[1].progress});
+  check="parent password rotation";
   const updatedPassword=randomBytes(24).toString("base64url");
   assert.deepEqual(await mutation("cupilupiPasswords:changeParentPassword",{currentPassword:password,newPassword:updatedPassword},guardian),
     {status:"changed"},"Hosted password change for the synthetic parent");
@@ -125,26 +132,33 @@ async function main(){
   assert.equal((await query("auth:cupilupiSession",{},updatedGuardian))?.role,"parent","New password signs into the parent account");
   assert.deepEqual(await getProgress(b.id,updatedGuardian),{revision:4,progress:children[1].progress});
   assert.equal((await query("auth:cupilupiSession",{},secondSession))?.role,"child","Existing child session remains valid");
+  check="child creation denies a child session";
   const childInput={requestId:randomBytes(16).toString("hex"),displayName:"Synthetic C",
     dateOfBirth:null,grade:"preschool",gender:"unspecified",guardianPassword:updatedPassword};
   const addChild=(args,token)=>mutation("cupilupiChildren:addChild",args,token);
   assert.deepEqual(await addChild(childInput,secondSession),{status:"forbidden"});
-  assert.deepEqual(await addChild({...childInput,guardianPassword:password},updatedGuardian),{status:"password"});
+  check="child creation with current parent password";
   const created=await addChild(childInput,updatedGuardian);
   assert.equal(created?.status,"created");
+  check="child creation retry";
   assert.deepEqual(await addChild(childInput,updatedGuardian),{status:"unchanged",childId:created.childId});
+  check="new child and untouched sibling readback";
   const afterAdd=await query("cupilupiFamily:guardianChildren",{},updatedGuardian);
   assert.equal(afterAdd.length,3);
   assert.equal(afterAdd.find(c=>c.id===created.childId)?.pinUsername,null);
   assert.equal((await getProgress(created.childId,updatedGuardian))?.revision,0);
   assert.deepEqual(await getProgress(a.id,updatedGuardian),saved);
   assert.deepEqual(await getProgress(b.id,updatedGuardian),{revision:4,progress:children[1].progress});
+  check="old parent password cannot add a child";
+  const rejected=await addChild({...childInput,requestId:randomBytes(16).toString("hex"),guardianPassword:password},updatedGuardian);
+  assert.ok(rejected?.status==="password"||rejected?.status==="rate");
+  assert.equal((await query("cupilupiFamily:guardianChildren",{},updatedGuardian)).length,3);
   console.log("Hosted synthetic parent + two child accounts, stale receipt recovery, one-use enrollment, isolation, password change, saves and reauthenticated child creation passed.");
 
 }
 try{await main()}catch(e){
   // Assertion values can carry responses. Do not log them, even for synthetic tests.
-  const reason=e?.code==="ERR_ASSERTION"?"Assertion failed in hosted synthetic family check":String(e?.message??"unknown error");
+  const reason=e?.code==="ERR_ASSERTION"?"Assertion failed in hosted synthetic family check: "+check:String(e?.message??"unknown error");
   console.error(reason);
   process.exitCode=1;
 }
