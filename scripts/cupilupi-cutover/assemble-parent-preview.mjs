@@ -9,7 +9,8 @@ const enrollment=args.includes("--enrollment");
 const passwords=args.includes("--password")||args.includes("--password-mail");
 const passwordMail=args.includes("--password-mail");
 const addChild=args.includes("--add-child");
-const [source,bridge,output,cloud,childBuild]=args.filter(arg=>!["--enrollment","--password","--password-mail","--add-child"].includes(arg));
+const signup=args.includes("--signup");
+const [source,bridge,output,cloud,childBuild]=args.filter(arg=>!["--enrollment","--password","--password-mail","--add-child","--signup"].includes(arg));
 if(!source||!bridge||!output||!cloud)throw new Error("Expected client artifact, bundled bridge, output and isolated Convex host");
 const backend=new URL(cloud);
 if(backend.protocol!=="https:"||!/^[a-z0-9.-]+\.convex\.cloud$/.test(backend.hostname)||
@@ -71,6 +72,18 @@ app=one(app,'response.status===400?"Skontroluj meno, ročník a dátum narodenia
 app=one(app,'error&&r.jsx("p",{role:"alert",children:error}),\n    r.jsxs("div",{className:"cupi-parent-form-actions",children:[r.jsx(L,{type:"submit",disabled:busy,children:busy?"Ukladám…":"Uložiť zmeny"})',
   'r.jsx(CupiInput,{password:true,name:"parentPassword",label:"Tvoje rodičovské heslo",required:true,maxLength:128,autoComplete:"section-guardian current-password",disabled:busy}),'+
   'error&&r.jsx("p",{role:"alert",children:error}),\n    r.jsxs("div",{className:"cupi-parent-form-actions",children:[r.jsx(L,{type:"submit",disabled:busy,children:busy?"Ukladám…":"Uložiť zmeny"})');
+if(signup){
+  app=one(app,'function ParentAccess({parentOnly,initialReset})','function ParentAccess({parentOnly,initialReset,onSignup})');
+  app=one(app,'r.jsx(re,{parentOnly});','r.jsx(re,{parentOnly,onSignup});');
+  app=one(app,'function re({parentOnly:e=!1})','function re({parentOnly:e=!1,onSignup})');
+  app=one(app,'if(!j&&location.hash==="#registracia")','if(!onSignup&&!j&&location.hash==="#registracia")');
+  app=one(app,'(t==null?void 0:t.role)==="child"&&r.jsx("p",',
+    '!t&&d&&!y&&u==="sign-in"&&onSignup&&r.jsx(L,{variant:"quiet",type:"button",onClick:onSignup,children:"Vytvoriť rodičovský účet"}),'+
+    '(t==null?void 0:t.role)==="child"&&r.jsx("p",');
+  app=one(app,'const host=document.getElementById("root");if(host)N(host).render(r.jsx(ParentAccess,{parentOnly:true,initialReset:null}));','');
+  app+="\n"+await readFile(new URL("parent-signup-view.js",import.meta.url),"utf8")+
+    '\nconst host=document.getElementById("root");if(host)N(host).render(r.jsx(CupiSignupShell,{}));\n';
+}
 if(addChild){
   await copyFile(new URL("add-child-profile.css",import.meta.url),resolve(target,"assets","add-child-profile.css"));
   const first=app.indexOf("function AddChildForm("),last=app.indexOf("import {G as ParentGameMenu",first);
@@ -107,8 +120,8 @@ app=one(app,'Si prihlásený do svojho detského účtu.','Prihlásenie dieťať
 check(app,"parent entry");
 await writeFile(resolve(target,"assets","cupi-parent.js"),app);
 
-const html=`<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
-<meta name="cupilupi-convex-preview-url" content="${backend.origin}">${addChild?'<meta name="cupi-add-child-form" content="1">':""}${passwords?'<meta name="cupi-parent-password" content="1">':""}${passwordMail?'<meta name="cupi-parent-reset-mail" content="1">':""}${enrollment?'<meta name="cupilupi-preview-enrollment" content="1">':""}<title>CupiLupi – skúšobný rodičovský profil</title>
+const html=`<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="cupilupi-convex-preview-url" content="${backend.origin}">${signup?'<meta name="cupi-parent-signup-preview" content="1">':""}${addChild?'<meta name="cupi-add-child-form" content="1">':""}${passwords?'<meta name="cupi-parent-password" content="1">':""}${passwordMail?'<meta name="cupi-parent-reset-mail" content="1">':""}${enrollment?'<meta name="cupilupi-preview-enrollment" content="1">':""}<title>CupiLupi – skúšobný rodičovský profil</title>
 <link rel="icon" href="./assets/cupilup-DoEDNZ3n.svg">${[...names,...(childCss?[childCss]:[]),...(addChild?["add-child-profile.css"]:[])].filter(n=>n.endsWith(".css")).map(n=>`<link rel="stylesheet" href="./assets/${n}">`).join("")}
 <script type="module" src="./assets/cupi-parent.js"></script></head><body><p role="note">Skúšobná verzia · iba testovacie účty</p><div id="root"></div></body></html>`;
 await writeFile(resolve(target,"index.html"),html);

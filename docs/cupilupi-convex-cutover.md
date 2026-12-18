@@ -315,3 +315,14 @@ and supported disposal of provisional password credentials in addition to
 expired app records. The preview does not implement the production six-month
 cleanup requirement. Do not copy fixture credentials or activate the feature
 by renaming the preview switch.
+
+The reviewed parent fixture accepts `--signup` and is still marked
+non-publishable. Run `test-parent-signup-preview.py` against its output at the
+same time as the existing parent form regressions. The signup test covers
+360/810/1280 px, mismatched passwords, mailbox-confirmation and login,
+automatic activation in the same live document, and re-entry of the
+**original** password in a new tab or browser. The link fragment is removed
+before calling Convex, the fixture opts out of referrers, and the signup
+browser proof is kept in memory only. There is no password or signup secret in
+local/session storage, no material from a real mailbox, and no new claim of
+Safari, real mail delivery, or production readiness.

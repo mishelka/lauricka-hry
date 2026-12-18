@@ -125,6 +125,25 @@ export async function familyFetch(path:string,init:RequestInit={}):Promise<Respo
       return await establishSession(()=>parent?ctx.unauth.mutation(cupilupiApi.signInParent,{email:identifier,password}):
         ctx.unauth.mutation(cupilupiApi.signInChild,{login:identifier,pin:password}),ctx,parent?"parent":"child",init.signal);
     }
+    if((path==="/api/family/begin-parent-signup"||path==="/api/family/activate-parent-signup")&&method==="POST"){
+      if(document.querySelector('meta[name="cupi-parent-signup-preview"]')?.getAttribute("content")!=="1")return reject(404);
+      if(ctx.token)return reject(403,"forbidden");
+      const data=input(),hex=(value:unknown):value is string=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
+      const password=(value:unknown):value is string=>typeof value==="string"&&value.length>=12&&value.length<=128;
+      if(path.endsWith("begin-parent-signup")){
+        if(typeof data.email!=="string"||!/^cupilupi-signup-[a-z0-9-]{1,48}@example\.invalid$/.test(data.email)||
+           !password(data.password)||!hex(data.browserSecret))return reject(400,"invalid_signup");
+        const result=await ctx.unauth.mutation(cupilupiApi.beginParentSignup,
+          {email:data.email,password:data.password,browserSecret:data.browserSecret});
+        return end(json(result));
+      }
+      if(!hex(data.proof)||(!hex(data.browserSecret)&&!password(data.password)))return reject(400,"invalid_activation");
+      const result=await ctx.unauth.mutation(cupilupiApi.activateParentSignup,{
+        proof:data.proof,...(hex(data.browserSecret)?{browserSecret:data.browserSecret}:{}),
+        ...(password(data.password)?{password:data.password}:{})
+      });
+      return end(json(result,result.status==="activated"?200:409));
+    }
     if(path==="/api/family/enroll-transfer"&&method==="POST"){
       if(document.querySelector('meta[name="cupilupi-preview-enrollment"]')?.getAttribute("content")!=="1")return reject(404);
       const {ticket,password}=input();
