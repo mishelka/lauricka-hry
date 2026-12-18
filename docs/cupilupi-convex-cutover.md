@@ -355,3 +355,19 @@ format described in the [Gmail sending guide](https://developers.google.com/work
 There is no production activation sender action connected to this rehearsal.
 Before rollout, verify the approved sender and real delivery with a separately
 authorized test only after the stable release activation endpoint is ready.
+
+## Exact Pages artifact gate
+
+The production workflow currently still builds the old redirecting root;
+green offline rehearsal is not a Pages release. The new
+`package-release-pages.mjs` accepts a reviewed root distribution with a
+source-revision-bound file manifest, exact approved Convex origin and strict
+content checks. It prepares the actual candidate directory: new root, old
+`/react/` with the opt-in link, independent `/old/`, old shortcuts, safe 404
+routing and the existing recorder pointer. It rejects the root redirection,
+preview/private fixtures, changed files, symlinks and missing legacy
+opt-in. Tests use harmless made-up input bytes to check packaging itself.
+Choose the same candidate directory for the release browser smoke and
+`upload-pages-artifact`; never copy a different build after testing. No
+production workflow or Pages root is switched here. The production-owned
+full CupiLupi web entry and real auth/progress checks are still required.
